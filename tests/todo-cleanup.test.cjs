@@ -50,3 +50,18 @@ test('older completed history receives a first-install grace period',()=>{
  assert.equal(policy.prune(old,'7',now,installed).removed.length,0);
  assert.equal(policy.prune(old,'7',now+8*86400000,installed).removed.length,1);
 });
+
+test('Notes use a separate last group in both web and Android widget; errors have a fixed toast',()=>{
+ const root=path.join(__dirname,'..');
+ const todo=fs.readFileSync(path.join(root,'todo-panel.js'),'utf8');
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const css=fs.readFileSync(path.join(root,'app.css'),'utf8');
+ const widget=fs.readFileSync(path.join(root,'android/app/src/main/java/ca/runningtab/widget/WidgetData.java'),'utf8');
+ const service=fs.readFileSync(path.join(root,'android/app/src/main/java/ca/runningtab/widget/WidgetListService.java'),'utf8');
+ assert.match(todo,/if\(t\.kind==='note'\)return 'notes'/);
+ assert.match(todo,/\['undated','Undated'\],\['notes','Notes'\]/);
+ assert.match(widget,/if \("note"\.equals\(r\.optString\("kind"\)\)\) return 3/);
+ assert.match(service,/"UNDATED", "NOTES"/);
+ assert.match(html,/id="mydayErrorToast"/);
+ assert.match(css,/\.myday-error-toast\{\s*position:fixed/);
+});

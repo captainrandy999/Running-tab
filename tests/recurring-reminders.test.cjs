@@ -4,11 +4,11 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const Repeat=require('../repeat.js');
 
-function parser(){
+function parser(DateClass=Date){
  const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
  const start=html.indexOf('const TodoParser=(()=>{'),end=html.indexOf('\nconst money=',start);
  assert.ok(start>=0&&end>start);
- const sandbox={window:{MyDayRepeat:Repeat},Date};
+ const sandbox={window:{MyDayRepeat:Repeat},Date:DateClass};
  vm.runInNewContext(html.slice(start,end)+'\nglobalThis.parsed=TodoParser;',sandbox);
  return sandbox.parsed;
 }
@@ -143,4 +143,23 @@ test('spoken time defaults infer AM or PM but explicit phrasing wins',()=>{
   assert.equal(result.dueType,'day',phrase);
   assert.equal(result.title,'Call the Mountain Store',phrase);
  }
+});
+
+test('today without an explicit time defaults to one hour ahead, including midnight rollover',()=>{
+ function frozen(y,m,d,h,min){
+  const instant=new Date(y,m,d,h,min).getTime();
+  return class extends Date{
+   constructor(...args){super(...(args.length?args:[instant]));}
+   static now(){return instant;}
+  };
+ }
+ const p=parser(frozen(2026,10,30,12,34));
+ for(const phrase of ['Remind me today to call the supplier','Remind me to call the supplier today','Today remind me to call the supplier']){
+  const r=p.interpret(phrase);assert.equal(r.due,'2026-11-30',phrase);assert.equal(r.remindTime,'13:34',phrase);assert.equal(r.title,'Call the supplier',phrase);
+ }
+ assert.equal(p.interpret('Remind me today at 3 PM to call').remindTime,'15:00');
+ assert.equal(p.interpret('Remind me today at 8 AM to call').remindTime,'08:00');
+ assert.equal(p.interpret('Remind me tomorrow to call').remindTime,null);
+ const late=parser(frozen(2026,10,30,23,35)).interpret('Remind me today to call');
+ assert.equal(late.due,'2026-12-01');assert.equal(late.remindTime,'00:35');
 });

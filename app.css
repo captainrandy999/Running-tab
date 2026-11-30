@@ -949,3 +949,17 @@ html[data-theme="dark"] .myday-tag-footer{border-color:#456377}
 #todoPanel #pending .todo-date-heading--urgent{color:var(--rt-amber-text)}
 #todoPanel #pending .todo-date-heading--upcoming{color:var(--rt-blue-text)}
 html[data-theme="dark"] #todoPanel #pending .todo-date-heading--undated{color:#aebdca}
+
+#todoPanel #pending .todo-date-heading--notes{color:var(--rt-violet-text)}
+/* Error message remains visible above the current scrolled panel or keyboard. */
+.myday-error-toast[hidden]{display:none!important}
+.myday-error-toast{
+ position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ width:calc(100% - 20px);max-width:530px;z-index:10020;
+ display:flex;align-items:center;gap:8px;padding:8px 9px 8px 12px;
+ background:#fff0ef;color:#932a31;border:1px solid #d48e85;border-radius:10px;
+ box-shadow:0 3px 12px #0002;font-size:13px;line-height:1.35;
+}
+.myday-error-toast span{flex:1;overflow-wrap:anywhere}
+.myday-error-toast button{background:transparent;color:inherit;flex:none;min-height:36px;min-width:36px;padding:3px 8px;font-size:22px;line-height:1}
+html[data-theme="dark"] .myday-error-toast{background:#492a32;color:#ffd0d1;border-color:#d18b91}

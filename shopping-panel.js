@@ -10,6 +10,7 @@ const status=(message,bad=false)=>{
  const x=$('shopStatus');if(!x)return;
  clearTimeout(statusTimer);statusTimer=null;
  x.textContent=message;x.className=message?'notice'+(bad?' bad':''):'';
+ if(bad&&message)window.MyDayErrors?.show('shopping',message);else window.MyDayErrors?.clear('shopping');
  if(message&&!bad)statusTimer=setTimeout(()=>{
   if(x.textContent===message){x.textContent='';x.className='';}
   statusTimer=null;

@@ -16,6 +16,7 @@ function tasks(){
 function message(value,bad=false){
  const el=$('todoStatus');
  if(el){el.textContent=value;el.className=value?'notice'+(bad?' bad':''):'';}
+ if(bad&&value)window.MyDayErrors?.show('todo',value);else window.MyDayErrors?.clear('todo');
 }
 function permissionState(){
  const btn=$('enablePhoneAlerts'),label=$('reminderPermissionStatus');

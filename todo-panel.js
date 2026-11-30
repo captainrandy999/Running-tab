@@ -34,6 +34,7 @@ function status(message,bad=false){
  const el=$('todoStatus');if(!el)return;
  clearTimeout(statusTimer);statusTimer=null;
  el.textContent=message;el.className=message?'notice'+(bad?' bad':''):'';
+ if(bad&&message)window.MyDayErrors?.show('todo',message);else window.MyDayErrors?.clear('todo');
  if(message&&!bad)statusTimer=setTimeout(()=>{
   if(el.textContent===message){el.textContent='';el.className='';}
   statusTimer=null;
@@ -62,14 +63,15 @@ function notifyChange(){window.dispatchEvent(new Event('runningtab:todo-changed'
 function sortKey(t,reference=new Date()){return t.dueType==='none'?'9999-12-31':t.dueType==='month'?t.due+'-32':repeat().currentOrNext(t,reference)||'9999-12-31';}
 function localDay(reference=new Date()){return [reference.getFullYear(),String(reference.getMonth()+1).padStart(2,'0'),String(reference.getDate()).padStart(2,'0')].join('-');}
 function dueGroup(t,today,key){
+ if(t.kind==='note')return 'notes';
  if(t.dueType==='none'||key==='9999-12-31')return 'undated';
  if(t.dueType==='month')return String(t.due)<today.slice(0,7)?'urgent':'upcoming';
  return t.repeat?.type==='minutes'&&!t.repeatPaused||key<=today?'urgent':'upcoming';
 }
 function groupedRows(items,expandedNoteId,reference){
- const today=localDay(reference),groups={urgent:[],upcoming:[],undated:[]};
+ const today=localDay(reference),groups={urgent:[],upcoming:[],undated:[],notes:[]};
  for(const t of items)groups[dueGroup(t,today,sortKey(t,reference))].push(t);
- return [['urgent','Today & overdue'],['upcoming','Upcoming'],['undated','Undated']].map(([key,heading])=>
+ return [['urgent','Today & overdue'],['upcoming','Upcoming'],['undated','Undated'],['notes','Notes']].map(([key,heading])=>
   groups[key].length?'<h3 class="todo-date-heading todo-date-heading--'+key+'">'+heading+'</h3>'+rows(groups[key],false,expandedNoteId):''
  ).join('');
 }

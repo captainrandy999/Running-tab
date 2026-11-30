@@ -34,9 +34,9 @@ public class WidgetListService extends RemoteViewsService {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_row);
             row.setViewVisibility(R.id.rowDateHeading, item.dateGroup >= 0 ? android.view.View.VISIBLE : android.view.View.GONE);
             if (item.dateGroup >= 0) {
-                String[] headings = {"TODAY & OVERDUE", "UPCOMING", "UNDATED"};
-                int[] colors = dark ? new int[]{0xfff0d19a, 0xffb4ddfa, 0xffaebdca}
-                        : new int[]{0xff885b19, 0xff2d6489, 0xff607386};
+                String[] headings = {"TODAY & OVERDUE", "UPCOMING", "UNDATED", "NOTES"};
+                int[] colors = dark ? new int[]{0xfff0d19a, 0xffb4ddfa, 0xffaebdca, 0xffe8d8fa}
+                        : new int[]{0xff885b19, 0xff2d6489, 0xff607386, 0xff67508a};
                 int color = colors[item.dateGroup];
                 row.setTextViewText(R.id.rowDateHeadingText, headings[item.dateGroup]);
                 row.setTextColor(R.id.rowDateHeadingText, color);

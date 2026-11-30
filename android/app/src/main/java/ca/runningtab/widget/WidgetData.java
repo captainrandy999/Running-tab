@@ -23,7 +23,7 @@ final class WidgetData {
         final String title;
         final String subtitle;
         final String itemKey;
-        final int dateGroup; // -1: no heading; 0: urgent; 1: upcoming; 2: undated
+        final int dateGroup; // -1: no heading; 0: urgent; 1: upcoming; 2: undated; 3: notes
         Row(String title, String subtitle, String itemKey) {
             this(title, subtitle, itemKey, -1);
         }
@@ -150,7 +150,7 @@ final class WidgetData {
                     else if (due.equals(today)) detail = "Today · " + detail;
                 } else if ("month".equals(type) && !due.isEmpty()) {
                     detail = LocalDate.parse(due + "-01").format(MONTH) + " (whole month)";
-                    if (group == 0) detail = "Overdue · " + detail;
+                    if (due.compareTo(today.substring(0, 7)) < 0) detail = "Overdue · " + detail;
                 }
             } catch (DateTimeParseException ignored) { detail = "Check date"; }
             if (r.optJSONObject("repeat") != null) {
@@ -167,6 +167,7 @@ final class WidgetData {
     }
 
     private static int dateGroup(JSONObject r, String key, String today) {
+        if ("note".equals(r.optString("kind"))) return 3;
         String type = r.optString("dueType", "none");
         if ("none".equals(type) || "9999-12-31".equals(key)) return 2;
         if ("month".equals(type)) return r.optString("due", "").compareTo(today.substring(0, 7)) < 0 ? 0 : 1;
