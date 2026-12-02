@@ -20,9 +20,9 @@
  </LinearLayout>
  <LinearLayout android:layout_width="match_parent" android:layout_height="46dp"
   android:orientation="horizontal" android:paddingBottom="5dp">
-  <TextView android:id="@+id/widgetMoney" style="@style/WidgetTab" android:text="Money" />
   <TextView android:id="@+id/widgetTodo" style="@style/WidgetTab" android:text="To-Do" />
   <TextView android:id="@+id/widgetShopping" style="@style/WidgetTab" android:text="Shopping" />
+  <TextView android:id="@+id/widgetMoney" style="@style/WidgetTab" android:text="Money" />
  </LinearLayout>
  <LinearLayout android:id="@+id/widgetTotals" android:layout_width="match_parent"
   android:layout_height="wrap_content" android:orientation="horizontal"

@@ -50,5 +50,36 @@ test('completed dictation passes add a sentence boundary, and preserve existing 
 });
 test('Android navigates to a versioned web app page',()=>{
  const java=fs.readFileSync(path.join(__dirname,'../android/app/src/main/java/ca/runningtab/widget/MainActivity.java'),'utf8');
- assert.match(java,/index\.html\?v=82/);
+ assert.match(java,/index\.html\?v=83/);
+});
+
+test('check off only the selected thought and preserve normal note paragraphs',()=>{
+ const body='Original prose\n\n• First thought.\n\n• Second thought.\n\nExtra information';
+ const items=Long.thoughtParagraphs(body);
+ assert.deepEqual(items.map(p=>p.bullet),[false,true,true,false]);
+ assert.equal(Long.removeThought(body,items[1].index),'Original prose\n\n• Second thought.\n\nExtra information');
+ assert.equal(Long.removeThought(body,items[0].index),null);
+ assert.equal(Long.removeThought('• One thought.',0),'');
+ assert.equal(Long.removeThought('• One.\n\n• Two.',2),'• One.');
+ assert.equal(Long.removeThought('• One.\n\n• Two.',0),'• Two.');
+ assert.equal(Long.removeThought('• First line\nsecond line\n\nPlain text',0),'Plain text');
+});
+test('To-Do, Shopping, Money order matches tabs, swipe panels and widget',()=>{
+ const base=path.join(__dirname,'..');
+ const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
+ const view=fs.readFileSync(path.join(base,'view.js'),'utf8');
+ const widget=fs.readFileSync(path.join(base,'android/app/src/main/res/layout/widget_running_tab.xml'),'utf8');
+ const native=fs.readFileSync(path.join(base,'android/app/src/main/java/ca/runningtab/widget/RunningTabWidget.java'),'utf8');
+ const ordered=(s,keys)=>keys.every((k,i)=>s.includes(k)&&(i===0||s.indexOf(keys[i-1])<s.indexOf(k)));
+ assert.ok(ordered(html,['id="tabTodo"','id="tabShopping"','id="tabMoney"']));
+ assert.ok(ordered(html,['id="todoPanel"','id="shoppingPanel"','id="moneyPanel"']));
+ assert.match(view,/const order=\['todo','shopping','money'\]/);
+ assert.ok(ordered(widget,['id="@+id/widgetTodo"','id="@+id/widgetShopping"','id="@+id/widgetMoney"']));
+ assert.match(native,/SnapshotStore.TODO, SnapshotStore.SHOPPING, SnapshotStore.MONEY/);
+});
+test('only pending To-Dos get a checklist; completion edits body not parent status',()=>{
+ const todo=fs.readFileSync(path.join(__dirname,'../todo-panel.js'),'utf8');
+ assert.match(todo,/t\.kind!=='note'&&!t\.done\?window\.MyDayLongNote\?\.thoughtParagraphs/);
+ assert.match(todo,/data-subtask-undo/);
+ assert.match(todo,/if\(undo\)subtaskUndo\.delete\(id\)/);
 });

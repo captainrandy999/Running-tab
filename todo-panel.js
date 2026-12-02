@@ -89,6 +89,37 @@ function taskAppearance(t){
  }
  return {tone:'open',text:'To do'};
 }
+// Only To-Do bullets become checkable sub-tasks. Notes retain their text.
+const subtaskUndo=new Map();
+function bodyMarkup(t,body){
+ const undo=subtaskUndo.get(t.id);
+ const canUndo=undo&&undo.after===body&&!t.done&&t.kind!=='note';
+ const parts=t.kind!=='note'&&!t.done?window.MyDayLongNote?.thoughtParagraphs(body):null;
+ const hasChecklist=parts?.some(p=>p.bullet);
+ const content=hasChecklist?parts.map(p=>p.bullet
+  ?'<label class="todo-subtask"><input type="checkbox" data-subtask="'+p.index+'"><span>'+esc(p.text)+'</span></label>'
+  :'<div class="todo-subtask-prose">'+esc(p.text)+'</div>').join('')
+  :esc(body);
+ return '<div class="'+(body?'note-body':'note-empty')+(hasChecklist?' todo-subtasks':'')+'" data-note-body>'+content
+  +(canUndo?'<button type="button" class="secondary small todo-subtask-undo" data-subtask-undo>↶ Undo last thought</button>':'')+'</div>';
+}
+function changeSubtask(id,expected,index,undo=false){
+ try{
+  const latest=JSON.parse(localStorage.getItem(STORE)||'[]');
+  const task=Array.isArray(latest)?latest.find(t=>t.id===id):null;
+  if(!task||task.done||task.kind==='note')return false;
+  const before=String(task.body??'');
+  if(before!==expected){status('This task has changed. Reopen it before removing a thought.',true);return false;}
+  const previous=subtaskUndo.get(id);
+  const after=undo?(previous?.after===before?previous.before:null):window.MyDayLongNote.removeThought(before,index);
+  if(after===null)return false;
+  if(!persist(latest.map(t=>t.id===id?{...t,body:after,updatedAt:new Date().toISOString()}:t)))return false;
+  if(undo)subtaskUndo.delete(id);else subtaskUndo.set(id,{before,after});
+  notifyChange();render(id);
+  status(undo?'Thought restored.':'Thought completed.');
+  return true;
+ }catch(e){status('Could not update this thought.',true);return false;}
+}
 function rows(items,completed=false,expandedNoteId=null){
  return items.map(t=>{
   const isNote=t.kind==='note';
@@ -109,8 +140,7 @@ function rows(items,completed=false,expandedNoteId=null){
   const content=
    '<details class="note-details todo-details"'+(expandedNoteId===t.id?' open':'')+'>'
    +'<summary class="task-name">'+title+'</summary>'
-   +(hasBody?'<div class="note-body" data-note-body>'+esc(body)+'</div>'
-      :'<div class="note-empty" data-note-body></div>')
+   +bodyMarkup(t,body)
    +'<div class="todo-item-edit-actions"><button type="button" class="secondary small note-edit-trigger" data-edit-note="'+esc(t.id)+'">'+(hasBody?'Edit note':'Add note')+'</button>'
    +'<button type="button" class="secondary small" data-long-note="'+esc(t.id)+'">Long Note</button>'
    +'<button type="button" class="danger small" data-remove="'+esc(t.id)+'">Delete</button></div>'
@@ -152,6 +182,19 @@ function render(expandedNoteId=null){
  $('pending').innerHTML=open.length?groupedRows(open,expandedNoteId,reference):'<p class="empty">Nothing outstanding.</p>';
  $('completed').innerHTML=done.length?rows(done,true,expandedNoteId):'<p class="info">No completed items.</p>';
  for(const root of ['pending','completed']){
+  $(root).querySelectorAll('[data-subtask]').forEach(el=>{
+    const id=el.closest('.todo-item')?.querySelector('[data-toggle]')?.dataset.toggle;
+    const expected=String(tasks.find(t=>t.id===id)?.body??'');
+    el.addEventListener('change',()=>{
+      if(!el.checked)return;
+      if(!changeSubtask(id,expected,Number(el.dataset.subtask)))el.checked=false;
+    });
+  });
+  $(root).querySelectorAll('[data-subtask-undo]').forEach(el=>{
+    const id=el.closest('.todo-item')?.querySelector('[data-toggle]')?.dataset.toggle;
+    const expected=String(tasks.find(t=>t.id===id)?.body??'');
+    el.addEventListener('click',()=>changeSubtask(id,expected,0,true));
+  });
   $(root).querySelectorAll('[data-edit-note]').forEach(el=>el.addEventListener('click',()=>{
     const detail=el.closest('.note-details');
     if(!detail)return;
@@ -262,8 +305,9 @@ function refreshFromStorage(){
   const found=JSON.parse(localStorage.getItem(STORE)||'[]');
   if(Array.isArray(found)){
    tasks=found.filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&['day','month','none'].includes(x.dueType));
+   const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
    pruneCompleted();
-   render();
+   render(expanded?.dataset.editNote||null);
   }
  } catch(e){status('Could not refresh reminders from local storage.',true);}
 }

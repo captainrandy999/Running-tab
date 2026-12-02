@@ -18,7 +18,23 @@ const sentenceJoin=(a,b,final=true)=>{
 };
 const format=thoughts=>thoughts.map(clean).filter(Boolean).map(s=>'• '+s).join('\n\n');
 const append=(body,thoughts)=>[clean(body),format(thoughts)].filter(Boolean).join('\n\n');
-const api={join,format,append,sentenceEnd,sentenceJoin};
+// Existing Long Note bullets are stored as text, so they work on older
+// clients and through the existing backups/sync. Never convert plain prose.
+const paragraphParts=body=>String(body??'').split(/(\r?\n[ \t]*\r?\n(?:[ \t]*\r?\n)*)/);
+const thoughtParagraphs=body=>paragraphParts(body).flatMap((part,i)=>{
+ if(i%2||!part.trim())return [];
+ const match=part.match(/^[ \t]*•[ \t]+([\s\S]+)$/);
+ return [{index:i,text:match?match[1].trim():part,bullet:!!match}];
+});
+const removeThought=(body,index)=>{
+ const parts=paragraphParts(body);
+ if(!Number.isInteger(index)||index%2||!thoughtParagraphs(body).some(p=>p.index===index&&p.bullet))return null;
+ if(index+1<parts.length)parts.splice(index,2);
+ else if(index>0)parts.splice(index-1,2);
+ else parts.splice(index,1);
+ return parts.join('').trim();
+};
+const api={join,format,append,sentenceEnd,sentenceJoin,thoughtParagraphs,removeThought};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 const doc=root.document;
 const KEY='myday-long-note-draft-v1:';

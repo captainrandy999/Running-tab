@@ -3,7 +3,7 @@
 'use strict';
 const viewport=document.getElementById('viewViewport');
 const track=document.getElementById('viewTrack');
-const order=['money','todo','shopping'];
+const order=['todo','shopping','money'];
 const panels=Object.fromEntries(order.map(name=>[name,document.getElementById(name+'Panel')]));
 const tabs=[...document.querySelectorAll('.tab-switch')];
 if(!viewport||!track||order.some(key=>!panels[key])||tabs.length!==3)return;

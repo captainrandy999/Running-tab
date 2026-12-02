@@ -16,9 +16,9 @@ public class RunningTabWidget extends AppWidgetProvider {
     private static final String SWITCH = "ca.runningtab.widget.SWITCH_TAB";
     private static final String TOGGLE_NIGHT = "ca.runningtab.widget.TOGGLE_NIGHT";
     private static final String[] TABS = {
-        SnapshotStore.MONEY, SnapshotStore.TODO, SnapshotStore.SHOPPING
+        SnapshotStore.TODO, SnapshotStore.SHOPPING, SnapshotStore.MONEY
     };
-    private static final int[] BUTTONS = {R.id.widgetMoney, R.id.widgetTodo, R.id.widgetShopping};
+    private static final int[] BUTTONS = {R.id.widgetTodo, R.id.widgetShopping, R.id.widgetMoney};
 
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         for (int id : ids) update(context, manager, id);

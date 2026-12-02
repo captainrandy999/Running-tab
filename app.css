@@ -1003,3 +1003,12 @@ html[data-theme="dark"] .long-note-status.error{color:#ffd0d1}
 html[data-theme="dark"] .long-note-mic-state{color:#aebdca}
 html[data-theme="dark"] .long-note-mic-state[data-state="recording"]{color:#ff929d}
 html[data-theme="dark"] .long-note-mic-state[data-state="opening"],html[data-theme="dark"] .long-note-mic-state[data-state="processing"]{color:#f0d19a}
+
+/* Saved To-Do thoughts act as a compact, nested checklist. */
+#todoPanel .todo-subtasks{white-space:normal}
+#todoPanel .todo-subtask{display:flex;align-items:flex-start;gap:8px;min-height:32px;padding:6px 0;cursor:pointer;font-size:13px;line-height:1.4}
+#todoPanel .todo-subtask input[type="checkbox"]{width:18px;height:18px;min-height:18px;margin:1px 0 0;flex:none;accent-color:#35866a}
+#todoPanel .todo-subtask span,#todoPanel .todo-subtask-prose{white-space:pre-wrap;overflow-wrap:anywhere}
+#todoPanel .todo-subtask-prose{margin:3px 0 6px}
+#todoPanel .todo-subtask-undo{display:block;min-height:30px;font-size:11px;margin:5px 0 0}
+html[data-theme="dark"] #todoPanel .todo-subtask input[type="checkbox"]{accent-color:#56b9a4}
