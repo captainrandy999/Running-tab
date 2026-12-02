@@ -1031,3 +1031,7 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 .money-person > .money-person-summary{gap:8px}
 .money-person > .money-person-summary > div:first-child{flex:1;min-width:0}
 .money-person > .money-person-summary > .right{flex-shrink:0}
+
+/* Edit title and body together, using existing theme-aware form styles. */
+.note-edit-form .note-title-field{display:block;margin-bottom:10px}
+.note-edit-form [data-note-title]{display:block;width:100%;box-sizing:border-box;margin-top:5px;min-height:40px;font-size:15px}

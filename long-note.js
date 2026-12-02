@@ -97,11 +97,11 @@ function open(task,onSave,options={}){
  const thoughts=restored&&saved.thoughts.length?saved.thoughts:[''];
  const currentEdit=options.edit;
  const savedEdit=restored&&saved.edit&&typeof saved.edit.original==='string'&&typeof saved.edit.body==='string'?saved.edit:null;
- const edit=currentEdit&&currentEdit.body!==currentEdit.original?currentEdit:savedEdit;
+ const edit=currentEdit&&(currentEdit.body!==currentEdit.original||currentEdit.title!==currentEdit.originalTitle)?currentEdit:savedEdit;
  session={id:task.id,thoughts,index:Math.max(0,Math.min(restored&&Number.isInteger(saved.index)?saved.index:thoughts.length-1,thoughts.length-1)),onSave,edit};
  undo=restored&&saved.undo&&Array.isArray(saved.undo.thoughts)?saved.undo:null;
  saveAfter=false;
- $('.long-note-topic').textContent=task.title;
+ $('.long-note-topic').textContent=edit?.title??task.title;
  const existing=$('.long-note-existing');existing.textContent=clean(edit?edit.body:task.body);existing.hidden=!existing.textContent;
  overlay.hidden=false;doc.body.classList.add('long-note-open');
  micState('idle');showStatus(restored?'Draft restored.':'');render(true);draft();

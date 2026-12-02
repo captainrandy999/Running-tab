@@ -141,10 +141,11 @@ function rows(items,completed=false,expandedNoteId=null){
    '<details class="note-details todo-details"'+(expandedNoteId===t.id?' open':'')+'>'
    +'<summary class="task-name">'+title+'</summary>'
    +bodyMarkup(t,body)
-   +'<div class="todo-item-edit-actions"><button type="button" class="secondary small note-edit-trigger" data-edit-note="'+esc(t.id)+'">'+(hasBody?'Edit note':'Add note')+'</button>'
+   +'<div class="todo-item-edit-actions"><button type="button" class="secondary small note-edit-trigger" data-edit-note="'+esc(t.id)+'">'+'Edit'+'</button>'
    +'<button type="button" class="secondary small" data-long-note="'+esc(t.id)+'">Long Note</button>'
    +'<button type="button" class="danger small" data-remove="'+esc(t.id)+'">Delete</button></div>'
    +'<form class="note-edit-form" data-note-edit-form="'+esc(t.id)+'" hidden>'
+   +'<label class="note-title-field">Title<input type="text" data-note-title maxlength="300" required value="'+title+'"></label>'
    +'<label>Note details<textarea maxlength="12000" data-note-editor aria-label="Edit note for '+title+'" placeholder="Add details, follow-up information, or updates…">'+esc(body)+'</textarea></label>'
    +'<div class="note-edit-actions"><button type="button" class="secondary small" data-note-dictate>🎤 Dictate</button>'
    +'<button type="submit" class="primary small">Save changes</button>'
@@ -203,7 +204,7 @@ function render(expandedNoteId=null){
     body.hidden=true;
     el.hidden=true;
     form.hidden=false;
-    form.querySelector('[data-note-editor]').focus();
+    form.querySelector('[data-note-title]').focus();
   }));
   $(root).querySelectorAll('[data-long-note]').forEach(el=>el.addEventListener('click',()=>{
     const task=tasks.find(t=>t.id===el.dataset.longNote);
@@ -213,8 +214,11 @@ function render(expandedNoteId=null){
     const form=el.closest('[data-note-edit-form]');
     const field=form?.querySelector('[data-note-editor]');
     const task=tasks.find(t=>t.id===form?.dataset.noteEditForm);
-    if(task&&field)window.MyDayLongNote?.open(task,saveLongNote,{
-      autoStart:true,edit:{original:String(task.body??''),body:field.value}
+    const title=form?.querySelector('[data-note-title]')?.value.trim();
+    if(!task||!field)return;
+    if(!title||title.length>300){status('Enter a title (300 characters maximum).',true);return;}
+    window.MyDayLongNote?.open(task,saveLongNote,{
+      autoStart:true,edit:{original:String(task.body??''),body:field.value,originalTitle:task.title,title}
     });
   }));
   $(root).querySelectorAll('[data-cancel-note]').forEach(el=>el.addEventListener('click',()=>{
@@ -224,6 +228,7 @@ function render(expandedNoteId=null){
     detail.querySelector('[data-edit-note]').hidden=false;
     detail.querySelector('[data-note-edit-form]').hidden=true;
     const original=tasks.find(t=>t.id===el.dataset.cancelNote);
+    detail.querySelector('[data-note-title]').value=original?.title||'';
     detail.querySelector('[data-note-editor]').value=original&&typeof original.body==='string'?original.body:'';
     status('Changes discarded.');
   }));
@@ -232,16 +237,24 @@ function render(expandedNoteId=null){
     const id=el.dataset.noteEditForm;
     const old=tasks.find(t=>t.id===id);
     if(!old){status('Could not find this entry to update.',true);return;}
+    const title=el.querySelector('[data-note-title]').value.trim();
     const body=el.querySelector('[data-note-editor]').value.trim();
+    if(!title||title.length>300){status('Enter a title (300 characters maximum).',true);return;}
     if(body.length>12000||(old.kind==='note'&&!body)){
       status(old.kind==='note'?'Enter note text (12,000 characters maximum).':'Keep the note under 12,000 characters.',true);
       return;
     }
-    if(persist(tasks.map(t=>t.id===id?{...t,body,updatedAt:new Date().toISOString()}:t))){
-      render(id);
-      status(body?'Note details saved.':'Note details cleared.');
-      window.dispatchEvent(new Event('runningtab:todo-changed'));
-    }
+    // Rename in place: keep the ID, reminder schedule, completion and all metadata.
+    try{
+      const latest=JSON.parse(localStorage.getItem(STORE)||'[]');
+      const current=Array.isArray(latest)?latest.find(t=>t.id===id):null;
+      if(!current||current.title!==old.title||String(current.body??'')!==String(old.body??'')){
+        status('This item changed. Reopen it before saving.',true);return;
+      }
+      if(persist(latest.map(t=>t.id===id?{...t,title,body,updatedAt:new Date().toISOString()}:t))){
+        notifyChange();render(id);status('Changes saved.');
+      }
+    }catch(e){status('Could not save changes.',true);}
   }));
   $(root).querySelectorAll('[data-toggle]').forEach(el=>el.addEventListener('change',()=>{
     const original=tasks.find(t=>t.id===el.dataset.toggle);
@@ -265,9 +278,13 @@ function saveLongNote(id,thoughts,edit){
   if(edit&&String(task.body??'')!==edit.original){
    status('This note changed on another device. Your thoughts are kept as a draft; review the original note before saving.',true);return false;
   }
+  const renamed=typeof edit?.title==='string'&&edit.title!==edit.originalTitle;
+  if(renamed&&task.title!==edit.originalTitle){status('The title changed on another device. Your draft is kept.',true);return false;}
+  const title=renamed?edit.title.trim():task.title;
+  if(!title||title.length>300){status('Enter a title (300 characters maximum).',true);return false;}
   const body=window.MyDayLongNote.append(edit?edit.body:task.body,thoughts);
   if(body.length>12000){status('Keep the combined note under 12,000 characters.',true);return false;}
-  if(!persist(latest.map(t=>t.id===id?{...t,body,updatedAt:new Date().toISOString()}:t)))return false;
+  if(!persist(latest.map(t=>t.id===id?{...t,title,body,updatedAt:new Date().toISOString()}:t)))return false;
   notifyChange();render(id);status('Thoughts saved.');return true;
  }catch(e){status('Could not save the note.',true);return false;}
 }
