@@ -963,3 +963,31 @@ html[data-theme="dark"] #todoPanel #pending .todo-date-heading--undated{color:#a
 .myday-error-toast span{flex:1;overflow-wrap:anywhere}
 .myday-error-toast button{background:transparent;color:inherit;flex:none;min-height:36px;min-width:36px;padding:3px 8px;font-size:22px;line-height:1}
 html[data-theme="dark"] .myday-error-toast{background:#492a32;color:#ffd0d1;border-color:#d18b91}
+
+/* Long Note stays outside the sliding panels. Thumb-friendly fixed controls. */
+body.long-note-open{overflow:hidden}
+.long-note-overlay[hidden]{display:none!important}
+.long-note-overlay{position:fixed;inset:0;z-index:10010;display:flex;flex-direction:column;background:#f4f7fa;color:#172a3c;padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));gap:7px}
+.long-note-overlay header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.long-note-overlay h2{margin:0;font-size:19px}
+.long-note-topic{font-size:13px;color:#607386;overflow-wrap:anywhere}
+.long-note-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.long-note-existing{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#607386;padding:9px 4px;border-bottom:1px solid #cbdbe4;margin-bottom:8px}
+.long-note-thought{background:#fff;border:1px solid #d7e1e9;border-radius:10px;padding:7px;margin:0 0 7px}
+.long-note-thought.current{border-color:#6b9dc9;box-shadow:0 0 0 1px #6b9dc9}
+.long-note-thought-top{display:flex;align-items:center;justify-content:space-between}
+.long-note-select,.long-note-delete{background:transparent;color:inherit;min-height:30px;font-size:11px;padding:3px 5px}
+.long-note-delete{min-width:34px;font-size:18px}
+.long-note-thought textarea{width:100%;height:auto;min-height:48px;padding:5px 7px;resize:vertical;font-size:15px;line-height:1.4;border:0;background:transparent;color:inherit}
+.long-note-thought textarea:disabled{opacity:1}
+.long-note-overlay footer{display:grid;gap:5px}
+.long-note-status{min-height:16px;font-size:12px;color:#526c80;overflow-wrap:anywhere}
+.long-note-status.error{color:#a33b43}
+.long-note-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.long-note-controls button{min-height:42px;padding:6px 3px;font-size:12px}
+.long-note-controls button:disabled{opacity:.45}
+html[data-theme="dark"] .long-note-overlay{background:#182b38;color:#e1edf5}
+html[data-theme="dark"] .long-note-topic,html[data-theme="dark"] .long-note-existing,html[data-theme="dark"] .long-note-status{color:#b5c9d8}
+html[data-theme="dark"] .long-note-thought{background:#243b4c;border-color:#476171}
+html[data-theme="dark"] .long-note-thought.current{border-color:#76a9d2}
+html[data-theme="dark"] .long-note-status.error{color:#ffd0d1}

@@ -112,6 +112,7 @@ function rows(items,completed=false,expandedNoteId=null){
    +(hasBody?'<div class="note-body" data-note-body>'+esc(body)+'</div>'
       :'<div class="note-empty" data-note-body></div>')
    +'<div class="todo-item-edit-actions"><button type="button" class="secondary small note-edit-trigger" data-edit-note="'+esc(t.id)+'">'+(hasBody?'Edit note':'Add note')+'</button>'
+   +'<button type="button" class="secondary small" data-long-note="'+esc(t.id)+'">Long Note</button>'
    +'<button type="button" class="danger small" data-remove="'+esc(t.id)+'">Delete</button></div>'
    +'<form class="note-edit-form" data-note-edit-form="'+esc(t.id)+'" hidden>'
    +'<label>Note details<textarea maxlength="12000" data-note-editor aria-label="Edit note for '+title+'" placeholder="Add details, follow-up information, or updates…">'+esc(body)+'</textarea></label>'
@@ -162,6 +163,10 @@ function render(expandedNoteId=null){
     form.hidden=false;
     form.querySelector('[data-note-editor]').focus();
   }));
+  $(root).querySelectorAll('[data-long-note]').forEach(el=>el.addEventListener('click',()=>{
+    const task=tasks.find(t=>t.id===el.dataset.longNote);
+    if(task)window.MyDayLongNote?.open(task,saveLongNote);
+  }));
   $(root).querySelectorAll('[data-note-dictate]').forEach(el=>el.addEventListener('click',()=>{
     const form=el.closest('[data-note-edit-form]');
     window.RunningTabFlow?.dictateInto(form?.querySelector('[data-note-editor]'),form?.querySelector('[data-edit-dictation-status]'));
@@ -204,6 +209,18 @@ function render(expandedNoteId=null){
     if(persist(tasks.filter(t=>t.id!==task.id))){render();status(task.kind==='note'?'Note deleted.':'To-Do deleted.');notifyChange();}
   }));
  }
+}
+function saveLongNote(id,thoughts){
+ try{
+  const latest=JSON.parse(localStorage.getItem(STORE)||'[]');
+  if(!Array.isArray(latest))throw Error('Invalid tasks');
+  const task=latest.find(t=>t.id===id);
+  if(!task){status('This item no longer exists.',true);return false;}
+  const body=window.MyDayLongNote.append(task.body,thoughts);
+  if(body.length>12000){status('Keep the combined note under 12,000 characters.',true);return false;}
+  if(!persist(latest.map(t=>t.id===id?{...t,body,updatedAt:new Date().toISOString()}:t)))return false;
+  notifyChange();render(id);status('Thoughts saved.');return true;
+ }catch(e){status('Could not save the note.',true);return false;}
 }
 function deleteEverything(){
  if(!tasks.length){status('There is nothing to delete.');return;}

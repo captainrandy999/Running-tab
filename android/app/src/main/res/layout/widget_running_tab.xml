@@ -17,11 +17,6 @@
    android:text="☾" android:textColor="#163B59" android:textSize="23sp"
    android:background="@drawable/widget_tab_idle"
    android:contentDescription="Switch to night mode" />
-  <TextView android:id="@+id/widgetMic" android:layout_width="42dp" android:layout_height="38dp"
-   android:gravity="center"
-   android:text="🎤" android:textColor="#163B59" android:textSize="19sp"
-   android:background="@drawable/widget_tab_idle"
-   android:contentDescription="Open MyDay and dictate a new entry" />
  </LinearLayout>
  <LinearLayout android:layout_width="match_parent" android:layout_height="46dp"
   android:orientation="horizontal" android:paddingBottom="5dp">
@@ -51,7 +46,9 @@
   android:layout_height="wrap_content" android:padding="8dp"
   android:gravity="center" android:textColor="#647A8A"
   android:textSize="13sp" android:text="Nothing to show yet."/>
- <TextView android:id="@+id/widgetFooter" android:layout_width="match_parent" android:layout_height="24dp"
-  android:gravity="center" android:text="Read only • Tap an item to open the app"
-  android:textSize="10sp" android:textColor="#788D9B" />
+<TextView android:id="@+id/widgetMic" android:layout_width="42dp" android:layout_height="42dp" android:layout_gravity="center_horizontal" android:layout_marginTop="5dp"
+   android:gravity="center"
+   android:text="🎤" android:textColor="#163B59" android:textSize="19sp"
+   android:background="@drawable/widget_tab_idle"
+   android:contentDescription="Open MyDay and dictate a new entry" />
 </LinearLayout>

@@ -113,7 +113,6 @@ public class RunningTabWidget extends AppWidgetProvider {
         view.setOnClickPendingIntent(R.id.widgetTheme, toggleThemeIntent(context, widgetId));
         view.setTextColor(R.id.widgetCount, muted);
         view.setTextColor(R.id.widgetEmpty, muted);
-        view.setTextColor(R.id.widgetFooter, muted);
         view.setTextColor(R.id.widgetOwed,
                 dark ? Color.rgb(98, 232, 182) : Color.rgb(10, 118, 95));
         view.setTextColor(R.id.widgetIOwe,

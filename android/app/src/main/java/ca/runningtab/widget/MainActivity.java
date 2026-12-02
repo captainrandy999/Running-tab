@@ -14,6 +14,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.inputmethod.InputMethodManager;
 import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.RecognitionListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -49,6 +51,7 @@ public class MainActivity extends Activity {
     private static final int RESTORE_PICKER = 2004;
     private static final int GOOGLE_AUTH_PICKER = 2005;
     private static final int ALERT_PERMISSION = 2006;
+    private static final int THOUGHT_PERMISSION = 2007;
     private static final String GOOGLE_AUTH_PREF = "google_drive_connected";
     private static final List<Scope> GOOGLE_SCOPES = Arrays.asList(
         new Scope("openid"), new Scope("email"),
@@ -69,6 +72,8 @@ public class MainActivity extends Activity {
     private boolean googleConsentPending = false;
     private String backupToSave = null;
     private String backupName = null;
+    private SpeechRecognizer thoughtRecognizer;
+    private int thoughtId = -1, pendingThoughtId = -1;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -237,6 +242,14 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == THOUGHT_PERMISSION) {
+            int id = pendingThoughtId; pendingThoughtId = -1;
+            if (id >= 0) {
+                if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) startThought(id);
+                else thoughtEvent(id, "error", "Microphone permission denied.");
+            }
+            return;
+        }
         if (requestCode != ALERT_PERMISSION) return;
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             ReminderManager.restore(this);
@@ -265,6 +278,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void shoppingStores(String stores,String unusedShopping,boolean unusedAlerts){
             runOnUiThread(()->SnapshotStore.saveStores(MainActivity.this,stores));
         }
+        @JavascriptInterface public void startThought(int id) { runOnUiThread(() -> MainActivity.this.startThought(id)); }
+        @JavascriptInterface public void stopThought(int id) { runOnUiThread(() -> {
+            if (thoughtId == id && thoughtRecognizer != null) {
+                try { thoughtRecognizer.stopListening(); } catch (Exception e) { finishThought(id, "error", "Could not stop dictation."); }
+            } else if (pendingThoughtId == id) { pendingThoughtId = -1; thoughtEvent(id, "final", ""); }
+        }); }
+        @JavascriptInterface public void cancelThought(int id) { runOnUiThread(() -> {
+            if (pendingThoughtId == id) pendingThoughtId = -1;
+            if (thoughtId == id) releaseThought();
+        }); }
         @JavascriptInterface public void dictate() {
             runOnUiThread(MainActivity.this::startDictation);
         }
@@ -664,12 +687,85 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void thoughtEvent(int id, String type, String value) {
+        if (web != null && loaded && isTrusted(Uri.parse(web.getUrl()))) web.evaluateJavascript(
+            "window.MyDayLongNote?.nativeEvent(" + id + "," + JSONObject.quote(type) + "," + JSONObject.quote(value) + ");", null);
+    }
+
+    private void releaseThought() {
+        SpeechRecognizer old = thoughtRecognizer;
+        thoughtRecognizer = null; thoughtId = -1;
+        if (old != null) {
+            try { old.cancel(); } catch (Exception ignored) {}
+            try { old.destroy(); } catch (Exception ignored) {}
+        }
+    }
+
+    private void finishThought(int id, String type, String text) {
+        if (thoughtId != id) return;
+        releaseThought(); thoughtEvent(id, type, text);
+    }
+
+    private static String thoughtText(Bundle result) {
+        ArrayList<String> words = result == null ? null : result.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        return words == null || words.isEmpty() || words.get(0) == null ? "" : words.get(0);
+    }
+
+    private void startThought(int id) {
+        if (web == null || !loaded || !isTrusted(Uri.parse(web.getUrl()))) return;
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingThoughtId = id;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, THOUGHT_PERMISSION);
+            return;
+        }
+        if (thoughtRecognizer != null) releaseThought();
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            thoughtEvent(id, "error", "No speech recognition service is available."); return;
+        }
+        thoughtId = id;
+        try {
+            thoughtRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            thoughtRecognizer.setRecognitionListener(new RecognitionListener() {
+                public void onReadyForSpeech(Bundle params) { if (thoughtId == id) thoughtEvent(id, "ready", ""); }
+                public void onBeginningOfSpeech() {}
+                public void onRmsChanged(float rmsdB) {}
+                public void onBufferReceived(byte[] buffer) {}
+                public void onEndOfSpeech() {}
+                public void onError(int error) {
+                    if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+                        finishThought(id, "final", "");
+                    else finishThought(id, "error", "Dictation stopped (" + error + "). Try Continue.");
+                }
+                public void onResults(Bundle results) { finishThought(id, "final", thoughtText(results)); }
+                public void onPartialResults(Bundle partial) { if (thoughtId == id) thoughtEvent(id, "partial", thoughtText(partial)); }
+                public void onEvent(int type, Bundle params) {}
+            });
+            Intent request = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            request.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            request.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-CA");
+            request.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            request.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            thoughtRecognizer.startListening(request);
+        } catch (Exception e) { finishThought(id, "error", "Could not start speech recognition."); }
+    }
+
+    @Override protected void onStop() {
+        if (thoughtId >= 0) finishThought(thoughtId, "final", "");
+        super.onStop();
+    }
+
     @Override public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        if (web != null && loaded) {
+            web.evaluateJavascript("window.MyDayLongNote?.isOpen() ? (window.MyDayLongNote.close(), true) : false", value -> {
+                if ("true".equals(value)) return;
+                if (web != null && web.canGoBack()) web.goBack();
+                else MainActivity.super.onBackPressed();
+            });
+        } else super.onBackPressed();
     }
 
     @Override protected void onDestroy() {
+        releaseThought(); pendingThoughtId = -1;
         backupToSave = null;
         backupName = null;
         if (fileCallback != null) { fileCallback.onReceiveValue(null); fileCallback = null; }
