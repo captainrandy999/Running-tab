@@ -169,7 +169,11 @@ function render(expandedNoteId=null){
   }));
   $(root).querySelectorAll('[data-note-dictate]').forEach(el=>el.addEventListener('click',()=>{
     const form=el.closest('[data-note-edit-form]');
-    window.RunningTabFlow?.dictateInto(form?.querySelector('[data-note-editor]'),form?.querySelector('[data-edit-dictation-status]'));
+    const field=form?.querySelector('[data-note-editor]');
+    const task=tasks.find(t=>t.id===form?.dataset.noteEditForm);
+    if(task&&field)window.MyDayLongNote?.open(task,saveLongNote,{
+      autoStart:true,edit:{original:String(task.body??''),body:field.value}
+    });
   }));
   $(root).querySelectorAll('[data-cancel-note]').forEach(el=>el.addEventListener('click',()=>{
     const detail=el.closest('.note-details');
@@ -210,13 +214,16 @@ function render(expandedNoteId=null){
   }));
  }
 }
-function saveLongNote(id,thoughts){
+function saveLongNote(id,thoughts,edit){
  try{
   const latest=JSON.parse(localStorage.getItem(STORE)||'[]');
   if(!Array.isArray(latest))throw Error('Invalid tasks');
   const task=latest.find(t=>t.id===id);
   if(!task){status('This item no longer exists.',true);return false;}
-  const body=window.MyDayLongNote.append(task.body,thoughts);
+  if(edit&&String(task.body??'')!==edit.original){
+   status('This note changed on another device. Your thoughts are kept as a draft; review the original note before saving.',true);return false;
+  }
+  const body=window.MyDayLongNote.append(edit?edit.body:task.body,thoughts);
   if(body.length>12000){status('Keep the combined note under 12,000 characters.',true);return false;}
   if(!persist(latest.map(t=>t.id===id?{...t,body,updatedAt:new Date().toISOString()}:t)))return false;
   notifyChange();render(id);status('Thoughts saved.');return true;

@@ -16,18 +16,25 @@ overlay.className='long-note-overlay';overlay.hidden=true;
 overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','longNoteTitle');
 overlay.innerHTML='<header><h2 id="longNoteTitle">Long Note</h2><button type="button" class="outline small" data-ln="close" aria-label="Close and keep draft">×</button></header>'+
  '<div class="long-note-topic"></div><div class="long-note-scroll"><div class="long-note-existing" hidden></div><div class="long-note-thoughts"></div></div>'+
- '<footer><div class="long-note-status" role="status" aria-live="polite"></div>'+
- '<div class="long-note-controls"><button type="button" class="secondary" data-ln="continue">🎤 Continue</button><button type="button" class="secondary" data-ln="restart">↻ Restart</button><button type="button" class="secondary" data-ln="new">+ New thought</button></div>'+
+ '<footer><div class="long-note-mic-state" data-state="idle" role="status" aria-live="polite"><span class="long-note-mic-dot" aria-hidden="true"></span><span class="long-note-mic-label">Mic off</span></div><div class="long-note-status" role="status" aria-live="polite"></div>'+
+ '<div class="long-note-controls"><button type="button" class="secondary" data-ln="continue">🎤 Dictate</button><button type="button" class="secondary" data-ln="restart">↻ Restart</button><button type="button" class="secondary" data-ln="new">+ New thought</button></div>'+
  '<div class="long-note-controls"><button type="button" class="secondary" data-ln="pause">Ⅱ Pause</button><button type="button" class="secondary" data-ln="undo">Undo</button><button type="button" class="primary" data-ln="save">Save</button></div></footer>';
 doc.body.append(overlay);
 const $=s=>overlay.querySelector(s),button=x=>$('[data-ln="'+x+'"]');
 const list=$('.long-note-thoughts'),status=$('.long-note-status'),scroller=$('.long-note-scroll');
-const showStatus=(s,bad=false)=>{status.textContent=s;status.classList.toggle('error',bad);};
+const showStatus=(s,bad=false)=>{status.textContent=s;status.classList.toggle('error',bad);status.hidden=!s;};
+function micState(state){
+ const el=$('.long-note-mic-state');
+ el.dataset.state=state;
+ el.querySelector('.long-note-mic-label').textContent=({idle:'Mic off',opening:'Starting microphone…',recording:'Recording',processing:'Finishing…'})[state];
+ button('continue').classList.toggle('recording',state==='recording');
+ button('continue').setAttribute('aria-pressed',String(state==='recording'));
+}
 function draft(){
  if(!session)return;
  const thoughts=session.thoughts.slice();
  if(active&&active.partial)thoughts[active.index]=join(active.base,active.partial);
- try{localStorage.setItem(KEY+session.id,JSON.stringify({thoughts,index:session.index,undo}));}
+ try{localStorage.setItem(KEY+session.id,JSON.stringify({thoughts,index:session.index,undo,edit:session.edit}));}
  catch(e){showStatus('Draft could not be stored on this device. Save before closing.',true);}
 }
 function controls(){
@@ -35,7 +42,7 @@ function controls(){
  for(const x of ['continue','restart','new','undo'])button(x).disabled=listening||(x==='undo'&&!undo);
  button('pause').disabled=!listening||active.stopping;
  button('save').disabled=saveAfter;
- button('continue').textContent='🎤 Continue';
+ button('continue').textContent='🎤 Dictate';
  for(const el of list.querySelectorAll('textarea,button'))el.disabled=listening;
 }
 function select(index){if(!session||active)return;session.index=index;draft();render(false);}
@@ -54,18 +61,23 @@ function render(scroll=false){
  });
  controls();if(scroll)scroller.scrollTop=scroller.scrollHeight;
 }
-function open(task,onSave){
+function open(task,onSave,options={}){
  if(session)return false;
  let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY+task.id)||'null');}catch(e){}
  const restored=Array.isArray(saved?.thoughts)&&saved.thoughts.every(x=>typeof x==='string');
  const thoughts=restored&&saved.thoughts.length?saved.thoughts:[''];
- session={id:task.id,thoughts,index:Math.max(0,Math.min(restored&&Number.isInteger(saved.index)?saved.index:thoughts.length-1,thoughts.length-1)),onSave};
+ const currentEdit=options.edit;
+ const savedEdit=restored&&saved.edit&&typeof saved.edit.original==='string'&&typeof saved.edit.body==='string'?saved.edit:null;
+ const edit=currentEdit&&currentEdit.body!==currentEdit.original?currentEdit:savedEdit;
+ session={id:task.id,thoughts,index:Math.max(0,Math.min(restored&&Number.isInteger(saved.index)?saved.index:thoughts.length-1,thoughts.length-1)),onSave,edit};
  undo=restored&&saved.undo&&Array.isArray(saved.undo.thoughts)?saved.undo:null;
  saveAfter=false;
  $('.long-note-topic').textContent=task.title;
- const existing=$('.long-note-existing');existing.textContent=clean(task.body);existing.hidden=!existing.textContent;
+ const existing=$('.long-note-existing');existing.textContent=clean(edit?edit.body:task.body);existing.hidden=!existing.textContent;
  overlay.hidden=false;doc.body.classList.add('long-note-open');
- showStatus(restored?'Draft restored.':'');render(true);draft();return true;
+ micState('idle');showStatus(restored?'Draft restored.':'');render(true);draft();
+ if(options.autoStart)start('continue');
+ return true;
 }
 function finish(id,value,error){
  if(!active||active.id!==id||!session)return;
@@ -74,13 +86,14 @@ function finish(id,value,error){
  if(words)session.thoughts[a.index]=join(a.base,words);
  else if(a.mode==='restart'){session.thoughts[a.index]=a.previous;}
  draft();render();
- showStatus(error|| (words?'Paused':'No speech captured. Continue when ready.'),!!error);
+ micState('idle');showStatus(error|| (words?'':'No speech captured. Tap Dictate to try again.'),!!error);
  const save=saveAfter;saveAfter=false;controls();if(save)saveNote();
 }
 function nativeEvent(id,type,value){
  if(!active||active.id!==id)return;
- if(type==='ready')showStatus('Listening…');
- else if(type==='partial'){active.partial=clean(value);const area=list.querySelectorAll('textarea')[active.index];if(area)area.value=join(active.base,active.partial);draft();showStatus('Listening…');}
+ if(type==='ready'){if(!active.stopping&&!active.processing){micState('recording');showStatus('');}}
+ else if(type==='processing'){active.processing=true;micState('processing');showStatus('');}
+ else if(type==='partial'){active.partial=clean(value);const area=list.querySelectorAll('textarea')[active.index];if(area)area.value=join(active.base,active.partial);draft();if(!active.stopping&&!active.processing){micState('recording');showStatus('');}}
  else if(type==='final')finish(id,value,'');
  else if(type==='error')finish(id,'',value||'Dictation stopped.');
 }
@@ -91,13 +104,14 @@ function start(mode){
  if(mode==='restart'){undo={thoughts:session.thoughts.slice(),index};session.thoughts[index]='';}
  const id=++serial;
  active={id,index,previous,base:session.thoughts[index],partial:'',mode,stopping:false,native:typeof root.RunningTabAndroid?.startThought==='function'};
- doc.activeElement?.blur();render(mode==='new');draft();showStatus('Opening microphone…');
+ doc.activeElement?.blur();render(mode==='new');draft();micState('opening');showStatus('');
  try{
   if(active.native){root.RunningTabAndroid.startThought(id);return;}
   const Speech=root.SpeechRecognition||root.webkitSpeechRecognition;
   if(!Speech||!root.isSecureContext){finish(id,'','In-app dictation requires the updated Android APK or a compatible browser. You can still type.');return;}
   rec=new Speech();rec.lang='en-CA';rec.continuous=false;rec.interimResults=true;
   rec.onstart=()=>nativeEvent(id,'ready','');
+  rec.onaudioend=()=>nativeEvent(id,'processing','');
   rec.onresult=e=>nativeEvent(id,'partial',Array.from(e.results).map(x=>x[0]?.transcript||'').join(' '));
   rec.onerror=e=>finish(id,'',e.error==='no-speech'?'No speech detected.':'Dictation stopped: '+e.error);
   rec.onend=()=>finish(id,'','');rec.start();
@@ -105,7 +119,7 @@ function start(mode){
 }
 function pause(){
  if(!active||active.stopping)return;
- const a=active;a.stopping=true;controls();showStatus('Finishing thought…');
+ const a=active;a.stopping=true;controls();micState('processing');showStatus('');
  try{if(a.native)root.RunningTabAndroid.stopThought(a.id);else rec?.stop();}catch(e){finish(a.id,'','');return;}
  if(active?.id===a.id)stopTimer=setTimeout(()=>{try{if(a.native)root.RunningTabAndroid.cancelThought(a.id);else rec?.abort();}catch(e){}finish(a.id,'','');},5000);
 }
@@ -121,7 +135,7 @@ function saveNote(){
  const result=format(session.thoughts);
  if(!result){showStatus('Add a thought before saving.',true);return;}
  if(result.length>LIMIT){showStatus('Keep the note under 12,000 characters.',true);return;}
- if(!session.onSave(session.id,session.thoughts)){showStatus('Could not save. Your draft is still here.',true);return;}
+ if(!session.onSave(session.id,session.thoughts,session.edit)){showStatus('Could not save. Your draft is still here.',true);return;}
  try{localStorage.removeItem(KEY+session.id);}catch(e){}
  session=null;undo=null;saveAfter=false;overlay.hidden=true;doc.body.classList.remove('long-note-open');
 }

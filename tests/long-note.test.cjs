@@ -18,5 +18,23 @@ test('long note is connected to existing To-Do and note records',()=>{
  const todo=fs.readFileSync(path.join(__dirname,'../todo-panel.js'),'utf8');
  assert.match(todo,/data-long-note/);
  assert.match(todo,/MyDayLongNote\?\.open\(task,saveLongNote\)/);
- assert.match(todo,/MyDayLongNote\.append\(task\.body,thoughts\)/);
+ assert.match(todo,/MyDayLongNote\.append\(edit\?edit\.body:task\.body,thoughts\)/);
+});
+
+test('editor microphone launches Long Note directly and preserves unsaved edits',()=>{
+ const todo=fs.readFileSync(path.join(__dirname,'../todo-panel.js'),'utf8');
+ const long=fs.readFileSync(path.join(__dirname,'../long-note.js'),'utf8');
+ assert.match(todo,/autoStart:true,edit:\{original:String\(task\.body\?\?''\),body:field\.value\}/);
+ assert.match(long,/if\(options\.autoStart\)start\('continue'\)/);
+ assert.match(long,/session\.onSave\(session\.id,session\.thoughts,session\.edit\)/);
+ assert.match(todo,/String\(task\.body\?\?''\)!==edit\.original/);
+});
+test('microphone state follows recognizer events rather than a button press',()=>{
+ const long=fs.readFileSync(path.join(__dirname,'../long-note.js'),'utf8');
+ assert.match(long,/Mic off/);
+ assert.match(long,/recording:'Recording'/);
+ assert.match(long,/if\(type==='ready'\).*micState\('recording'\)/);
+ assert.match(long,/else if\(type==='processing'\).*micState\('processing'\)/);
+ assert.match(long,/micState\('idle'\);showStatus\(error/);
+ assert.doesNotMatch(long,/🎤 Continue/);
 });

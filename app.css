@@ -991,3 +991,15 @@ html[data-theme="dark"] .long-note-topic,html[data-theme="dark"] .long-note-exis
 html[data-theme="dark"] .long-note-thought{background:#243b4c;border-color:#476171}
 html[data-theme="dark"] .long-note-thought.current{border-color:#76a9d2}
 html[data-theme="dark"] .long-note-status.error{color:#ffd0d1}
+
+/* A real microphone state, not just whether a recognition request is pending. */
+.long-note-status[hidden]{display:none!important}
+.long-note-mic-state{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#607386;min-height:20px;padding:2px 3px}
+.long-note-mic-dot{display:block;width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+.long-note-mic-state[data-state="recording"]{color:#b52d3d}
+.long-note-mic-state[data-state="recording"] .long-note-mic-dot{box-shadow:0 0 0 4px #b52d3d22}
+.long-note-mic-state[data-state="opening"],.long-note-mic-state[data-state="processing"]{color:#916017}
+.long-note-controls button.recording{background:#a33b43!important;color:white!important;opacity:1}
+html[data-theme="dark"] .long-note-mic-state{color:#aebdca}
+html[data-theme="dark"] .long-note-mic-state[data-state="recording"]{color:#ff929d}
+html[data-theme="dark"] .long-note-mic-state[data-state="opening"],html[data-theme="dark"] .long-note-mic-state[data-state="processing"]{color:#f0d19a}

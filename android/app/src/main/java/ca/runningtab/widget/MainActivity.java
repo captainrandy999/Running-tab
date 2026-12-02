@@ -730,11 +730,11 @@ public class MainActivity extends Activity {
                 public void onBeginningOfSpeech() {}
                 public void onRmsChanged(float rmsdB) {}
                 public void onBufferReceived(byte[] buffer) {}
-                public void onEndOfSpeech() {}
+                public void onEndOfSpeech() { if (thoughtId == id) thoughtEvent(id, "processing", ""); }
                 public void onError(int error) {
                     if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
                         finishThought(id, "final", "");
-                    else finishThought(id, "error", "Dictation stopped (" + error + "). Try Continue.");
+                    else finishThought(id, "error", "Dictation stopped (" + error + "). Try Dictate.");
                 }
                 public void onResults(Bundle results) { finishThought(id, "final", thoughtText(results)); }
                 public void onPartialResults(Bundle partial) { if (thoughtId == id) thoughtEvent(id, "partial", thoughtText(partial)); }
