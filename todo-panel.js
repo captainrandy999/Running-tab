@@ -90,7 +90,41 @@ function taskAppearance(t){
  return {tone:'open',text:'To do'};
 }
 // Only To-Do bullets become checkable sub-tasks. Notes retain their text.
-const subtaskUndo=new Map();
+const reliability=window.MyDayReliability;
+const subtaskUndo=reliability.journal(localStorage,'myday-subtask-undo-v1:');
+const noteDrafts=reliability.journal(localStorage,'myday-note-edit-v1:');
+const editorBase=new WeakMap();
+function openNoteEditor(form,task,focus=true){
+ if(!form||!task)return;
+ const saved=noteDrafts.get(task.id);
+ const base=saved?.base||reliability.noteFields(task);
+ const values=saved?.values||base;
+ editorBase.set(form,base);
+ form.querySelector('[data-note-title]').value=values.title;
+ form.querySelector('[data-note-editor]').value=values.body;
+ const detail=form.closest('.note-details');
+ detail.open=true;
+ detail.querySelector('[data-note-body]').hidden=true;
+ detail.querySelector('[data-edit-note]').hidden=true;
+ form.hidden=false;
+ if(focus)form.querySelector('[data-note-title]').focus();
+}
+function keepNoteDraft(form){
+ const base=editorBase.get(form);
+ if(!base)return;
+ const values={title:form.querySelector('[data-note-title]').value,body:form.querySelector('[data-note-editor]').value};
+ const id=form.dataset.noteEditForm;
+ if(values.title===base.title&&values.body===base.body){noteDrafts.delete(id);return;}
+ if(!noteDrafts.set(id,{base,values}))status('Draft could not be stored permanently. Save before closing.',true);
+}
+function activeEditors(){return [...document.querySelectorAll('.note-edit-form:not([hidden])')];}
+function finishNoteEditor(id){
+ noteDrafts.delete(id);
+ for(const form of activeEditors())if(form.dataset.noteEditForm===id)form.hidden=true;
+}
+function editorConflict(conflicts){
+ return !conflicts.length||confirm('This item changed on another device. Save your edited '+conflicts.join(' and ')+' over the newer version? Other changes will be preserved.');
+}
 function bodyMarkup(t,body){
  const undo=subtaskUndo.get(t.id);
  const canUndo=undo&&undo.after===body&&!t.done&&t.kind!=='note';
@@ -113,8 +147,17 @@ function changeSubtask(id,expected,index,undo=false){
   const previous=subtaskUndo.get(id);
   const after=undo?(previous?.after===before?previous.before:null):window.MyDayLongNote.removeThought(before,index);
   if(after===null)return false;
-  if(!persist(latest.map(t=>t.id===id?{...t,body:after,updatedAt:new Date().toISOString()}:t)))return false;
-  if(undo)subtaskUndo.delete(id);else subtaskUndo.set(id,{before,after});
+  // Journal the removed thought before saving the changed task. If storage
+  // is full, do not remove a thought without a durable recovery record.
+  if(!undo&&!subtaskUndo.set(id,{before,after})){
+   if(previous)subtaskUndo.set(id,previous);else subtaskUndo.delete(id);
+   status('Could not store Undo history. Thought was not removed.',true);return false;
+  }
+  if(!persist(latest.map(t=>t.id===id?{...t,body:after,updatedAt:new Date().toISOString()}:t))){
+   if(!undo){if(previous)subtaskUndo.set(id,previous);else subtaskUndo.delete(id);}
+   return false;
+  }
+  if(undo)subtaskUndo.delete(id);
   notifyChange();render(id);
   status(undo?'Thought restored.':'Thought completed.');
   return true;
@@ -170,6 +213,7 @@ function rows(items,completed=false,expandedNoteId=null){
  }).join('');
 }
 function render(expandedNoteId=null){
+ const editingIds=activeEditors().map(form=>{keepNoteDraft(form);return form.dataset.noteEditForm;});
  const reference=new Date();
  lastRenderedDay=localDay(reference);
  const open=tasks.filter(t=>!t.done).sort((a,b)=>sortKey(a,reference).localeCompare(sortKey(b,reference))||String(a.created).localeCompare(String(b.created)));
@@ -198,17 +242,21 @@ function render(expandedNoteId=null){
   $(root).querySelectorAll('[data-edit-note]').forEach(el=>el.addEventListener('click',()=>{
     const detail=el.closest('.note-details');
     if(!detail)return;
-    const body=detail.querySelector('[data-note-body]');
     const form=detail.querySelector('[data-note-edit-form]');
-    if(!body||!form)return;
-    body.hidden=true;
-    el.hidden=true;
-    form.hidden=false;
-    form.querySelector('[data-note-title]').focus();
+    openNoteEditor(form,tasks.find(t=>t.id===el.dataset.editNote));
   }));
   $(root).querySelectorAll('[data-long-note]').forEach(el=>el.addEventListener('click',()=>{
     const task=tasks.find(t=>t.id===el.dataset.longNote);
-    if(task)window.MyDayLongNote?.open(task,saveLongNote,{autoStart:true});
+    if(!task)return;
+    const form=el.closest('.note-details')?.querySelector('[data-note-edit-form]');
+    if(form&&!form.hidden){form.querySelector('[data-note-dictate]').click();return;}
+    const saved=noteDrafts.get(task.id);
+    if(saved){
+     openNoteEditor(form,task,false);
+     form.querySelector('[data-note-dictate]').click();
+     return;
+    }
+    window.MyDayLongNote?.open(task,saveLongNote,{autoStart:true});
   }));
   $(root).querySelectorAll('[data-note-dictate]').forEach(el=>el.addEventListener('click',()=>{
     const form=el.closest('[data-note-edit-form]');
@@ -217,45 +265,45 @@ function render(expandedNoteId=null){
     const title=form?.querySelector('[data-note-title]')?.value.trim();
     if(!task||!field)return;
     if(!title||title.length>300){status('Enter a title (300 characters maximum).',true);return;}
+    keepNoteDraft(form);
+    const base=editorBase.get(form)||reliability.noteFields(task);
     window.MyDayLongNote?.open(task,saveLongNote,{
-      autoStart:true,edit:{original:String(task.body??''),body:field.value,originalTitle:task.title,title}
+      autoStart:true,edit:{original:base.body,body:field.value,originalTitle:base.title,title}
     });
   }));
   $(root).querySelectorAll('[data-cancel-note]').forEach(el=>el.addEventListener('click',()=>{
     const detail=el.closest('.note-details');
     if(!detail)return;
-    detail.querySelector('[data-note-body]').hidden=false;
-    detail.querySelector('[data-edit-note]').hidden=false;
-    detail.querySelector('[data-note-edit-form]').hidden=true;
-    const original=tasks.find(t=>t.id===el.dataset.cancelNote);
-    detail.querySelector('[data-note-title]').value=original?.title||'';
-    detail.querySelector('[data-note-editor]').value=original&&typeof original.body==='string'?original.body:'';
+    finishNoteEditor(el.dataset.cancelNote);
+    refreshFromStorage(true,el.dataset.cancelNote);
     status('Changes discarded.');
   }));
-  $(root).querySelectorAll('[data-note-edit-form]').forEach(el=>el.addEventListener('submit',event=>{
+  $(root).querySelectorAll('[data-note-edit-form]').forEach(el=>{
+   el.addEventListener('input',()=>keepNoteDraft(el));
+   if(editingIds.includes(el.dataset.noteEditForm))openNoteEditor(el,tasks.find(t=>t.id===el.dataset.noteEditForm),false);
+   el.addEventListener('submit',event=>{
     event.preventDefault();
     const id=el.dataset.noteEditForm;
-    const old=tasks.find(t=>t.id===id);
-    if(!old){status('Could not find this entry to update.',true);return;}
+    const base=editorBase.get(el);
+    if(!base){status('Reopen this item before saving.',true);return;}
+    keepNoteDraft(el);
     const title=el.querySelector('[data-note-title]').value.trim();
     const body=el.querySelector('[data-note-editor]').value.trim();
     if(!title||title.length>300){status('Enter a title (300 characters maximum).',true);return;}
-    if(body.length>12000||(old.kind==='note'&&!body)){
-      status(old.kind==='note'?'Enter note text (12,000 characters maximum).':'Keep the note under 12,000 characters.',true);
-      return;
-    }
-    // Rename in place: keep the ID, reminder schedule, completion and all metadata.
+    if(body.length>12000){status('Keep the note under 12,000 characters.',true);return;}
     try{
       const latest=JSON.parse(localStorage.getItem(STORE)||'[]');
       const current=Array.isArray(latest)?latest.find(t=>t.id===id):null;
-      if(!current||current.title!==old.title||String(current.body??'')!==String(old.body??'')){
-        status('This item changed. Reopen it before saving.',true);return;
-      }
-      if(persist(latest.map(t=>t.id===id?{...t,title,body,updatedAt:new Date().toISOString()}:t))){
-        notifyChange();render(id);status('Changes saved.');
+      if(!current){status('This item was removed on another device. Your draft is still here; copy it before closing or cancelling.',true);return;}
+      const merged=reliability.mergeFields(base,{title,body},reliability.noteFields(current));
+      if(current.kind==='note'&&!merged.result.body.trim()){status('Enter note text.',true);return;}
+      if(!editorConflict(merged.conflicts))return;
+      if(persist(latest.map(t=>t.id===id?{...t,...merged.result,updatedAt:new Date().toISOString()}:t))){
+        finishNoteEditor(id);notifyChange();render(id);status('Changes saved.');
       }
     }catch(e){status('Could not save changes.',true);}
-  }));
+   });
+  });
   $(root).querySelectorAll('[data-toggle]').forEach(el=>el.addEventListener('change',()=>{
     const original=tasks.find(t=>t.id===el.dataset.toggle);
     const next=tasks.map(t=>t.id===el.dataset.toggle?(el.checked?repeat().complete(t):{...t,done:false,completedAt:null}):t);
@@ -265,7 +313,7 @@ function render(expandedNoteId=null){
   $(root).querySelectorAll('[data-remove]').forEach(el=>el.addEventListener('click',()=>{
     const task=tasks.find(t=>t.id===el.dataset.remove);
     if(!task||!confirm('Delete "'+task.title+'"?'))return;
-    if(persist(tasks.filter(t=>t.id!==task.id))){render();status(task.kind==='note'?'Note deleted.':'To-Do deleted.');notifyChange();}
+    if(persist(tasks.filter(t=>t.id!==task.id))){finishNoteEditor(task.id);subtaskUndo.delete(task.id);render();status(task.kind==='note'?'Note deleted.':'To-Do deleted.');notifyChange();}
   }));
  }
 }
@@ -275,17 +323,17 @@ function saveLongNote(id,thoughts,edit){
   if(!Array.isArray(latest))throw Error('Invalid tasks');
   const task=latest.find(t=>t.id===id);
   if(!task){status('This item no longer exists.',true);return false;}
-  if(edit&&String(task.body??'')!==edit.original){
-   status('This note changed on another device. Your thoughts are kept as a draft; review the original note before saving.',true);return false;
-  }
-  const renamed=typeof edit?.title==='string'&&edit.title!==edit.originalTitle;
-  if(renamed&&task.title!==edit.originalTitle){status('The title changed on another device. Your draft is kept.',true);return false;}
-  const title=renamed?edit.title.trim():task.title;
+  const current=reliability.noteFields(task);
+  const base=edit?{title:edit.originalTitle??current.title,body:edit.original}:current;
+  const proposed=edit?{title:edit.title??base.title,body:edit.body}:current;
+  const merged=reliability.mergeFields(base,proposed,current);
+  const title=merged.result.title.trim();
   if(!title||title.length>300){status('Enter a title (300 characters maximum).',true);return false;}
-  const body=window.MyDayLongNote.append(edit?edit.body:task.body,thoughts);
+  const body=window.MyDayLongNote.append(merged.result.body,thoughts);
   if(body.length>12000){status('Keep the combined note under 12,000 characters.',true);return false;}
+  if(!editorConflict(merged.conflicts))return false;
   if(!persist(latest.map(t=>t.id===id?{...t,title,body,updatedAt:new Date().toISOString()}:t)))return false;
-  notifyChange();render(id);status('Thoughts saved.');return true;
+  finishNoteEditor(id);notifyChange();render(id);status('Thoughts saved.');return true;
  }catch(e){status('Could not save the note.',true);return false;}
 }
 function deleteEverything(){
@@ -315,19 +363,22 @@ if(retentionSelect){
    (count?' '+count+' older To-Do'+(count===1?' was':'s were')+' removed.':''));
  });
 }
-window.addEventListener('storage',e=>{if(e.key!==STORE)return;try{const x=JSON.parse(e.newValue||'[]');if(Array.isArray(x)){tasks=x;pruneCompleted();render();}}catch(err){}});
-function refreshFromStorage(){
+window.addEventListener('storage',e=>{if(e.key===STORE)refreshFromStorage();});
+function refreshFromStorage(force=false,expandedId=null){
  try {
   const found=JSON.parse(localStorage.getItem(STORE)||'[]');
   if(Array.isArray(found)){
    tasks=found.filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&['day','month','none'].includes(x.dueType));
+   // Refresh the data model, but never replace a live editor during a sync.
+   // Its original values are retained separately for conflict detection.
+   if(!force&&document.querySelector('.note-edit-form:not([hidden]), .task-reminder-form:not([hidden])'))return;
    const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
    pruneCompleted();
-   render(expanded?.dataset.editNote||null);
+   render(expandedId||expanded?.dataset.editNote||null);
   }
  } catch(e){status('Could not refresh reminders from local storage.',true);}
 }
-window.addEventListener('runningtab:todo-changed',refreshFromStorage);
+window.addEventListener('runningtab:todo-changed',()=>refreshFromStorage());
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden || document.querySelector('.note-edit-form:not([hidden]), .task-reminder-form:not([hidden])'))return;
  const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');

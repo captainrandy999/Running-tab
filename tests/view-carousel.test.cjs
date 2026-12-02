@@ -23,7 +23,7 @@ function element() {
 }
 
 function makePage() {
-  const names = ['money', 'todo', 'shopping'];
+  const names = ['todo', 'shopping', 'money'];
   const viewport = element(), track = element();
   const panels = Object.fromEntries(names.map(name => [name, element()]));
   const tabs = names.map(name => Object.assign(element(), { dataset: { view: name } }));
@@ -55,12 +55,13 @@ function makePage() {
   };
   const location = { hash: '', pathname: '/index.html', search: '' };
   const context = {
-    document, window, location, history: { replaceState() {} },
+    document, window, location, Element: class {}, history: { replaceState() {} },
     requestAnimationFrame: fn => fn(),
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); },
     CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } }
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'view.js'), 'utf8'), context);
+  assert.equal(window.RunningTabView.current(), 'todo');
   return { view: window.RunningTabView, viewport, track, person, todo, todoDetails,
     shopping, timers, scrolls };
 }
@@ -70,7 +71,7 @@ test('widget navigation scrolls vertically without shifting the horizontal carou
   page.viewport.scrollLeft = 122; // Reproduce the stale offset from the previous implementation.
   page.view.openItem('todo', 'task-1');
   assert.equal(page.viewport.scrollLeft, 0);
-  assert.equal(page.track.style.transform, 'translate3d(-100%,0,0)');
+  assert.equal(page.track.style.transform, 'translate3d(-0%,0,0)');
   assert.equal(page.todoDetails.open, true);
   assert.equal(page.todo.classList.contains('widget-jump-highlight'), true);
   const scrollTimer = page.timers.find(timer => timer.ms === 320);
@@ -82,9 +83,9 @@ test('widget navigation scrolls vertically without shifting the horizontal carou
   page.viewport.scrollLeft = 60;
   page.view.show('shopping');
   assert.equal(page.viewport.scrollLeft, 0);
-  assert.equal(page.track.style.transform, 'translate3d(-200%,0,0)');
+  assert.equal(page.track.style.transform, 'translate3d(-100%,0,0)');
   page.view.show('money');
-  assert.equal(page.track.style.transform, 'translate3d(-0%,0,0)');
+  assert.equal(page.track.style.transform, 'translate3d(-200%,0,0)');
 });
 
 test('a widget contact and shopping row reveal only their own entries', () => {
@@ -94,7 +95,7 @@ test('a widget contact and shopping row reveal only their own entries', () => {
   assert.equal(page.person.classList.contains('widget-jump-highlight'), true);
   page.view.openItem('shopping', 'item-1');
   assert.equal(page.shopping.classList.contains('widget-jump-highlight'), true);
-  assert.equal(page.track.style.transform, 'translate3d(-200%,0,0)');
+  assert.equal(page.track.style.transform, 'translate3d(-100%,0,0)');
 });
 
 test('a left swipe still snaps to the next complete category', () => {
@@ -102,6 +103,6 @@ test('a left swipe still snaps to the next complete category', () => {
   page.view.openItem('todo', 'task-1');
   page.viewport.listeners.touchstart({ touches: [{ clientX: 250, clientY: 100 }] });
   page.viewport.listeners.touchend({ changedTouches: [{ clientX: 125, clientY: 104 }] });
-  assert.equal(page.track.style.transform, 'translate3d(-200%,0,0)');
+  assert.equal(page.track.style.transform, 'translate3d(-100%,0,0)');
   assert.equal(page.viewport.scrollLeft, 0);
 });

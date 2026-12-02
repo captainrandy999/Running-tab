@@ -18,16 +18,16 @@ test('long note is connected to existing To-Do and note records',()=>{
  const todo=fs.readFileSync(path.join(__dirname,'../todo-panel.js'),'utf8');
  assert.match(todo,/data-long-note/);
  assert.match(todo,/MyDayLongNote\?\.open\(task,saveLongNote,\{autoStart:true\}\)/);
- assert.match(todo,/MyDayLongNote\.append\(edit\?edit\.body:task\.body,thoughts\)/);
+ assert.match(todo,/MyDayLongNote\.append\(merged\.result\.body,thoughts\)/);
 });
 
 test('editor microphone launches Long Note directly and preserves unsaved edits',()=>{
  const todo=fs.readFileSync(path.join(__dirname,'../todo-panel.js'),'utf8');
  const long=fs.readFileSync(path.join(__dirname,'../long-note.js'),'utf8');
- assert.match(todo,/autoStart:true,edit:\{original:String\(task\.body\?\?''\),body:field\.value,originalTitle:task\.title,title\}/);
+ assert.match(todo,/autoStart:true,edit:\{original:base\.body,body:field\.value,originalTitle:base\.title,title\}/);
  assert.match(long,/if\(options\.autoStart!==false\)start\('continue'\)/);
  assert.match(long,/session\.onSave\(session\.id,session\.thoughts,session\.edit\)/);
- assert.match(todo,/String\(task\.body\?\?''\)!==edit\.original/);
+ assert.match(todo,/reliability\.mergeFields\(base,proposed,current\)/);
 });
 test('microphone state follows recognizer events rather than a button press',()=>{
  const long=fs.readFileSync(path.join(__dirname,'../long-note.js'),'utf8');
@@ -50,7 +50,7 @@ test('completed dictation passes add a sentence boundary, and preserve existing 
 });
 test('Android navigates to a versioned web app page',()=>{
  const java=fs.readFileSync(path.join(__dirname,'../android/app/src/main/java/ca/runningtab/widget/MainActivity.java'),'utf8');
- assert.match(java,/index\.html\?v=88/);
+ assert.match(java,/index\.html\?v=89/);
 });
 
 test('check off only the selected thought and preserve normal note paragraphs',()=>{
@@ -115,9 +115,9 @@ test('existing note and task editor supports title changes and cancel',()=>{
  const todo=fs.readFileSync(path.join(__dirname,'../todo-panel.js'),'utf8');
  const long=fs.readFileSync(path.join(__dirname,'../long-note.js'),'utf8');
  assert.match(todo,/data-note-title maxlength="300" required/);
- assert.match(todo,/querySelector\('\[data-note-title\]'\)\.value=original\?\.title/);
+ assert.match(todo,/querySelector\('\[data-note-title\]'\)\.value=values\.title/);
  assert.match(todo,/latest\.map\(t=>t\.id===id\?\{\.\.\.t,title,body,updatedAt:/);
- assert.match(todo,/renamed&&task\.title!==edit\.originalTitle/);
+ assert.match(todo,/editorConflict\(merged\.conflicts\)/);
  assert.match(long,/currentEdit\.title!==currentEdit\.originalTitle/);
  assert.match(long,/textContent=edit\?\.title\?\?task\.title/);
 });

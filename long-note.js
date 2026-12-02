@@ -16,22 +16,34 @@ const sentenceJoin=(a,b,final=true)=>{
  if(!spoken)return previous;
  return [sentenceEnd(previous),final?sentenceEnd(spoken):spoken].filter(Boolean).join(' ');
 };
-const format=thoughts=>thoughts.map(clean).filter(Boolean).map(s=>'• '+s).join('\n\n');
+// Indent continuation paragraphs in a thought. This keeps the plain-text
+// storage format compatible with existing backups and older clients.
+const format=thoughts=>thoughts.map(clean).filter(Boolean).map(s=>'• '+s.replace(/\r?\n[ \t]*\r?\n[ \t]*/g,'\n\n  ')).join('\n\n');
 const append=(body,thoughts)=>[clean(body),format(thoughts)].filter(Boolean).join('\n\n');
 // Existing Long Note bullets are stored as text, so they work on older
 // clients and through the existing backups/sync. Never convert plain prose.
 const paragraphParts=body=>String(body??'').split(/(\r?\n[ \t]*\r?\n(?:[ \t]*\r?\n)*)/);
-const thoughtParagraphs=body=>paragraphParts(body).flatMap((part,i)=>{
- if(i%2||!part.trim())return [];
- const match=part.match(/^[ \t]*•[ \t]+([\s\S]+)$/);
- return [{index:i,text:match?match[1].trim():part,bullet:!!match}];
-});
+const thoughtParagraphs=body=>{
+ const parts=paragraphParts(body),out=[];
+ for(let i=0;i<parts.length;i+=2){
+  const part=parts[i];if(!part.trim())continue;
+  const match=part.match(/^[ \t]*•[ \t]+([\s\S]+)$/);
+  const previous=out[out.length-1];
+  if(!match&&previous?.bullet&&/^(?: {2,}|\t)/.test(part)){
+   previous.text+=parts[i-1]+part.replace(/^(?: {2}|\t)/,'');
+   previous.end=i;
+  }else out.push({index:i,end:i,text:match?match[1].trim():part,bullet:!!match});
+ }
+ return out;
+};
 const removeThought=(body,index)=>{
  const parts=paragraphParts(body);
- if(!Number.isInteger(index)||index%2||!thoughtParagraphs(body).some(p=>p.index===index&&p.bullet))return null;
- if(index+1<parts.length)parts.splice(index,2);
- else if(index>0)parts.splice(index-1,2);
- else parts.splice(index,1);
+ const thought=thoughtParagraphs(body).find(p=>p.index===index&&p.bullet);
+ if(!thought)return null;
+ const end=thought.end;
+ if(end+1<parts.length)parts.splice(index,end-index+2);
+ else if(index>0)parts.splice(index-1,end-index+2);
+ else parts.splice(index,end-index+1);
  return parts.join('').trim();
 };
 const api={join,format,append,sentenceEnd,sentenceJoin,thoughtParagraphs,removeThought};
