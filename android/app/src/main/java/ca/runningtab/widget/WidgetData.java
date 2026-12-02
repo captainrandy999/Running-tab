@@ -139,7 +139,7 @@ final class WidgetData {
             JSONObject recurrence = r.optJSONObject("repeat");
             boolean shortRepeat = recurrence != null && "minutes".equals(recurrence.optString("type"));
             if ("day".equals(type) && !"9999-12-31".equals(keys.get(r))) due = keys.get(r);
-            String detail = "No deadline";
+            String detail = "";
             try {
                 if (shortRepeat) {
                     detail = "Automatic alerts";
@@ -154,12 +154,13 @@ final class WidgetData {
                 }
             } catch (DateTimeParseException ignored) { detail = "Check date"; }
             if (r.optJSONObject("repeat") != null) {
-                detail += r.optBoolean("repeatPaused", false) ? " · 🔁 Paused" : " · 🔁 Repeats";
+                detail += (detail.isEmpty() ? "" : " · ") + (r.optBoolean("repeatPaused", false) ? "🔁 Paused" : "🔁 Repeats");
             }
             if ("note".equals(r.optString("kind"))) {
                 String body = r.optString("body", "").replaceAll("\\s+", " ").trim();
                 String preview = body.length() > 68 ? body.substring(0, 67) + "…" : body;
-                detail = "📝 Note · " + detail + (preview.isEmpty() ? "" : " · " + preview);
+                if (!preview.isEmpty() && !preview.equalsIgnoreCase(title.trim()))
+                    detail += (detail.isEmpty() ? "" : " · ") + preview;
             }
             rows.add(new Row(title, detail, r.optString("id", ""), heading));
         }
@@ -220,7 +221,7 @@ final class WidgetData {
                 String label=names.get(item.optString("storeId",""));
                 if(label!=null)labels.add(label);
             }
-            String detail=labels.isEmpty()?"Any store":"🏷 "+String.join(" · ",labels);
+            String detail=labels.isEmpty()?"":"🏷 "+String.join(" · ",labels);
             out.add(new Row(name,detail,item.optString("id","")));
         }
         return out;

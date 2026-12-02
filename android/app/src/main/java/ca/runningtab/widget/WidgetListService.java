@@ -52,6 +52,8 @@ public class WidgetListService extends RemoteViewsService {
                     : android.graphics.Color.rgb(83, 108, 125));
             row.setTextViewText(R.id.rowTitle, item.title);
             row.setTextViewText(R.id.rowSubtitle, item.subtitle);
+            row.setViewVisibility(R.id.rowSubtitle, item.subtitle == null || item.subtitle.trim().isEmpty()
+                    ? android.view.View.GONE : android.view.View.VISIBLE);
             Intent fillIn = new Intent();
             fillIn.putExtra(MainActivity.EXTRA_SECTION, tab);
             fillIn.putExtra(MainActivity.EXTRA_ITEM_KEY, item.itemKey);

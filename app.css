@@ -1012,3 +1012,15 @@ html[data-theme="dark"] .long-note-mic-state[data-state="opening"],html[data-the
 #todoPanel .todo-subtask-prose{margin:3px 0 6px}
 #todoPanel .todo-subtask-undo{display:block;min-height:30px;font-size:11px;margin:5px 0 0}
 html[data-theme="dark"] #todoPanel .todo-subtask input[type="checkbox"]{accent-color:#56b9a4}
+
+/* Keep reminder controls accessible in expanded cards, not every list row. */
+#todoPanel .todo-details:not([open]) ~ .task-quick-actions,
+#todoPanel .todo-details:not([open]) ~ .task-repeat-actions,
+#todoPanel .todo-details:not([open]) ~ .task-reminder-form{display:none!important}
+#todoPanel .task.todo-item .task-meta:empty,#entryType:empty{display:none!important}
+.money-person > .money-person-summary .money-person-chevron{flex:none;color:#7890a1;font-size:18px;line-height:1}
+.money-person[open] > .money-person-summary .money-person-chevron{transform:rotate(180deg)}
+html[data-theme="dark"] .money-person > .money-person-summary .money-person-chevron{color:#b1c8d6}
+.money-person > .money-person-summary{gap:8px}
+.money-person > .money-person-summary > div:first-child{flex:1;min-width:0}
+.money-person > .money-person-summary > .right{flex-shrink:0}

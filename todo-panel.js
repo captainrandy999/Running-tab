@@ -128,8 +128,8 @@ function rows(items,completed=false,expandedNoteId=null){
   const title=esc(t.title);
   const appearance=taskAppearance(t);
   // Ordinary To-Do, completed, and undated states are already clear from context.
-  const statusTone=isNote?'note':(['today','overdue'].includes(appearance.tone)?appearance.tone:null);
-  const badge=statusTone?'<span class="task-status-pill task-status-pill--'+statusTone+'">'+esc(isNote?'Note':appearance.text)+'</span>':'';
+  const statusTone=!isNote&&['today','overdue'].includes(appearance.tone)?appearance.tone:null;
+  const badge=statusTone?'<span class="task-status-pill task-status-pill--'+statusTone+'">'+esc(appearance.text)+'</span>':'';
   const details=[];
   if(t.dueType!=='none')details.push(esc(label(t)));
   if(t.dueType==='day'&&t.notify&&!t.repeatPaused)details.push('🔔 '+esc(t.remindTime||'08:00'));
@@ -162,7 +162,6 @@ function rows(items,completed=false,expandedNoteId=null){
      +'<label>Time<input type="time" data-reminder-time required value="'+esc(t.remindTime||'08:00')+'"></label>'
      +'<label class="reminder-check"><input type="checkbox" data-reminder-notify '+(t.notify?'checked':'')+'> Phone notification</label>'
      +repeatEditor(t)
-     +'<div class="info">Calendar events are added separately. Phone alerts require the updated Android app.</div>'
      +'<div class="task-reminder-actions"><button type="submit" class="primary small">Save date & alert</button>'
      +'<button type="button" class="secondary small" data-reminder-cancel="'+esc(t.id)+'">Cancel</button></div></form>':'');
   

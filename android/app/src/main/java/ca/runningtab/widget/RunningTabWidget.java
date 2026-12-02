@@ -122,7 +122,7 @@ public class RunningTabWidget extends AppWidgetProvider {
         view.setContentDescription(R.id.widgetTheme,
                 dark ? "Switch to daytime mode" : "Switch to night mode");
         view.setOnClickPendingIntent(R.id.widgetTheme, toggleThemeIntent(context, widgetId));
-        view.setTextColor(R.id.widgetCount, muted);
+
         view.setTextColor(R.id.widgetEmpty, muted);
         view.setTextColor(R.id.widgetOwed,
                 dark ? Color.rgb(98, 232, 182) : Color.rgb(10, 118, 95));
@@ -144,19 +144,6 @@ public class RunningTabWidget extends AppWidgetProvider {
                 SnapshotStore.MONEY.equals(selected) ? View.VISIBLE : View.GONE);
         view.setTextViewText(R.id.widgetOwed, "Owed to you\n" + WidgetData.dollars(money.owedToMe));
         view.setTextViewText(R.id.widgetIOwe, "You owe\n" + WidgetData.dollars(money.iOwe));
-        List<WidgetData.Row> rows = WidgetData.rows(context, selected);
-        int itemsRemaining = 0;
-        if (SnapshotStore.SHOPPING.equals(selected)) {
-            org.json.JSONArray shopping=SnapshotStore.read(context,SnapshotStore.SHOPPING);
-            for(int i=0;i<shopping.length();i++){
-                org.json.JSONObject item=shopping.optJSONObject(i);
-                if(item!=null&&!item.optBoolean("done",false))itemsRemaining++;
-            }
-        }
-        String count = SnapshotStore.MONEY.equals(selected) ? rows.size() + " people"
-                : SnapshotStore.TODO.equals(selected) ? rows.size() + " remaining"
-                : itemsRemaining + " to buy";
-        view.setTextViewText(R.id.widgetCount, count);
         view.setTextViewText(R.id.widgetEmpty,
                 "No " + (SnapshotStore.MONEY.equals(selected) ? "money entries"
                     : SnapshotStore.TODO.equals(selected) ? "reminders" : "shopping items") + " yet");

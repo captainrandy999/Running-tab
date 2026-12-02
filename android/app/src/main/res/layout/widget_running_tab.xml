@@ -34,9 +34,6 @@
    android:layout_height="wrap_content" android:textColor="#A33B43" android:textSize="12sp"
    android:gravity="end" android:textStyle="bold" android:maxLines="2"/>
  </LinearLayout>
- <TextView android:id="@+id/widgetCount" android:layout_width="match_parent"
-  android:layout_height="wrap_content" android:paddingBottom="5dp"
-  android:textColor="#647A8A" android:textSize="12sp"/>
  <ListView android:id="@+id/widgetList" android:layout_width="match_parent"
   android:layout_height="0dp" android:layout_weight="1"
   android:divider="@android:color/transparent" android:dividerHeight="5dp"

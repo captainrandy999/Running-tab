@@ -65,3 +65,32 @@ test('Notes use a separate last group in both web and Android widget; errors hav
  assert.match(html,/id="mydayErrorToast"/);
  assert.match(css,/\.myday-error-toast\{\s*position:fixed/);
 });
+
+test('compact interface removes redundant labels without removing actions',()=>{
+ const base=path.join(__dirname,'..');
+ const todo=fs.readFileSync(path.join(base,'todo-panel.js'),'utf8');
+ const shop=fs.readFileSync(path.join(base,'shopping-panel.js'),'utf8');
+ const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
+ const css=fs.readFileSync(path.join(base,'app.css'),'utf8');
+ assert.match(todo,/const statusTone=!isNote&&/);
+ assert.match(todo,/data-reminder-edit/);
+ assert.match(todo,/data-calendar/);
+ assert.match(todo,/data-long-note/);
+ assert.match(css,/\.todo-details:not\(\[open\]\) ~ \.task-quick-actions/);
+ assert.match(shop,/tagText\?'<div class="shop-tag-summary">/);
+ assert.match(shop,/data-shop-edit-tags/);
+ assert.doesNotMatch(html,/Tap to see entries|Tap to collapse|No note added yet/);
+ assert.match(html,/money-person-chevron/);
+ assert.match(html,/data-money-edit="note"/);
+ assert.match(html,/id="mydayErrorToast"/);
+});
+test('widget removes unhelpful counts and default subtitles, while preserving item links',()=>{
+ const base=path.join(__dirname,'../android/app/src/main');
+ const data=fs.readFileSync(path.join(base,'java/ca/runningtab/widget/WidgetData.java'),'utf8');
+ const service=fs.readFileSync(path.join(base,'java/ca/runningtab/widget/WidgetListService.java'),'utf8');
+ const layout=fs.readFileSync(path.join(base,'res/layout/widget_running_tab.xml'),'utf8');
+ assert.doesNotMatch(layout,/widgetCount/);
+ assert.doesNotMatch(data,/"📝 Note · "|"No deadline"|"Any store"/);
+ assert.match(service,/setViewVisibility\(R\.id\.rowSubtitle/);
+ assert.match(service,/fillIn\.putExtra\(MainActivity\.EXTRA_ITEM_KEY, item\.itemKey\)/);
+});

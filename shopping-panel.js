@@ -36,16 +36,16 @@ function matches(item){
 function tagSummary(item){
  const ids=api().tags(item),stores=api().read();
  const names=ids.map(id=>stores.find(x=>x.id===id)?.name).filter(Boolean);
- return names.length?'🏷 '+names.join(' · '):'Any store';
+ return names.length?'🏷 '+names.join(' · '):'';
 }
 function itemRow(item){
- const key=esc(item.id);
+ const key=esc(item.id),tagText=tagSummary(item);
  return '<div class="shop-master-item" data-shop-entry-id="'+key+'">'+
   '<div class="task shop-item shop-item--'+(item.done?'purchased done':'needed')+'">'+
   '<input type="checkbox" data-shop-toggle="'+key+'" '+(item.done?'checked ':'')+
   'aria-label="'+esc(item.done?'Mark '+item.name+' needed again':'Mark '+item.name+' purchased')+'">'+
   '<div class="task-main"><div class="task-name">'+esc(item.name)+'</div>'+
-  '<div class="shop-tag-summary">'+esc(tagSummary(item))+'</div></div>'+
+  (tagText?'<div class="shop-tag-summary">'+esc(tagText)+'</div>':'')+'</div>'+
   '<button type="button" class="secondary small" data-shop-edit-tags="'+key+
   '" aria-label="Choose store tags for '+esc(item.name)+'">Tags</button></div></div>';
 }
