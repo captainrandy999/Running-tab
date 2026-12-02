@@ -3,9 +3,22 @@
 'use strict';
 const clean=s=>String(s??'').trim();
 const join=(a,b)=>[clean(a),clean(b)].filter(Boolean).join(' ');
+// A completed recognition pass is a sentence boundary. Preserve punctuation
+// already returned by the recognizer (including questions and exclamations).
+const capitalize=s=>s.replace(/^([\s"'“‘(\[]*)(\p{Ll})/u,(_,lead,letter)=>lead+letter.toUpperCase());
+const sentenceEnd=s=>{
+ s=clean(s);
+ if(!s||/[.!?…](?:["'”’)\]]*)$/u.test(s))return s;
+ return s.replace(/([,;:]?)(["'”’)\]]*)$/u,(_,separator,closing)=>'.'+closing);
+};
+const sentenceJoin=(a,b,final=true)=>{
+ const previous=clean(a),spoken=capitalize(clean(b));
+ if(!spoken)return previous;
+ return [sentenceEnd(previous),final?sentenceEnd(spoken):spoken].filter(Boolean).join(' ');
+};
 const format=thoughts=>thoughts.map(clean).filter(Boolean).map(s=>'• '+s).join('\n\n');
 const append=(body,thoughts)=>[clean(body),format(thoughts)].filter(Boolean).join('\n\n');
-const api={join,format,append};
+const api={join,format,append,sentenceEnd,sentenceJoin};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 const doc=root.document;
 const KEY='myday-long-note-draft-v1:';
@@ -33,7 +46,7 @@ function micState(state){
 function draft(){
  if(!session)return;
  const thoughts=session.thoughts.slice();
- if(active&&active.partial)thoughts[active.index]=join(active.base,active.partial);
+ if(active&&active.partial)thoughts[active.index]=sentenceJoin(active.base,active.partial);
  try{localStorage.setItem(KEY+session.id,JSON.stringify({thoughts,index:session.index,undo,edit:session.edit}));}
  catch(e){showStatus('Draft could not be stored on this device. Save before closing.',true);}
 }
@@ -76,14 +89,14 @@ function open(task,onSave,options={}){
  const existing=$('.long-note-existing');existing.textContent=clean(edit?edit.body:task.body);existing.hidden=!existing.textContent;
  overlay.hidden=false;doc.body.classList.add('long-note-open');
  micState('idle');showStatus(restored?'Draft restored.':'');render(true);draft();
- if(options.autoStart)start('continue');
+ if(options.autoStart!==false)start('continue');
  return true;
 }
 function finish(id,value,error){
  if(!active||active.id!==id||!session)return;
  const a=active;active=null;clearTimeout(stopTimer);stopTimer=null;rec=null;
  const words=clean(value)||clean(a.partial);
- if(words)session.thoughts[a.index]=join(a.base,words);
+ if(words)session.thoughts[a.index]=sentenceJoin(a.base,words);
  else if(a.mode==='restart'){session.thoughts[a.index]=a.previous;}
  draft();render();
  micState('idle');showStatus(error|| (words?'':'No speech captured. Tap Dictate to try again.'),!!error);
@@ -93,7 +106,7 @@ function nativeEvent(id,type,value){
  if(!active||active.id!==id)return;
  if(type==='ready'){if(!active.stopping&&!active.processing){micState('recording');showStatus('');}}
  else if(type==='processing'){active.processing=true;micState('processing');showStatus('');}
- else if(type==='partial'){active.partial=clean(value);const area=list.querySelectorAll('textarea')[active.index];if(area)area.value=join(active.base,active.partial);draft();if(!active.stopping&&!active.processing){micState('recording');showStatus('');}}
+ else if(type==='partial'){active.partial=clean(value);const area=list.querySelectorAll('textarea')[active.index];if(area)area.value=sentenceJoin(active.base,active.partial,false);draft();if(!active.stopping&&!active.processing){micState('recording');showStatus('');}}
  else if(type==='final')finish(id,value,'');
  else if(type==='error')finish(id,'',value||'Dictation stopped.');
 }

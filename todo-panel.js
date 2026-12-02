@@ -165,7 +165,7 @@ function render(expandedNoteId=null){
   }));
   $(root).querySelectorAll('[data-long-note]').forEach(el=>el.addEventListener('click',()=>{
     const task=tasks.find(t=>t.id===el.dataset.longNote);
-    if(task)window.MyDayLongNote?.open(task,saveLongNote);
+    if(task)window.MyDayLongNote?.open(task,saveLongNote,{autoStart:true});
   }));
   $(root).querySelectorAll('[data-note-dictate]').forEach(el=>el.addEventListener('click',()=>{
     const form=el.closest('[data-note-edit-form]');
