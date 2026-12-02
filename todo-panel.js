@@ -296,7 +296,6 @@ function render(expandedNoteId=null){
       const current=Array.isArray(latest)?latest.find(t=>t.id===id):null;
       if(!current){status('This item was removed on another device. Your draft is still here; copy it before closing or cancelling.',true);return;}
       const merged=reliability.mergeFields(base,{title,body},reliability.noteFields(current));
-      if(current.kind==='note'&&!merged.result.body.trim()){status('Enter note text.',true);return;}
       if(!editorConflict(merged.conflicts))return;
       if(persist(latest.map(t=>t.id===id?{...t,...merged.result,updatedAt:new Date().toISOString()}:t))){
         finishNoteEditor(id);notifyChange();render(id);status('Changes saved.');

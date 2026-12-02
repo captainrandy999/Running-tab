@@ -21,7 +21,7 @@
 <script src="./todo-cleanup.js?v=65" defer></script>
 <script src="./reliability.js?v=89" defer></script>
 <script src="./long-note.js?v=90" defer></script>
-<script src="./todo-panel.js?v=89" defer></script>
+<script src="./todo-panel.js?v=91" defer></script>
 <script src="./stores.js?v=64" defer></script>
 <script src="./tag-picker.js?v=73" defer></script>
 <script src="./shopping-panel.js?v=86" defer></script>
@@ -92,7 +92,7 @@
       <div class="actions review-actions"><button type="submit" class="primary" id="todoSaveButton">Confirm &amp; save to To-Do</button><button type="button" class="secondary" id="todoCancel">Change sentence</button></div>
       <input type="hidden" id="todoKind" value="todo">
       <div class="field"><label class="label" id="todoTitleLabel" for="todoTitle">Task</label><input id="todoTitle" type="text" maxlength="300" required></div>
-      <div class="field hide" id="noteBodyField"><label class="label" for="noteBody">Note (full dictated text)</label><textarea id="noteBody" rows="5" maxlength="12000"></textarea></div>
+      <div class="field hide" id="noteBodyField"><label class="label" for="noteBody">Note details (optional)</label><textarea id="noteBody" rows="5" maxlength="12000"></textarea></div>
       <div class="field calendar-field">
        <label class="label" for="todoDateButton">Due date</label>
        <input id="todoDueType" type="hidden" value="none">
@@ -754,7 +754,7 @@ function todoSummary(){
  const alertLine=type==='day'?'\nTime: '+($('todoRemindTime').value||'08:00')+($('todoNotify').checked?' · Phone alert on':' · Phone alert off'):'';
  const repeat=todoRepeatValue(),repeatLine=repeat?'\n🔁 '+window.MyDayRepeat.describe(repeat):'';
  $('todoSummary').textContent=kind==='note'
-  ? '📝 '+title+'\n'+($('noteBody').value.trim()||'(note text missing)')+'\n'+deadline+alertLine+repeatLine
+  ? '📝 '+title+'\n'+($('noteBody').value.trim()||'')+'\n'+deadline+alertLine+repeatLine
   : title+'\n'+deadline+alertLine+repeatLine;
 }
 function todoRepeatValue(){
@@ -803,9 +803,9 @@ function setTodoKind(kind){
  $('todoReviewHeading').textContent=note?'Review Note':'Review To-Do';
  $('todoReviewHelp').textContent='';
  $('todoReviewHelp').hidden=true;
- $('todoTitleLabel').textContent=note?'Suggested topic':'Task';
+ $('todoTitleLabel').textContent=note?'Title':'Task';
  $('noteBodyField').classList.toggle('hide',!note);
- $('noteBody').required=note;
+ $('noteBody').required=false;
  $('todoSaveButton').textContent=note?'Confirm & save note':'Confirm & save to To-Do';
  todoSummary();
 }
@@ -825,7 +825,7 @@ function todoDueChange(){
 
 const NoteParser=(()=>{
  const pattern=/^(?:please\s+)?(?:(?:take|make|write|record|create)\s+(?:a\s+)?note|note)\b(?:\s+(?:that|about|on|regarding))?\s*[:,;-]?\s*/i;
- const namedPattern=/^(?:please\s+)?(?:(?:take|make|write|record|create)\s+(?:a\s+)?note|note)\s+(?:called|named|titled)\s+/i;
+ const namedPattern=/^(?:please\s+)?(?:(?:take|make|write|record|create)\s+(?:a\s+)?note|note)\s+(?:called|named|titled)\b\s*/i;
  function isNote(input){return pattern.test(String(input||'').trim());}
  function parseNamedNote(text){
   // Explicit spoken delimiters let us distinguish the name from the note body.
@@ -833,18 +833,14 @@ const NoteParser=(()=>{
   const split=text.match(/^([\s\S]+?)(?:\s*[,;:]\s*|\s*[.?!]\s+|\s+[—–-]\s+|\s+(?:that|saying|which\s+says|and\s+(?:say|write|record)|with\s+(?:the\s+)?(?:text|contents?)\s*(?:that|of)?)\s+)([\s\S]+)$/i);
   let title,body;
   if(split){title=split[1].trim();body=split[2].trim();}
-  else if(/^note\s+\S/i.test(text)){title='Note';body=text.replace(/^note\s+/i,'').trim();}
   else {
-   // Spoken dictation can omit punctuation; offer an editable best guess.
-   const words=text.split(/\s+/).filter(Boolean);
-   if(words.length<5)return {error:'To name a note, say “make a note called Roof Inspection that the shingles need replacing.”'};
-   title=words.slice(0,3).join(' ');
-   body=words.slice(3).join(' ');
+   // A named note may be an empty container for later thoughts.
+   // Do not guess a title/body boundary based on word count.
+   title=text.trim();body='';
   }
   title=title.replace(/^[“"' ]+|[”"' ,;:.!?]+$/g,'').trim();
   if(!title)return {error:'The note needs a title.'};
   if(title.length>300)return {error:'The note title is too long.'};
-  if(!body)return {error:'Tell me what to put inside the note.'};
   if(body.length>12000)return {error:'The note is too long (12,000 characters maximum).'};
   return {title:title[0].toUpperCase()+title.slice(1),body};
  }
@@ -1130,7 +1126,7 @@ $('todoReviewForm').addEventListener('submit',event=>{
  const due=type==='day'?$('todoDueDay').value:type==='month'?$('todoDueMonth').value:'';
  if(!title||title.length>300){feedback('Enter a short '+(kind==='note'?'topic':'task')+'.','bad');return;}
   if(!$('todoReviewHelp').hidden){feedback('Choose a due date or No deadline before saving.','bad');$('todoDateButton').focus();return;}
- if(kind==='note'&&(!body||body.length>12000)){feedback('Enter your note (12,000 characters maximum).','bad');return;}
+ if(kind==='note'&&body.length>12000){feedback('Keep your note under 12,000 characters.','bad');return;}
  if(type!=='none'&&!due){feedback('Choose a deadline or select No date.','bad');return;}
  let tasks=[];
  try{const saved=JSON.parse(localStorage.getItem(TODO_STORE)||'[]');if(Array.isArray(saved))tasks=saved;}

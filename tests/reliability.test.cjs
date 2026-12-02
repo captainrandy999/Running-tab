@@ -49,7 +49,7 @@ test('offline navigation uses the cached page, but a missing script never receiv
  const context={self,URL,caches:{open:async()=>cache},fetch:async()=>{throw Error('offline')},Response:{error:()=>({error:true})}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../service-worker.js'),'utf8'),context);
  const run=(url,mode)=>{let p;listeners.fetch({request:{url,mode,method:'GET'},respondWith:v=>p=v});return p;};
- assert.equal(await run(scope+'index.html?v=90','navigate'),page);
+ assert.equal(await run(scope+'index.html?v=91','navigate'),page);
  assert.equal((await run(scope+'long-note.js?v=90','cors')).error,true);
 });
 test('all regression suites are required for Android publishing',()=>{
