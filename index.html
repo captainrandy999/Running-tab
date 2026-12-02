@@ -24,7 +24,7 @@
 <script src="./stores.js?v=64" defer></script>
 <script src="./tag-picker.js?v=73" defer></script>
 <script src="./shopping-panel.js?v=79" defer></script>
-<script src="./view.js?v=83" defer></script>
+<script src="./view.js?v=84" defer></script>
 <script src="./calendar.js" defer></script>
 <script src="./reminders.js?v=79" defer></script>
 <style>
@@ -68,7 +68,7 @@
 
 
  <section class="card" id="entry" aria-label="Quick entry">
-   <textarea id="words" aria-label="Type or dictate an entry for the selected tab" placeholder="Customer $75 for materials"></textarea>
+   <textarea id="words" aria-label="Type or dictate an entry for the selected tab" placeholder="Call the supplier tomorrow"></textarea>
    <div class="actions entry-actions"><button type="button" class="secondary" id="mic" aria-label="Dictate using the microphone" aria-pressed="false">🎤 Dictate</button><button type="button" class="primary" id="review">Review</button><button type="button" class="outline" id="clear">Clear field</button></div>
 <div class="hint" id="micStatus" role="status" aria-live="polite"></div>
    <div id="feedback" aria-live="polite"></div>
@@ -164,14 +164,14 @@
  </section>
  <div class="top-nav">
 <nav class="tabs" role="tablist" aria-label="MyDay sections">
-<button type="button" role="tab" class="tab-switch" data-view="todo" id="tabTodo" aria-controls="todoPanel" aria-selected="false">✓ To-Do</button>
+<button type="button" role="tab" class="tab-switch active" data-view="todo" id="tabTodo" aria-controls="todoPanel" aria-selected="true">✓ To-Do</button>
 <button type="button" role="tab" class="tab-switch" data-view="shopping" id="tabShopping" aria-controls="shoppingPanel" aria-selected="false">🛒 Shopping</button>
-<button type="button" role="tab" class="tab-switch active" data-view="money" id="tabMoney" aria-controls="moneyPanel" aria-selected="true">💰 Money</button>
+<button type="button" role="tab" class="tab-switch" data-view="money" id="tabMoney" aria-controls="moneyPanel" aria-selected="false">💰 Money</button>
 </nav>
 </div>
  <section id="viewViewport" class="view-viewport" aria-label="To-Do, Shopping, and Money lists">
   <div id="viewTrack" class="view-track">
-   <section id="todoPanel" class="view-panel" role="tabpanel" aria-labelledby="tabTodo" aria-hidden="true" inert>
+   <section id="todoPanel" class="view-panel" role="tabpanel" aria-labelledby="tabTodo">
     <section class="card">
      <span id="count" hidden>0 remaining</span>
      <div id="pending"><p class="task-empty">No tasks yet.</p></div>
@@ -204,7 +204,7 @@
     </section>
     <div id="shopStatus" class="todo-status" role="status" aria-live="polite"></div>
    </section>
-   <section id="moneyPanel" class="view-panel" role="tabpanel" aria-labelledby="tabMoney">
+   <section id="moneyPanel" class="view-panel" role="tabpanel" aria-labelledby="tabMoney" aria-hidden="true" inert>
  <div class="totals" aria-label="Running totals">
     <div class="stat"><span class="label">Owed to me</span><div class="number pos" id="owedToMe">$0.00</div></div>
     <div class="stat"><span class="label">I owe</span><div class="number neg" id="iOwe">$0.00</div></div>
@@ -972,7 +972,7 @@ function isExplicitTodo(s){
  return TodoParser.isPrefixedReminder(s)||/^(?:please\s+)?(?:remind\s+me\b|(?:add|set|make|create)\s+(?:(?:a|the)\s+)?reminder\b|don'?t\s+forget\s+to\b|remember\s+to\b|add\s+to\s+(?:my\s+)?(?:to-?do\s+)?list\b)/i.test(String(s||'').trim());
 }
 function isExplicitShopping(s){return /^(?:please\s+)?(?:i\s+(?:need|have)\s+to\s+(?:buy|purchase|pick\s+up)\b|(?:add|put)\b.+\bshopping\s+list\b)/i.test(String(s||'').trim());}
-function currentEntryTab(){return window.RunningTabView?.current?.()||document.querySelector('.tab-switch.active')?.dataset.view||'money';}
+function currentEntryTab(){return window.RunningTabView?.current?.()||document.querySelector('.tab-switch.active')?.dataset.view||'todo';}
 function classifyEntry(raw){
  if(window.MyDayStores?.parseDestination(raw)?.storeName)return 'shopping';
  if(NoteParser.isNote(raw))return 'note';
@@ -1006,7 +1006,7 @@ const entryExamples={
  shopping:{placeholder:'Milk, eggs, bread'}
 };
 function updateEntryCue(){
- const example=entryExamples[currentEntryTab()]||entryExamples.money;
+ const example=entryExamples[currentEntryTab()]||entryExamples.todo;
  $('words').placeholder=example.placeholder;
  
 }

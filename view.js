@@ -7,7 +7,7 @@ const order=['todo','shopping','money'];
 const panels=Object.fromEntries(order.map(name=>[name,document.getElementById(name+'Panel')]));
 const tabs=[...document.querySelectorAll('.tab-switch')];
 if(!viewport||!track||order.some(key=>!panels[key])||tabs.length!==3)return;
-let active='money',scheduled=false,navigationSequence=0;
+let active='todo',scheduled=false,navigationSequence=0;
 function adjust(){
  if(scheduled)return;
  scheduled=true;
@@ -37,7 +37,7 @@ function show(name,opts={}){
   tab.tabIndex=selected?0:-1;
  }
  if(opts.updateUrl!==false){
-  history.replaceState(null,'',location.pathname+location.search+(name==='money'?'':'#'+name));
+  history.replaceState(null,'',location.pathname+location.search+(name==='todo'?'':'#'+name));
  }
  adjust();
  window.dispatchEvent(new CustomEvent('runningtab:view-changed',{detail:{view:name}}));
@@ -146,10 +146,10 @@ if('ResizeObserver' in window){
 }else window.addEventListener('resize',adjust);
 window.addEventListener('hashchange',()=>{
  const hash=location.hash.slice(1);
- if(hash===''||hash==='money'||order.includes(hash))show(hash||'money',{updateUrl:false});
+ if(hash===''||order.includes(hash))show(hash||'todo',{updateUrl:false});
 });
 window.addEventListener('load',adjust);
 window.RunningTabView={show,openItem,adjust,current:()=>active};
 const fromHash=location.hash.slice(1);
-show(order.includes(fromHash)?fromHash:'money',{updateUrl:false});
+show(order.includes(fromHash)?fromHash:'todo',{updateUrl:false});
 })();

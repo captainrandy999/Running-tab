@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         new Scope("https://www.googleapis.com/auth/drive.appdata")
     );
     private static final int MAX_BACKUP_BYTES = 15000000;
-    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=83";
+    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=84";
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -153,7 +153,7 @@ public class MainActivity extends Activity {
 
         handleLaunchIntent(getIntent(), false);
         String section = getSection(getIntent());
-        web.loadUrl(APP_URL + ("money".equals(section) ? "" : "#" + section));
+        web.loadUrl(APP_URL + ("todo".equals(section) ? "" : "#" + section));
 
         if (!getPreferences(MODE_PRIVATE).getBoolean("intro_seen", false)) {
             getPreferences(MODE_PRIVATE).edit().putBoolean("intro_seen", true).apply();
@@ -173,7 +173,7 @@ public class MainActivity extends Activity {
 
     private String getSection(Intent i) {
         String tab = i == null ? null : i.getStringExtra(EXTRA_SECTION);
-        return "todo".equals(tab) || "shopping".equals(tab) ? tab : "money";
+        return "money".equals(tab) || "shopping".equals(tab) ? tab : "todo";
     }
 
     private void handleLaunchIntent(Intent i, boolean existingPage) {

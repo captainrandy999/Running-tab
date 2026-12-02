@@ -50,7 +50,7 @@ test('completed dictation passes add a sentence boundary, and preserve existing 
 });
 test('Android navigates to a versioned web app page',()=>{
  const java=fs.readFileSync(path.join(__dirname,'../android/app/src/main/java/ca/runningtab/widget/MainActivity.java'),'utf8');
- assert.match(java,/index\.html\?v=83/);
+ assert.match(java,/index\.html\?v=84/);
 });
 
 test('check off only the selected thought and preserve normal note paragraphs',()=>{
@@ -82,4 +82,18 @@ test('only pending To-Dos get a checklist; completion edits body not parent stat
  assert.match(todo,/t\.kind!=='note'&&!t\.done\?window\.MyDayLongNote\?\.thoughtParagraphs/);
  assert.match(todo,/data-subtask-undo/);
  assert.match(todo,/if\(undo\)subtaskUndo\.delete\(id\)/);
+});
+
+test('fresh launch defaults to To-Do but explicit section links are preserved',()=>{
+ const base=path.join(__dirname,'..');
+ const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
+ const view=fs.readFileSync(path.join(base,'view.js'),'utf8');
+ const java=fs.readFileSync(path.join(base,'android/app/src/main/java/ca/runningtab/widget/MainActivity.java'),'utf8');
+ assert.match(html,/class="tab-switch active" data-view="todo"/);
+ assert.match(html,/id="moneyPanel"[^>]+aria-hidden="true" inert/);
+ assert.match(view,/let active='todo'/);
+ assert.match(view,/show\(order.includes\(fromHash\)\?fromHash:'todo'/);
+ assert.match(view,/name==='todo'\?'':'#'\+name/);
+ assert.match(java,/return "money"\.equals\(tab\) \|\| "shopping"\.equals\(tab\) \? tab : "todo";/);
+ assert.match(java,/web\.loadUrl\(APP_URL \+ \("todo"\.equals\(section\) \? "" : "#" \+ section\)\)/);
 });
