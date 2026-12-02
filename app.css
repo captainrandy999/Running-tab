@@ -348,7 +348,8 @@ color:#3d6373;font-size:12px}
 }
 /* Brief locator when someone opens a particular item from the home widget. */
 .widget-jump-highlight{outline:3px solid #efb84e;outline-offset:2px;box-shadow:0 0 0 5px #efb84e38!important}
-.money-record-actions button.danger{margin-left:auto;background:#fff!important}
+.money-record-actions button.danger{margin-left:auto;background:transparent!important}
+html[data-theme="dark"] .money-record-actions button.danger{background:transparent!important;color:#ffc1c3!important;border-color:#89565f!important}
 .money-record-edit{border-top:1px solid #e0e8ed;margin-top:4px;padding-top:12px}
 .money-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
 .money-editor-grid .label{margin:0;min-width:0}
@@ -487,9 +488,15 @@ color:#3d6373;font-size:12px}
 #shoppingPanel .shop-item:focus-within{outline-offset:2px}
 #todoPanel .todo-details[open] .note-body,
 #todoPanel .todo-details[open] .note-empty{border-top-color:#e1e7ea}
+/* Edit note is a normal secondary action, in both themes. */
 #todoPanel .todo-item--note .note-edit-trigger{
- background:#eae3f6!important;
- color:var(--rt-violet-text)!important;
+ background:#eaf1f5!important;
+ color:#163b59!important;
+}
+html[data-theme="dark"] #todoPanel .todo-item--note .note-edit-trigger{
+ background:#2c4253!important;
+ color:#e5f1f8!important;
+ border-color:#4c6779!important;
 }
 /* Quiet section labels echo the matching status palette. */
 #todoPanel #count{background:#faedcf;color:#80591c}

@@ -94,3 +94,10 @@ test('widget removes unhelpful counts and default subtitles, while preserving it
  assert.match(service,/setViewVisibility\(R\.id\.rowSubtitle/);
  assert.match(service,/fillIn\.putExtra\(MainActivity\.EXTRA_ITEM_KEY, item\.itemKey\)/);
 });
+
+test('note edit and money delete use readable dark-mode colours',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../app.css'),'utf8');
+ assert.match(css,/html\[data-theme="dark"\] #todoPanel \.todo-item--note \.note-edit-trigger\{\s*background:#2c4253!important;\s*color:#e5f1f8!important;/);
+ assert.match(css,/html\[data-theme="dark"\] \.money-record-actions button\.danger\{background:transparent!important;color:#ffc1c3!important;/);
+ assert.doesNotMatch(css,/\.money-record-actions button\.danger\{[^}]*background:#fff!important/);
+});
