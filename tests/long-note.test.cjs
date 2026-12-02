@@ -50,7 +50,7 @@ test('completed dictation passes add a sentence boundary, and preserve existing 
 });
 test('Android navigates to a versioned web app page',()=>{
  const java=fs.readFileSync(path.join(__dirname,'../android/app/src/main/java/ca/runningtab/widget/MainActivity.java'),'utf8');
- assert.match(java,/index\.html\?v=84/);
+ assert.match(java,/index\.html\?v=85/);
 });
 
 test('check off only the selected thought and preserve normal note paragraphs',()=>{
@@ -95,5 +95,18 @@ test('fresh launch defaults to To-Do but explicit section links are preserved',(
  assert.match(view,/show\(order.includes\(fromHash\)\?fromHash:'todo'/);
  assert.match(view,/name==='todo'\?'':'#'\+name/);
  assert.match(java,/return "money"\.equals\(tab\) \|\| "shopping"\.equals\(tab\) \? tab : "todo";/);
- assert.match(java,/web\.loadUrl\(APP_URL \+ \("todo"\.equals\(section\) \? "" : "#" \+ section\)\)/);
+ assert.match(java,/web\.loadUrl\(APP_URL \+ "#" \+ section\)/);
+ assert.match(java,/else selectSection\(section\)/);
+});
+
+test('generic widget launch opens To-Do independently of its selected tab',()=>{
+ const dir=path.join(__dirname,'../android/app/src/main/java/ca/runningtab/widget');
+ const widget=fs.readFileSync(path.join(dir,'RunningTabWidget.java'),'utf8');
+ const receiver=fs.readFileSync(path.join(dir,'ReminderReceiver.java'),'utf8');
+ assert.match(widget,/private static PendingIntent openAppIntent[\s\S]*?i\.putExtra\(MainActivity\.EXTRA_SECTION, SnapshotStore\.TODO\)/);
+ assert.match(widget,/R\.id\.widgetOpenApp, openAppIntent\(context, widgetId\)/);
+ assert.match(widget,/R\.id\.widgetTitle, openAppIntent\(context, widgetId\)/);
+ assert.match(widget,/R\.id\.widgetMic, activityIntent\(context, widgetId, selected, true, false\)/);
+ assert.match(widget,/setPendingIntentTemplate\(R\.id\.widgetList,\s*activityIntent\(context, widgetId, selected, false, true\)/);
+ assert.match(receiver,/if\(Intent\.ACTION_MY_PACKAGE_REPLACED\.equals\(action\)\) \{[\s\S]*?RunningTabWidget\.refreshAll\(context\)/);
 });

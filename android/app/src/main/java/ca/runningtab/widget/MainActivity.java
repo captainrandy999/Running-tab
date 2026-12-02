@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         new Scope("https://www.googleapis.com/auth/drive.appdata")
     );
     private static final int MAX_BACKUP_BYTES = 15000000;
-    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=84";
+    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=85";
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -117,12 +117,15 @@ public class MainActivity extends Activity {
                     pendingCompleteSource = -1;
                     web.postDelayed(() -> completeTodoFromNotification(id, source), 260);
                 }
-                if (pendingWidgetItemKey != null) {
+                // Explicitly select the requested launch section even if a cached
+                // web shell has a different default tab.
+                if (pendingWidgetSection != null) {
                     String key = pendingWidgetItemKey;
                     String section = pendingWidgetSection;
                     pendingWidgetItemKey = null;
                     pendingWidgetSection = null;
-                    web.postDelayed(() -> openWidgetItem(section, key), 200);
+                    if (key != null) web.postDelayed(() -> openWidgetItem(section, key), 200);
+                    else selectSection(section);
                 }
                 if (getPreferences(MODE_PRIVATE).getBoolean(GOOGLE_AUTH_PREF, false)) {
                     web.postDelayed(() -> authorizeGoogle(false), 350);
@@ -153,7 +156,7 @@ public class MainActivity extends Activity {
 
         handleLaunchIntent(getIntent(), false);
         String section = getSection(getIntent());
-        web.loadUrl(APP_URL + ("todo".equals(section) ? "" : "#" + section));
+        web.loadUrl(APP_URL + "#" + section);
 
         if (!getPreferences(MODE_PRIVATE).getBoolean("intro_seen", false)) {
             getPreferences(MODE_PRIVATE).edit().putBoolean("intro_seen", true).apply();
@@ -189,13 +192,18 @@ public class MainActivity extends Activity {
         if (existingPage && loaded) {
             if (completedId != null && !completedId.isEmpty()) completeTodoFromNotification(completedId, completedSource);
             else if (itemKey != null && !itemKey.isEmpty()) openWidgetItem(section, itemKey);
-            else web.evaluateJavascript("window.RunningTabView?.show(" + JSONObject.quote(section) + ");", null);
+            else selectSection(section);
         } else {
             pendingCompleteTodoId = completedId == null || completedId.isEmpty() ? null : completedId;
             pendingCompleteSource = completedSource;
             pendingWidgetSection = section;
             pendingWidgetItemKey = itemKey == null || itemKey.isEmpty() ? null : itemKey;
         }
+    }
+
+    private void selectSection(String section) {
+        if (web == null || !loaded) return;
+        web.evaluateJavascript("window.RunningTabView?.show(" + JSONObject.quote(section) + ");", null);
     }
 
     private void openWidgetItem(String section, String itemKey) {

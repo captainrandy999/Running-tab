@@ -91,6 +91,17 @@ public class RunningTabWidget extends AppWidgetProvider {
         return PendingIntent.getActivity(context, widgetId * 10 + (dictate ? 9 : 8), i, flags);
     }
 
+    // Generic app entry is distinct from a list row or dictation shortcut.
+    private static PendingIntent openAppIntent(Context context, int widgetId) {
+        Intent i = new Intent(context, MainActivity.class);
+        i.setAction("ca.runningtab.widget.OPEN_APP");
+        i.setData(Uri.parse("runningtab://widget/app/" + widgetId));
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra(MainActivity.EXTRA_SECTION, SnapshotStore.TODO);
+        return PendingIntent.getActivity(context, widgetId * 10 + 6, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     static void update(Context context, AppWidgetManager manager, int widgetId) {
         String selected = SnapshotStore.tab(context, widgetId);
         boolean dark = SnapshotStore.dark(context, widgetId);
@@ -125,8 +136,8 @@ public class RunningTabWidget extends AppWidgetProvider {
             view.setOnClickPendingIntent(BUTTONS[n], switchIntent(context, widgetId, n));
         }
         view.setOnClickPendingIntent(R.id.widgetMic, activityIntent(context, widgetId, selected, true, false));
-        view.setOnClickPendingIntent(R.id.widgetOpenApp, activityIntent(context, widgetId, selected, false, false));
-        view.setOnClickPendingIntent(R.id.widgetTitle, activityIntent(context, widgetId, selected, false, false));
+        view.setOnClickPendingIntent(R.id.widgetOpenApp, openAppIntent(context, widgetId));
+        view.setOnClickPendingIntent(R.id.widgetTitle, openAppIntent(context, widgetId));
 
         WidgetData.Summary money = WidgetData.moneySummary(context);
         view.setViewVisibility(R.id.widgetTotals,
