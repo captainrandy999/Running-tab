@@ -49,10 +49,24 @@ test('offline navigation uses the cached page, but a missing script never receiv
  const context={self,URL,caches:{open:async()=>cache},fetch:async()=>{throw Error('offline')},Response:{error:()=>({error:true})}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../service-worker.js'),'utf8'),context);
  const run=(url,mode)=>{let p;listeners.fetch({request:{url,mode,method:'GET'},respondWith:v=>p=v});return p;};
- assert.equal(await run(scope+'index.html?v=89','navigate'),page);
- assert.equal((await run(scope+'long-note.js?v=89','cors')).error,true);
+ assert.equal(await run(scope+'index.html?v=90','navigate'),page);
+ assert.equal((await run(scope+'long-note.js?v=90','cors')).error,true);
 });
 test('all regression suites are required for Android publishing',()=>{
  const wf=fs.readFileSync(path.join(__dirname,'../.github/workflows/android-widget.yml'),'utf8');
  assert.match(wf,/node --test tests\/\*\.test\.cjs/);
+});
+
+test('continuation paragraphs can contain a literal bullet without becoming a separate thought',()=>{
+ const body=Long.format(['First paragraph.\n\n• A nested bullet.','Second thought.']);
+ const items=Long.thoughtParagraphs(body);
+ assert.equal(items.length,2);
+ assert.equal(items[0].text,'First paragraph.\n\n• A nested bullet.');
+ assert.equal(Long.removeThought(body,items[0].index),'• Second thought.');
+});
+test('successful reminder save closes editor before refresh and cancellation releases deferred refresh',()=>{
+ const reminders=fs.readFileSync(path.join(__dirname,'../reminders.js'),'utf8');
+ assert.match(reminders,/beforeNotify\?\.\(\);\s*window\.dispatchEvent/);
+ assert.match(reminders,/if\(!storeTasks\(all,\(\)=>\{[\s\S]*?form\.hidden=true/);
+ assert.match(reminders,/if\(cancel\)\{[\s\S]*?form\.hidden=true[\s\S]*?window\.dispatchEvent/);
 });

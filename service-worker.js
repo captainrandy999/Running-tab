@@ -1,6 +1,6 @@
 // Offline application shell. Personal records remain in localStorage.
-const CACHE='myday-reliability-v89';
-const SHELL=['./','./index.html','./todo.html','./manifest.webmanifest?v=46','./icon.svg?v=46','./icon-192.png?v=46','./icon-512.png?v=46','./app.css?v=88','./web-auth-config.js','./web-auth.js','./web-drive-sync.js?v=56','./install.js','./backup.js','./repeat.js?v=54','./todo-cleanup.js?v=65','./reliability.js?v=89','./long-note.js?v=89','./todo-panel.js?v=89','./view.js?v=84','./stores.js?v=64','./tag-picker.js?v=73','./shopping-panel.js?v=86','./calendar.js','./reminders.js?v=79'];
+const CACHE='myday-reliability-v90';
+const SHELL=['./','./index.html','./todo.html','./manifest.webmanifest?v=46','./icon.svg?v=46','./icon-192.png?v=46','./icon-512.png?v=46','./app.css?v=88','./web-auth-config.js','./web-auth.js','./web-drive-sync.js?v=56','./install.js','./backup.js','./repeat.js?v=54','./todo-cleanup.js?v=65','./reliability.js?v=89','./long-note.js?v=90','./todo-panel.js?v=89','./view.js?v=84','./stores.js?v=64','./tag-picker.js?v=73','./shopping-panel.js?v=86','./calendar.js','./reminders.js?v=90'];
 const allowed=new Set(SHELL.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
@@ -26,7 +26,7 @@ async function serve(request){
   const type=response.headers.get('content-type')||'';
   // Never cache a login page or HTML error response as a script or stylesheet.
   if(response.ok&&(navigation||!type.includes('text/html')||new URL(request.url).pathname.endsWith('.html')||request.url===self.registration.scope)){
-   if(shell)await cache.put(request,response.clone());
+   if(shell)try{await cache.put(request,response.clone());}catch(e){/* cache quota is not an online request failure */}
    return response;
   }
   const cached=await cache.match(request);

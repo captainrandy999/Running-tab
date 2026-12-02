@@ -98,7 +98,11 @@ document.addEventListener('click',event=>{
  if(cancel){
   const panel=cancel.closest('.todo-item');
   const form=panel?.querySelector('[data-reminder-form]');
-  if(form){form.hidden=true;panel.querySelector('[data-reminder-edit]').hidden=false;}
+  if(form){
+   form.hidden=true;panel.querySelector('[data-reminder-edit]').hidden=false;
+   // A cloud refresh may have been deferred while this form was open.
+   window.dispatchEvent(new Event('runningtab:todo-changed'));
+  }
   return;
  }
  const pause=target.closest('[data-repeat-pause]');
@@ -115,9 +119,10 @@ document.addEventListener('click',event=>{
   message(stop?'Repeating stopped. This To-Do was kept.':all[index].repeatPaused?'Repeating alerts paused.':'Repeating alerts resumed.');
  }
 });
-function storeTasks(all){
+function storeTasks(all,beforeNotify){
  try{localStorage.setItem(STORE,JSON.stringify(all));}
  catch(e){message('Could not save the reminder.',true);return false;}
+ beforeNotify?.();
  window.dispatchEvent(new Event('runningtab:todo-changed'));
  return true;
 }
@@ -176,7 +181,13 @@ document.addEventListener('submit',event=>{
   message('Choose a future date and time for the phone alert.',true);return;
  }
  all[index]={...all[index],dueType:'day',due:day,remindTime:time,notify,repeat:r,repeatPaused:r?!!all[index].repeatPaused:false,updatedAt:new Date().toISOString()};
- if(!storeTasks(all))return;
+ if(!storeTasks(all,()=>{
+  // Close before notifying the list so the editor-protection guard does
+  // not suppress the refresh after a successful local save.
+  form.hidden=true;
+  const edit=form.closest('.todo-item')?.querySelector('[data-reminder-edit]');
+  if(edit)edit.hidden=false;
+ }))return;
  message(notify?'Date and phone alert saved.':'Date saved. Phone alert is off.');
  if(notify)requestPermission();
 });

@@ -29,7 +29,7 @@ const thoughtParagraphs=body=>{
   const part=parts[i];if(!part.trim())continue;
   const match=part.match(/^[ \t]*•[ \t]+([\s\S]+)$/);
   const previous=out[out.length-1];
-  if(!match&&previous?.bullet&&/^(?: {2,}|\t)/.test(part)){
+  if(previous?.bullet&&/^(?: {2,}|\t)/.test(part)){
    previous.text+=parts[i-1]+part.replace(/^(?: {2}|\t)/,'');
    previous.end=i;
   }else out.push({index:i,end:i,text:match?match[1].trim():part,bullet:!!match});
