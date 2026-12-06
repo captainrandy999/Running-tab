@@ -958,6 +958,10 @@ html[data-theme="dark"] .myday-tag-footer{border-color:#456377}
 html[data-theme="dark"] #todoPanel #pending .todo-date-heading--undated{color:#aebdca}
 
 #todoPanel #pending .todo-date-heading--notes{color:var(--rt-violet-text)}
+#todoPanel #pending #todoLater{margin:10px 0 3px}
+#todoPanel #pending #todoLater>summary{cursor:pointer;padding:8px 2px;font-size:12px;font-weight:700;color:var(--rt-blue-text)}
+#todoPanel #pending .todo-later-count{margin-left:.2em;font-weight:600}
+
 /* Error message remains visible above the current scrolled panel or keyboard. */
 .myday-error-toast[hidden]{display:none!important}
 .myday-error-toast{

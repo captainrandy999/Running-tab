@@ -67,6 +67,8 @@ function openItem(name,itemKey){
     item=checkbox.closest('.todo-item');
     const details=item?.querySelector('details.note-details');
     if(details)details.open=true;
+    const later=item?.closest('#todoLater');
+    if(later)later.open=true;
     const completedGroup=item?.closest('#completed');
     if(completedGroup)document.querySelector('#todoPanel #doneCount')?.closest('details')?.setAttribute('open','');
    }

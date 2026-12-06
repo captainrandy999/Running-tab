@@ -62,18 +62,30 @@ function pruneCompleted(){
 function notifyChange(){window.dispatchEvent(new Event('runningtab:todo-changed'));}
 function sortKey(t,reference=new Date()){return t.dueType==='none'?'9999-12-31':t.dueType==='month'?t.due+'-32':repeat().currentOrNext(t,reference)||'9999-12-31';}
 function localDay(reference=new Date()){return [reference.getFullYear(),String(reference.getMonth()+1).padStart(2,'0'),String(reference.getDate()).padStart(2,'0')].join('-');}
-function dueGroup(t,today,key){
+function dueGroup(t,today,cutoff,key){
  if(t.kind==='note')return 'notes';
  if(t.dueType==='none'||key==='9999-12-31')return 'undated';
- if(t.dueType==='month')return String(t.due)<today.slice(0,7)?'urgent':'upcoming';
- return t.repeat?.type==='minutes'&&!t.repeatPaused||key<=today?'urgent':'upcoming';
+ if(t.dueType==='month'){
+  const month=String(t.due);
+  if(month<today.slice(0,7))return 'urgent';
+  return month+'-01'>cutoff?'later':'upcoming';
+ }
+ if((t.repeat?.type==='minutes'&&!t.repeatPaused)||key<=today)return 'urgent';
+ return key>cutoff?'later':'upcoming';
 }
-function groupedRows(items,expandedNoteId,reference){
- const today=localDay(reference),groups={urgent:[],upcoming:[],undated:[],notes:[]};
- for(const t of items)groups[dueGroup(t,today,sortKey(t,reference))].push(t);
- return [['urgent','Today & overdue'],['upcoming','Upcoming'],['undated','Undated'],['notes','Notes']].map(([key,heading])=>
+function groupedRows(items,expandedNoteId,reference,keepLaterOpen=false){
+ const today=localDay(reference),ahead=new Date(reference);
+ ahead.setDate(ahead.getDate()+21);
+ const cutoff=localDay(ahead),groups={urgent:[],upcoming:[],undated:[],notes:[],later:[]};
+ for(const t of items)groups[dueGroup(t,today,cutoff,sortKey(t,reference))].push(t);
+ const main=[['urgent','Today & overdue'],['upcoming','Upcoming'],['undated','Undated'],['notes','Notes']].map(([key,heading])=>
   groups[key].length?'<h3 class="todo-date-heading todo-date-heading--'+key+'">'+heading+'</h3>'+rows(groups[key],false,expandedNoteId):''
  ).join('');
+ const later=groups.later;
+ if(!later.length)return main;
+ const open=keepLaterOpen||later.some(t=>t.id===expandedNoteId);
+ return main+'<details id="todoLater"'+(open?' open':'')+'><summary><span>Later</span> <span class="todo-later-count">'+later.length+'</span></summary>'
+  +rows(later,false,expandedNoteId)+'</details>';
 }
 let lastRenderedDay='';
 function taskAppearance(t){
@@ -223,7 +235,7 @@ function render(expandedNoteId=null){
  $('todoCompletedDetails').hidden=done.length===0;
  $('todoClearCompleted').hidden=done.length===0;
  $('todoClearCompleted').textContent='Clear all ('+done.length+')';
- $('pending').innerHTML=open.length?groupedRows(open,expandedNoteId,reference):'<p class="empty">Nothing outstanding.</p>';
+ $('pending').innerHTML=open.length?groupedRows(open,expandedNoteId,reference,$('todoLater')?.open):'<p class="empty">Nothing outstanding.</p>';
  $('completed').innerHTML=done.length?rows(done,true,expandedNoteId):'<p class="info">No completed items.</p>';
  for(const root of ['pending','completed']){
   $(root).querySelectorAll('[data-subtask]').forEach(el=>{
