@@ -38,9 +38,13 @@ test('calendar permission is read-only and optional',()=>{
  assert.match(workflow,/if: github.ref == 'refs\/heads\/main'/);
  assert.match(workflow,/Signing certificate mismatch/);
 });
-test('mic and calendar sit together in the lower-left footer on every view',()=>{
+test('mic and calendar anchor to opposite sides of the bottom footer on every view',()=>{
  const layout=read(android+'res/layout/widget_running_tab.xml');
- assert.match(layout,/widgetList[\s\S]*?widgetQuickControls[\s\S]*?android:gravity="start\|center_vertical"[\s\S]*?widgetMic[\s\S]*?widgetCalendar/);
+ const footer=layout.match(/<FrameLayout android:id="@\+id\/widgetQuickControls"[\s\S]*?<\/FrameLayout>/)?.[0];
+ assert.ok(footer && layout.indexOf(footer)>layout.indexOf('id="@+id/widgetList"'));
+ assert.match(footer,/widgetMic"[^>]*android:layout_gravity="start\|bottom"/);
+ assert.match(footer,/widgetCalendar"[^>]*android:layout_gravity="end\|bottom"/);
+ assert.doesNotMatch(footer,/android:visibility="gone"/);
  assert.equal((layout.match(/id="@\+id\/widgetCalendar"/g)||[]).length,1);
  assert.doesNotMatch(read(java+'RunningTabWidget.java'),/setViewVisibility\(R.id.widgetMic/);
 });
