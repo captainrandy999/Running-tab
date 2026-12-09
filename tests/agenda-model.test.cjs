@@ -61,3 +61,18 @@ test('Android import is read-only and limited to MyDay’s main page',()=>{
  assert.match(workflow,/if: github.ref == 'refs\/heads\/main'/);
  assert.match(workflow,/Signing certificate mismatch/);
 });
+test('widget calendar tap uses a distinct route and handles cold and warm starts',()=>{
+ const fs=require('node:fs');
+ const read=file=>fs.readFileSync(require('node:path').join(__dirname,'..',file),'utf8');
+ const main=read('android/app/src/main/java/ca/runningtab/widget/MainActivity.java');
+ const widget=read('android/app/src/main/java/ca/runningtab/widget/RunningTabWidget.java');
+ const layout=read('android/app/src/main/res/layout/widget_running_tab.xml');
+ assert.match(layout,/widgetCalendar[\s\S]*Open MyDay calendar/);
+ assert.match(widget,/setOnClickPendingIntent\(R.id.widgetCalendar, openCalendarIntent/);
+ assert.match(widget,/runningtab:\/\/widget\/calendar\//);
+ assert.match(main,/pendingOpenCalendar = !existingPage \|\| !loaded/);
+ assert.match(main,/if \(!pendingOpenCalendar\) openWidgetCalendar/);
+ assert.match(main,/if \(pendingOpenCalendar\) \{\s*pendingOpenCalendar = false;\s*openWidgetCalendar\(\)/);
+ assert.match(main,/RunningTabView\?\.show\('todo'\);window.MyDayAgenda\?\.open\(\)/);
+ assert.match(read('agenda-drawer.js'),/window.MyDayAgenda=\{open,close,/);
+});

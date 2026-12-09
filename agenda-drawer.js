@@ -157,7 +157,7 @@ drawer.addEventListener('click',e=>{if(e.target===drawer&&e.clientY<drawer.getBo
 drawer.querySelectorAll('[data-agenda-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.agendaMode)));
 $('agendaPrev').addEventListener('click',()=>step(-1));$('agendaNext').addEventListener('click',()=>step(1));
 connect.addEventListener('click',()=>{try{bridge()?.postMessage(JSON.stringify({cmd:'permission'}));}catch{}});
-window.MyDayAgenda={close,isOpen:()=>drawer.open};
+window.MyDayAgenda={open,close,isOpen:()=>drawer.open};
 window.addEventListener('runningtab:todo-changed',paint);
 window.addEventListener('myday:calendar-refresh',()=>refresh(true));
 })();

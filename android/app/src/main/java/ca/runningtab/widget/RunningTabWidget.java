@@ -102,6 +102,16 @@ public class RunningTabWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    private static PendingIntent openCalendarIntent(Context context, int widgetId) {
+        Intent i = new Intent(context, MainActivity.class);
+        i.setAction("ca.runningtab.widget.OPEN_CALENDAR");
+        i.setData(Uri.parse("runningtab://widget/calendar/" + widgetId));
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra(MainActivity.EXTRA_OPEN_CALENDAR, true);
+        return PendingIntent.getActivity(context, widgetId * 10 + 5, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     static void update(Context context, AppWidgetManager manager, int widgetId) {
         String selected = SnapshotStore.tab(context, widgetId);
         boolean dark = SnapshotStore.dark(context, widgetId);
@@ -121,6 +131,9 @@ public class RunningTabWidget extends AppWidgetProvider {
         view.setInt(R.id.widgetTheme, "setBackgroundResource", idleBackground);
         view.setContentDescription(R.id.widgetTheme,
                 dark ? "Switch to daytime mode" : "Switch to night mode");
+        view.setInt(R.id.widgetCalendar, "setBackgroundResource", idleBackground);
+        view.setImageViewResource(R.id.widgetCalendar, dark ? R.drawable.widget_calendar_dark : R.drawable.widget_calendar);
+        view.setOnClickPendingIntent(R.id.widgetCalendar, openCalendarIntent(context, widgetId));
         view.setOnClickPendingIntent(R.id.widgetTheme, toggleThemeIntent(context, widgetId));
 
         view.setTextColor(R.id.widgetEmpty, muted);

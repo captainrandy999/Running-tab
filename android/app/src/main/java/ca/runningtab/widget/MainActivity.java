@@ -47,6 +47,7 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     public static final String EXTRA_SECTION = "section";
+    public static final String EXTRA_OPEN_CALENDAR = "open_calendar";
     public static final String EXTRA_DICTATE = "dictate";
     public static final String EXTRA_ITEM_KEY = "widget_item_key";
     public static final String EXTRA_COMPLETE_TODO_ID = "complete_todo_id";
@@ -65,7 +66,7 @@ public class MainActivity extends Activity {
         new Scope("https://www.googleapis.com/auth/drive.appdata")
     );
     private static final int MAX_BACKUP_BYTES = 15000000;
-    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=93";
+    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=94";
 
     private WebView web;
     private final ExecutorService calendarWorker = Executors.newSingleThreadExecutor();
@@ -74,6 +75,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private boolean loaded = false;
     private boolean dictateOnLoad = false;
+    private boolean pendingOpenCalendar;
     private String pendingWidgetItemKey = null;
     private String pendingWidgetSection = null;
     private String pendingCompleteTodoId = null;
@@ -137,6 +139,10 @@ public class MainActivity extends Activity {
                     pendingWidgetSection = null;
                     if (key != null) web.postDelayed(() -> openWidgetItem(section, key), 200);
                     else selectSection(section);
+                }
+                if (pendingOpenCalendar) {
+                    pendingOpenCalendar = false;
+                    openWidgetCalendar();
                 }
                 if (getPreferences(MODE_PRIVATE).getBoolean(GOOGLE_AUTH_PREF, false)) {
                     web.postDelayed(() -> authorizeGoogle(false), 350);
@@ -232,6 +238,15 @@ public class MainActivity extends Activity {
 
     private void handleLaunchIntent(Intent i, boolean existingPage) {
         if (i == null) return;
+        if ("ca.runningtab.widget.OPEN_CALENDAR".equals(i.getAction())
+                && i.getBooleanExtra(EXTRA_OPEN_CALENDAR, false)) {
+            pendingWidgetItemKey = null;
+            pendingWidgetSection = null;
+            pendingOpenCalendar = !existingPage || !loaded;
+            if (!pendingOpenCalendar) openWidgetCalendar();
+            return;
+        }
+        pendingOpenCalendar = false;
         String section = getSection(i);
         String itemKey = i.getStringExtra(EXTRA_ITEM_KEY);
         String completedId = i.getStringExtra(EXTRA_COMPLETE_TODO_ID);
@@ -252,14 +267,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void openWidgetCalendar() {
+        if (web == null || !loaded || !isTrusted(Uri.parse(web.getUrl()))) return;
+        web.evaluateJavascript("window.RunningTabView?.show('todo');window.MyDayAgenda?.open();", null);
+    }
+
     private void selectSection(String section) {
         if (web == null || !loaded) return;
-        web.evaluateJavascript("window.RunningTabView?.show(" + JSONObject.quote(section) + ");", null);
+        web.evaluateJavascript("window.MyDayAgenda?.close(false);window.RunningTabView?.show(" + JSONObject.quote(section) + ");", null);
     }
 
     private void openWidgetItem(String section, String itemKey) {
         if (web == null || !loaded) return;
-        web.evaluateJavascript("window.RunningTabView?.openItem(" +
+        web.evaluateJavascript("window.MyDayAgenda?.close(false);window.RunningTabView?.openItem(" +
                 JSONObject.quote(section) + "," + JSONObject.quote(itemKey) + ");", null);
     }
 
