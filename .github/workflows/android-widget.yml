@@ -100,7 +100,7 @@ jobs:
             gh release upload widget-preview myday.apk day2day.apk running-tab-widget.apk --clobber
             gh release edit widget-preview \
               --title "MyDay Android widget (preview)" \
-              --notes "MyDay 3.22 puts calendar events alongside tasks in the same date groups. A small calendar icon marks read-only calendar items, which can still be acknowledged without changing the calendar. The full calendar stays in the widget. Install over your existing version to keep your data."
+              --notes "MyDay 3.23 adds a Tomorrow button directly on reminder notifications. It snoozes the alert until 8 a.m. the next day without changing the task due date or repeat schedule. Done and the shorter snoozes are still available. Install over your existing version to keep your data."
           else
             gh release create widget-preview myday.apk day2day.apk running-tab-widget.apk \
               --title "MyDay Android widget (preview)" \

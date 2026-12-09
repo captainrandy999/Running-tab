@@ -354,10 +354,10 @@ public final class ReminderManager {
             flags | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static PendingIntent snoozeActionPending(Context context, String id, int minutes, long source) {
+    private static PendingIntent snoozeActionPending(Context context, String id, String choice, long source) {
         Intent intent = new Intent(context, ReminderReceiver.class);
         intent.setAction(ACTION_SNOOZE);
-        intent.setData(Uri.parse("runningtab://snooze/" + Uri.encode(id) + "/" + minutes + "/" + source));
+        intent.setData(Uri.parse("runningtab://snooze/" + Uri.encode(id) + "/" + choice + "/" + source));
         return PendingIntent.getBroadcast(context, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
@@ -413,8 +413,10 @@ public final class ReminderManager {
             pending(context, item.optString("id"), PendingIntent.FLAG_UPDATE_CURRENT));
     }
 
-    static void snooze(Context context, String id, int minutes, long source) {
-        if (!canNotify(context) || id == null || !(minutes == 15 || minutes == 60 || minutes == 240)) return;
+    static void snooze(Context context, String id, String choice, long source) {
+        if (!canNotify(context) || id == null) return;
+        long at = ReminderSnoozeTime.triggerAt(choice, System.currentTimeMillis(), ZoneId.systemDefault());
+        if (at <= 0) return;
         JSONObject task = eligibleTask(context, id);
         NotificationManager manager = (NotificationManager)
             context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -424,7 +426,6 @@ public final class ReminderManager {
             clearSnooze(context, id);
             return;
         }
-        long at = System.currentTimeMillis() + minutes * 60_000L;
         JSONObject snoozes = readSnoozes(context);
         JSONObject record = new JSONObject();
         try {
@@ -433,19 +434,21 @@ public final class ReminderManager {
             snoozes.put(id, record);
         } catch (Exception ignored) { return; }
         if (!writeSnoozes(context, snoozes)) return;
-        // Replace any earlier snooze; a task has at most one queued repeat alert.
-        if (repeatMinutes(task) > 0) {
-            AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-            PendingIntent regular = pending(context, id, PendingIntent.FLAG_NO_CREATE);
-            if (regular != null) {
-                if (alarms != null) alarms.cancel(regular);
-                regular.cancel();
-            }
+        // Pause regular alerts while snoozed, including a repeat due at the same
+        // time as the snooze. Delivery re-arms the original repeat rule.
+        AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent regular = pending(context, id, PendingIntent.FLAG_NO_CREATE);
+        if (regular != null) {
+            if (alarms != null) alarms.cancel(regular);
+            regular.cancel();
         }
         cancelSnoozedAlarm(context, id);
         scheduleAt(context, at,
             snoozedPending(context, id, PendingIntent.FLAG_UPDATE_CURRENT));
         if (manager != null) manager.cancel(id.hashCode());
+        if (ReminderSnoozeTime.TOMORROW.equals(choice)) {
+            Toast.makeText(context, "Snoozed until tomorrow at 8 a.m.", Toast.LENGTH_SHORT).show();
+        }
     }
 
     static void deliverSnoozed(Context context, String id) {
@@ -532,9 +535,9 @@ public final class ReminderManager {
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .setAutoCancel(true)
-            .addAction(android.R.drawable.ic_popup_reminder, "15 min", snoozeActionPending(context, id, 15, source))
-            .addAction(android.R.drawable.ic_popup_reminder, "1 hour", snoozeActionPending(context, id, 60, source))
-            .addAction(android.R.drawable.ic_popup_reminder, "4 hours", snoozeActionPending(context, id, 240, source))
+            .addAction(android.R.drawable.ic_popup_reminder, "15 min", snoozeActionPending(context, id, "15", source))
+            .addAction(android.R.drawable.ic_popup_reminder, "1 hour", snoozeActionPending(context, id, "60", source))
+            .addAction(android.R.drawable.ic_popup_reminder, "4 hours", snoozeActionPending(context, id, "240", source))
             .build();
         NotificationManager manager = (NotificationManager)
             context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -565,6 +568,8 @@ public final class ReminderManager {
                 completePending(context, id, source))
             .addAction(android.R.drawable.ic_popup_reminder, "Remind me again",
                 snoozeOptionsPending(context, id, source))
+            .addAction(android.R.drawable.ic_popup_reminder, "Tomorrow",
+                snoozeActionPending(context, id, ReminderSnoozeTime.TOMORROW, source))
             .build();
         NotificationManager manager = (NotificationManager)
             context.getSystemService(Context.NOTIFICATION_SERVICE);

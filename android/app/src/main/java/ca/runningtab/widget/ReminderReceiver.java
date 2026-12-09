@@ -24,9 +24,8 @@ public final class ReminderReceiver extends BroadcastReceiver {
             List<String> parts = uri.getPathSegments();
             if (parts.size() != 3) return;
             try {
-                int minutes = Integer.parseInt(parts.get(1));
                 long source = Long.parseLong(parts.get(2));
-                ReminderManager.snooze(context, parts.get(0), minutes, source);
+                ReminderManager.snooze(context, parts.get(0), parts.get(1), source);
             } catch (NumberFormatException ignored) {}
         } else if (ReminderManager.ACTION_SNOOZE_OPTIONS.equals(action)) {
             Uri uri = intent.getData();

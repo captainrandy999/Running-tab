@@ -163,3 +163,21 @@ test('today without an explicit time defaults to one hour ahead, including midni
  const late=parser(frozen(2026,10,30,23,35)).interpret('Remind me today to call');
  assert.equal(late.due,'2026-12-01');assert.equal(late.remindTime,'00:35');
 });
+
+test('Android reminder puts Tomorrow directly on the notification and keeps the three short options',()=>{
+ const path=require('node:path');
+ const read=file=>fs.readFileSync(path.join(__dirname,'../android/app/src/main/java/ca/runningtab/widget',file),'utf8');
+ const manager=read('ReminderManager.java');
+ const receiver=read('ReminderReceiver.java');
+ const post=manager.slice(manager.indexOf('private static void postNotification'));
+ assert.match(post,/\.addAction\([^\n]+, "Done",/);
+ assert.match(post,/\.addAction\([^\n]+, "Remind me again",/);
+ assert.match(post,/\.addAction\([^\n]+, "Tomorrow",\s*snoozeActionPending\(context, id, ReminderSnoozeTime\.TOMORROW, source\)/);
+ assert.match(receiver,/ReminderManager\.snooze\(context, parts\.get\(0\), parts\.get\(1\), source\)/);
+ const short=manager.slice(manager.indexOf('static void showSnoozeOptions'),manager.indexOf('private static void postNotification'));
+ for(const choice of ['15','60','240']) assert.ok(short.includes('snoozeActionPending(context, id, "'+choice+'", source)'));
+ const snooze=manager.slice(manager.indexOf('static void snooze('),manager.indexOf('static void deliverSnoozed'));
+ assert.match(snooze,/scheduledTime\(task\) != source/);
+ assert.match(snooze,/writeSnoozes\(context, snoozes\)/);
+ assert.doesNotMatch(snooze,/task\.put\(/);
+});
