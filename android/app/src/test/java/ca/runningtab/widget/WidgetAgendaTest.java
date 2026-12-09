@@ -43,7 +43,7 @@ public final class WidgetAgendaTest {
         WidgetAgenda agenda = new WidgetAgenda(WidgetAgenda.MONTH, now, now);
         agenda.populate(new JSONArray().put(task("end of month", "2026-12").put("dueType", "month")),
                 new JSONArray().put(event("all day", "2026-12-09T00:00:00Z", "2026-12-11T00:00:00Z", true))
-                        .put(event("late", "2026-12-10T06:30:00Z", "2026-12-10T07:30:00Z", false)), zone);
+                        .put(event("late", "2026-12-10T05:30:00Z", "2026-12-10T07:30:00Z", false)), zone);
         assertEquals(LocalDate.parse("2026-12-01"), agenda.start);
         assertEquals(LocalDate.parse("2027-01-01"), agenda.end);
         assertFalse(agenda.days.containsKey(now.minusDays(1)));
