@@ -15,7 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Queries only the visible device calendars, on demand. No writes or event storage. */
-final class CalendarDrawer {
+final class DeviceCalendar {
     private static final long DAY = 86_400_000L;
     private static final int LIMIT = 400;
     private static final Pattern LINK = Pattern.compile(
@@ -79,5 +79,5 @@ final class CalendarDrawer {
         }
     }
 
-    private CalendarDrawer() {}
+    private DeviceCalendar() {}
 }

@@ -1,0 +1,71 @@
+package ca.runningtab.widget;
+
+import static org.junit.Assert.*;
+import org.junit.Test;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+
+public final class WidgetAgendaTest {
+    private final LocalDate now = LocalDate.parse("2026-12-09");
+    private final ZoneId zone = ZoneId.of("America/Edmonton");
+
+    private JSONObject task(String id, String date) throws Exception {
+        return new JSONObject().put("id", id).put("title", id).put("dueType", "day").put("due", date);
+    }
+
+    private JSONObject event(String id, String start, String end, boolean allDay) throws Exception {
+        return new JSONObject().put("id", id).put("title", id)
+                .put("start", Instant.parse(start).toEpochMilli())
+                .put("end", Instant.parse(end).toEpochMilli()).put("allDay", allDay);
+    }
+
+    @Test public void linkedEventShownOnceWithoutHidingUnlinkedTasks() throws Exception {
+        WidgetAgenda agenda = new WidgetAgenda(WidgetAgenda.TODAY, now, now);
+        JSONObject linked = event("device", "2026-12-09T17:00:00Z", "2026-12-09T18:00:00Z", false)
+                .put("link", "myday@2026-12-09");
+        JSONArray tasks = new JSONArray().put(task("myday", now.toString()))
+                .put(task("still due", now.toString()))
+                .put(task("overdue", "2026-12-08"))
+                .put(task("done", now.toString()).put("done", true))
+                .put(task("note", now.toString()).put("kind", "note"))
+                .put(task("undated", "").put("dueType", "none"));
+        agenda.populate(tasks, new JSONArray().put(linked).put(linked), zone);
+        assertEquals(2, agenda.days.get(now).size());
+        assertEquals("device", agenda.days.get(now).get(0).title);
+        assertEquals("still due", agenda.days.get(now).get(1).title);
+        assertEquals("overdue", agenda.overdue.get(0).title);
+    }
+
+    @Test public void monthUsesLocalDatesButAllDayEventsUseUtcDates() throws Exception {
+        WidgetAgenda agenda = new WidgetAgenda(WidgetAgenda.MONTH, now, now);
+        agenda.populate(new JSONArray().put(task("end of month", "2026-12").put("dueType", "month")),
+                new JSONArray().put(event("all day", "2026-12-09T00:00:00Z", "2026-12-11T00:00:00Z", true))
+                        .put(event("late", "2026-12-10T06:30:00Z", "2026-12-10T07:30:00Z", false)), zone);
+        assertEquals(LocalDate.parse("2026-12-01"), agenda.start);
+        assertEquals(LocalDate.parse("2027-01-01"), agenda.end);
+        assertFalse(agenda.days.containsKey(now.minusDays(1)));
+        assertEquals(2, agenda.days.get(now).size());
+        assertEquals("Continues", agenda.days.get(now.plusDays(1)).get(1).detail);
+        assertFalse(agenda.days.containsKey(now.plusDays(2)));
+        assertEquals("end of month", agenda.days.get(agenda.end.minusDays(1)).get(0).title);
+    }
+
+    @Test public void futureRepeatOccurrencesAndOverdueRemainIndependent() throws Exception {
+        WidgetAgenda week = new WidgetAgenda(WidgetAgenda.WEEK, now, now);
+        assertEquals(LocalDate.parse("2026-12-06"), week.start);
+        assertEquals(LocalDate.parse("2026-12-13"), week.end);
+        JSONObject repeat = task("series", now.toString()).put("remindTime", "10:00")
+                .put("repeat", new JSONObject().put("type", "weekly").put("weekday", 3));
+        WidgetAgenda month = new WidgetAgenda(WidgetAgenda.MONTH, now, now);
+        month.populate(new JSONArray().put(repeat), new JSONArray(), ZoneId.systemDefault());
+        assertEquals("series", month.days.get(now).get(0).title);
+        assertEquals("series", month.days.get(now.plusWeeks(1)).get(0).title);
+        assertTrue(month.overdue.isEmpty());
+        WidgetAgenda past = new WidgetAgenda(WidgetAgenda.TODAY, now.minusWeeks(1), now);
+        past.populate(new JSONArray().put(task("missed", now.minusDays(1).toString())), new JSONArray(), zone);
+        assertEquals("missed", past.overdue.get(0).title);
+    }
+}

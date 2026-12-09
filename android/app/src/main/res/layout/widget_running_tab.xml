@@ -15,19 +15,36 @@
   <ImageView android:id="@+id/widgetCalendar" android:layout_width="44dp" android:layout_height="44dp"
    android:layout_marginEnd="5dp" android:padding="10dp" android:scaleType="centerInside"
    android:src="@drawable/widget_calendar"
-   android:background="@drawable/widget_tab_idle" android:contentDescription="Open MyDay calendar" />
+   android:background="@drawable/widget_tab_idle" android:contentDescription="Show calendar in widget" />
   <TextView android:id="@+id/widgetTheme" android:layout_width="38dp" android:layout_height="38dp"
    android:layout_marginEnd="5dp" android:gravity="center"
    android:text="☾" android:textColor="#163B59" android:textSize="23sp"
    android:background="@drawable/widget_tab_idle"
    android:contentDescription="Switch to night mode" />
  </LinearLayout>
- <LinearLayout android:layout_width="match_parent" android:layout_height="46dp"
+ <LinearLayout android:id="@+id/widgetRegularTabs" android:layout_width="match_parent" android:layout_height="46dp"
   android:orientation="horizontal" android:paddingBottom="5dp">
   <TextView android:id="@+id/widgetTodo" style="@style/WidgetTab" android:text="To-Do" />
   <TextView android:id="@+id/widgetShopping" style="@style/WidgetTab" android:text="Shopping" />
   <TextView android:id="@+id/widgetMoney" style="@style/WidgetTab" android:text="Money" />
  </LinearLayout>
+ <LinearLayout android:id="@+id/widgetCalendarTabs" android:layout_width="match_parent" android:layout_height="42dp"
+  android:orientation="horizontal" android:paddingBottom="3dp" android:visibility="gone">
+  <TextView android:id="@+id/widgetToday" style="@style/WidgetTab" android:text="Today" />
+  <TextView android:id="@+id/widgetWeek" style="@style/WidgetTab" android:text="Week" />
+  <TextView android:id="@+id/widgetMonth" style="@style/WidgetTab" android:text="Month" />
+ </LinearLayout>
+ <LinearLayout android:id="@+id/widgetCalendarNavigation" android:layout_width="match_parent" android:layout_height="34dp"
+  android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+  <TextView android:id="@+id/widgetCalendarPrevious" android:layout_width="40dp" android:layout_height="match_parent"
+   android:gravity="center" android:text="‹" android:textSize="24sp" android:contentDescription="Previous calendar period" />
+  <TextView android:id="@+id/widgetCalendarPeriod" android:layout_width="0dp" android:layout_weight="1"
+   android:layout_height="wrap_content" android:gravity="center" android:textSize="13sp" android:textStyle="bold" />
+  <TextView android:id="@+id/widgetCalendarNext" android:layout_width="40dp" android:layout_height="match_parent"
+   android:gravity="center" android:text="›" android:textSize="24sp" android:contentDescription="Next calendar period" />
+ </LinearLayout>
+ <TextView android:id="@+id/widgetCalendarAccess" android:layout_width="match_parent" android:layout_height="32dp"
+  android:gravity="center" android:textSize="12sp" android:text="Show calendar events" android:visibility="gone" />
  <LinearLayout android:id="@+id/widgetTotals" android:layout_width="match_parent"
   android:layout_height="wrap_content" android:orientation="horizontal"
   android:paddingTop="5dp" android:paddingBottom="8dp">

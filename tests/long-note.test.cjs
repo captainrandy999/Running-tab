@@ -107,7 +107,7 @@ test('generic widget launch opens To-Do independently of its selected tab',()=>{
  assert.match(widget,/R\.id\.widgetOpenApp, openAppIntent\(context, widgetId\)/);
  assert.match(widget,/R\.id\.widgetTitle, openAppIntent\(context, widgetId\)/);
  assert.match(widget,/R\.id\.widgetMic, activityIntent\(context, widgetId, selected, true, false\)/);
- assert.match(widget,/setPendingIntentTemplate\(R\.id\.widgetList,\s*activityIntent\(context, widgetId, selected, false, true\)/);
+ assert.match(widget,/setPendingIntentTemplate\(R\.id\.widgetList,\s*calendar \? calendarIntent\(context, widgetId, "pick"\)\s*:\s*activityIntent\(context, widgetId, selected, false, true\)/);
  assert.match(receiver,/if\(Intent\.ACTION_MY_PACKAGE_REPLACED\.equals\(action\)\) \{[\s\S]*?RunningTabWidget\.refreshAll\(context\)/);
 });
 

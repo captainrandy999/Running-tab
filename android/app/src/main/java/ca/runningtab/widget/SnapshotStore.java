@@ -63,7 +63,22 @@ final class SnapshotStore {
             prefs(context).edit().putString("tab_" + widgetId, tab).apply();
     }
 
+    static String calendarMode(Context context, int id) {
+        String mode = prefs(context).getString("calendar_mode_" + id, null);
+        return WidgetAgenda.isMode(mode) ? mode : null;
+    }
+
+    static String calendarDay(Context context, int id) {
+        return prefs(context).getString("calendar_day_" + id, null);
+    }
+
+    static void setCalendar(Context context, int id, String mode, String date) {
+        prefs(context).edit().putString("calendar_mode_" + id, mode)
+                .putString("calendar_day_" + id, date).apply();
+    }
+
     static void forgetTab(Context context, int widgetId) {
-        prefs(context).edit().remove("tab_" + widgetId).remove("dark_" + widgetId).apply();
+        prefs(context).edit().remove("tab_" + widgetId).remove("dark_" + widgetId)
+                .remove("calendar_mode_" + widgetId).remove("calendar_day_" + widgetId).apply();
     }
 }

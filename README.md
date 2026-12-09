@@ -245,8 +245,10 @@ Unpriced active debts now show **Price TBD** instead of the misleading **Settled
 
 Money now displays **$ TBD** wherever an amount has not yet been entered, including review summaries, individual entries, account totals, and the Android widget. Multiple outstanding unknown amounts are shown as **2 × $ TBD**. No balances, entry values, or settlement states change.
 
-### Calendar drawer (3.17+)
-On Android 3.18 and later, the home-screen widget has a Calendar button next to the theme toggle. It opens the same calendar directly.
-Tap Calendar on To-Do or swipe up on its handle. Swipe sideways or tap Today, Week, or Month; swipe down from the header to close. Android asks for read-only calendar access only if you choose to show calendars. Events from visible calendars synced to Android are read on demand. The browser and older APKs can still show due and overdue MyDay tasks. No MyDay data keys, existing task fields, or Android application ID change.
+### Calendar in the home-screen widget (3.19+)
 
-Adding from MyDay still opens a calendar draft for you to review. A non-sensitive link line in the description associates the saved event with that task occurrence. Unsaved drafts do not hide tasks. Older events have no link; they are not guessed from title or time. Deleting the link line removes the association.
+Tap the calendar icon next to the theme toggle. Tap Today, Week or Month, and use the arrows to change the date range. Tap a date in Month to see that day. Tap the calendar icon again to return to the previous widget list. Android launcher widgets use buttons for navigation rather than horizontal swipes.
+
+MyDay due and overdue tasks appear even if they were never sent to a calendar. Tap **Show calendar events** once if you want to grant read-only access to visible calendars synced to this device. Only Android's permission prompt opens, not the MyDay app. Calendar details stay on the device. The app itself has no calendar view.
+
+Adding a task to your device calendar still opens a draft. After you save it, its MyDay link lets the widget show the linked event and task only once. Older, unlinked events aren't matched by title or time. Existing entries and storage stay in place when updating.

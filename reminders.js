@@ -56,7 +56,7 @@ function calendar(task){
  const due=repeat().currentOrNext(task);
  if(task.dueType!=='day'||!validDay(due)){message('Set an exact day before adding an event to your calendar.',true);return;}
  const time=validTime(task.remindTime||'')?task.remindTime:'08:00';
- const marker=window.MyDayAgendaModel?.mark(task.id,due);
+ const marker=window.myDayCalendarLink?.(task.id,due);
  const body=(task.body||'')+(marker?((task.body?'\n\n':'')+'[MyDay link: '+marker+']'):'');
  if(typeof native()?.addCalendarEvent==='function'){
   try{native().addCalendarEvent(task.title,due,time,body);message('Opening your calendar. Review and save the event there.');return;}

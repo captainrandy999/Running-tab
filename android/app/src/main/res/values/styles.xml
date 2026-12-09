@@ -8,4 +8,13 @@
    <item name="android:windowLightNavigationBar">true</item>
    <item name="android:windowActionModeOverlay">true</item>
  </style>
+    <style name="WidgetCalendarCell">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">33dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">2dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
 </resources>

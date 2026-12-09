@@ -10,11 +10,13 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.view.View;
 import android.widget.RemoteViews;
-import java.util.List;
+import java.time.LocalDate;
 
 public class RunningTabWidget extends AppWidgetProvider {
     private static final String SWITCH = "ca.runningtab.widget.SWITCH_TAB";
     private static final String TOGGLE_NIGHT = "ca.runningtab.widget.TOGGLE_NIGHT";
+    private static final String CALENDAR = "ca.runningtab.widget.CALENDAR_VIEW";
+    private static final int[] CALENDAR_BUTTONS = {R.id.widgetToday, R.id.widgetWeek, R.id.widgetMonth};
     private static final String[] TABS = {
         SnapshotStore.TODO, SnapshotStore.SHOPPING, SnapshotStore.MONEY
     };
@@ -26,7 +28,32 @@ public class RunningTabWidget extends AppWidgetProvider {
 
     @Override public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
-        if (TOGGLE_NIGHT.equals(intent.getAction())) {
+        if (CALENDAR.equals(intent.getAction())) {
+            int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+            if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return;
+            String mode = SnapshotStore.calendarMode(context, id);
+            String date = SnapshotStore.calendarDay(context, id);
+            String action = intent.getStringExtra("calendarNavigation");
+            if ("toggle".equals(action)) {
+                mode = mode == null ? WidgetAgenda.TODAY : null;
+                date = null;
+            } else if (WidgetAgenda.isMode(action) && mode != null) {
+                mode = action;
+                if (WidgetAgenda.TODAY.equals(mode)) date = null;
+            } else if (("previous".equals(action) || "next".equals(action)) && mode != null) {
+                LocalDate day = WidgetAgenda.widgetDay(date);
+                int delta = "previous".equals(action) ? -1 : 1;
+                date = (WidgetAgenda.MONTH.equals(mode) ? day.withDayOfMonth(1).plusMonths(delta)
+                      : day.plusDays(WidgetAgenda.WEEK.equals(mode) ? delta * 7 : delta)).toString();
+            } else if (WidgetAgenda.MONTH.equals(mode) && (action == null || "pick".equals(action))) {
+                LocalDate day = WidgetAgenda.parse(intent.getStringExtra("calendarPickDay"), null);
+                if (day == null) return;
+                mode = WidgetAgenda.TODAY;
+                date = day.toString();
+            } else return;
+            SnapshotStore.setCalendar(context, id, mode, date);
+            update(context, AppWidgetManager.getInstance(context), id);
+        } else if (TOGGLE_NIGHT.equals(intent.getAction())) {
             int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
                     AppWidgetManager.INVALID_APPWIDGET_ID);
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
@@ -102,18 +129,27 @@ public class RunningTabWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static PendingIntent openCalendarIntent(Context context, int widgetId) {
-        Intent i = new Intent(context, MainActivity.class);
-        i.setAction("ca.runningtab.widget.OPEN_CALENDAR");
-        i.setData(Uri.parse("runningtab://widget/calendar/" + widgetId));
-        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        i.putExtra(MainActivity.EXTRA_OPEN_CALENDAR, true);
-        return PendingIntent.getActivity(context, widgetId * 10 + 5, i,
+    private static PendingIntent calendarIntent(Context context, int widgetId, String action) {
+        Intent i = new Intent(context, RunningTabWidget.class).setAction(CALENDAR);
+        i.setData(Uri.parse("runningtab://widget/agenda/" + widgetId + "/" + action));
+        i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+        i.putExtra("calendarNavigation", action);
+        int flags = "pick".equals(action) ? PendingIntent.FLAG_MUTABLE : PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(context, widgetId, i, PendingIntent.FLAG_UPDATE_CURRENT | flags);
+    }
+
+    private static PendingIntent permissionIntent(Context context, int widgetId) {
+        Intent intent = new Intent(context, WidgetCalendarPermission.class);
+        return PendingIntent.getActivity(context, widgetId, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     static void update(Context context, AppWidgetManager manager, int widgetId) {
         String selected = SnapshotStore.tab(context, widgetId);
+        String mode = SnapshotStore.calendarMode(context, widgetId);
+        boolean calendar = mode != null;
+        String storedDate = calendar ? SnapshotStore.calendarDay(context, widgetId) : null;
+        LocalDate date = WidgetAgenda.widgetDay(storedDate);
         boolean dark = SnapshotStore.dark(context, widgetId);
         RemoteViews view = new RemoteViews(context.getPackageName(), R.layout.widget_running_tab);
         int text = dark ? Color.rgb(237, 244, 250) : Color.rgb(22, 59, 89);
@@ -131,9 +167,34 @@ public class RunningTabWidget extends AppWidgetProvider {
         view.setInt(R.id.widgetTheme, "setBackgroundResource", idleBackground);
         view.setContentDescription(R.id.widgetTheme,
                 dark ? "Switch to daytime mode" : "Switch to night mode");
-        view.setInt(R.id.widgetCalendar, "setBackgroundResource", idleBackground);
-        view.setImageViewResource(R.id.widgetCalendar, dark ? R.drawable.widget_calendar_dark : R.drawable.widget_calendar);
-        view.setOnClickPendingIntent(R.id.widgetCalendar, openCalendarIntent(context, widgetId));
+        view.setInt(R.id.widgetCalendar, "setBackgroundResource", calendar ? activeBackground : idleBackground);
+        view.setImageViewResource(R.id.widgetCalendar, dark || calendar ? R.drawable.widget_calendar_dark : R.drawable.widget_calendar);
+        view.setOnClickPendingIntent(R.id.widgetCalendar, calendarIntent(context, widgetId, "toggle"));
+        view.setContentDescription(R.id.widgetCalendar, calendar ? "Return to MyDay lists" : "Show calendar in widget");
+        view.setViewVisibility(R.id.widgetRegularTabs, calendar ? View.GONE : View.VISIBLE);
+        view.setViewVisibility(R.id.widgetCalendarTabs, calendar ? View.VISIBLE : View.GONE);
+        view.setViewVisibility(R.id.widgetCalendarNavigation, calendar ? View.VISIBLE : View.GONE);
+        view.setViewVisibility(R.id.widgetCalendarAccess,
+                calendar && !DeviceCalendar.allowed(context) ? View.VISIBLE : View.GONE);
+        view.setViewVisibility(R.id.widgetMic, calendar ? View.GONE : View.VISIBLE);
+        if (calendar) {
+            view.setTextColor(R.id.widgetCalendarPeriod, text);
+            view.setTextViewText(R.id.widgetCalendarPeriod, new WidgetAgenda(mode, date, LocalDate.now()).label(mode));
+            view.setTextColor(R.id.widgetCalendarAccess, text);
+            view.setInt(R.id.widgetCalendarAccess, "setBackgroundResource", idleBackground);
+            view.setOnClickPendingIntent(R.id.widgetCalendarAccess, permissionIntent(context, widgetId));
+            view.setTextColor(R.id.widgetCalendarPrevious, text);
+            view.setTextColor(R.id.widgetCalendarNext, text);
+            view.setOnClickPendingIntent(R.id.widgetCalendarPrevious, calendarIntent(context, widgetId, "previous"));
+            view.setOnClickPendingIntent(R.id.widgetCalendarNext, calendarIntent(context, widgetId, "next"));
+            for (int n = 0; n < CALENDAR_BUTTONS.length; n++) {
+                String tab = WidgetAgenda.MODES[n];
+                boolean active = tab.equals(mode);
+                view.setInt(CALENDAR_BUTTONS[n], "setBackgroundResource", active ? activeBackground : idleBackground);
+                view.setTextColor(CALENDAR_BUTTONS[n], active ? Color.WHITE : secondary);
+                view.setOnClickPendingIntent(CALENDAR_BUTTONS[n], calendarIntent(context, widgetId, tab));
+            }
+        }
         view.setOnClickPendingIntent(R.id.widgetTheme, toggleThemeIntent(context, widgetId));
 
         view.setTextColor(R.id.widgetEmpty, muted);
@@ -154,23 +215,29 @@ public class RunningTabWidget extends AppWidgetProvider {
 
         WidgetData.Summary money = WidgetData.moneySummary(context);
         view.setViewVisibility(R.id.widgetTotals,
-                SnapshotStore.MONEY.equals(selected) ? View.VISIBLE : View.GONE);
+                !calendar && SnapshotStore.MONEY.equals(selected) ? View.VISIBLE : View.GONE);
         view.setTextViewText(R.id.widgetOwed, "Owed to you\n" + WidgetData.dollars(money.owedToMe));
         view.setTextViewText(R.id.widgetIOwe, "You owe\n" + WidgetData.dollars(money.iOwe));
         view.setTextViewText(R.id.widgetEmpty,
-                "No " + (SnapshotStore.MONEY.equals(selected) ? "money entries"
+                calendar ? "No events or tasks" : "No " + (SnapshotStore.MONEY.equals(selected) ? "money entries"
                     : SnapshotStore.TODO.equals(selected) ? "reminders" : "shopping items") + " yet");
 
         Intent service = new Intent(context, WidgetListService.class);
         service.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
         service.putExtra("tab", selected);
         service.putExtra("dark", dark);
-        service.setData(Uri.parse("runningtab://widget/list/" + widgetId + "/" + selected
+        if (calendar) {
+            service.putExtra("mode", mode);
+            service.putExtra("date", storedDate);
+        }
+        String route = calendar ? mode + "/" + date : selected;
+        service.setData(Uri.parse("runningtab://widget/list/" + widgetId + "/" + route
                 + "/" + (dark ? "night" : "day")));
         view.setRemoteAdapter(R.id.widgetList, service);
         view.setEmptyView(R.id.widgetList, R.id.widgetEmpty);
         view.setPendingIntentTemplate(R.id.widgetList,
-                activityIntent(context, widgetId, selected, false, true));
+                calendar ? calendarIntent(context, widgetId, "pick")
+                         : activityIntent(context, widgetId, selected, false, true));
         manager.updateAppWidget(widgetId, view);
         manager.notifyAppWidgetViewDataChanged(widgetId, R.id.widgetList);
     }

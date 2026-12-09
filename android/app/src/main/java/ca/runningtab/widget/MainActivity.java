@@ -23,12 +23,6 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import androidx.webkit.WebViewCompat;
-import androidx.webkit.WebViewFeature;
-import java.util.Collections;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.Identity;
@@ -47,7 +41,6 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     public static final String EXTRA_SECTION = "section";
-    public static final String EXTRA_OPEN_CALENDAR = "open_calendar";
     public static final String EXTRA_DICTATE = "dictate";
     public static final String EXTRA_ITEM_KEY = "widget_item_key";
     public static final String EXTRA_COMPLETE_TODO_ID = "complete_todo_id";
@@ -59,23 +52,18 @@ public class MainActivity extends Activity {
     private static final int GOOGLE_AUTH_PICKER = 2005;
     private static final int ALERT_PERMISSION = 2006;
     private static final int THOUGHT_PERMISSION = 2007;
-    private static final int CALENDAR_PERMISSION = 2008;
     private static final String GOOGLE_AUTH_PREF = "google_drive_connected";
     private static final List<Scope> GOOGLE_SCOPES = Arrays.asList(
         new Scope("openid"), new Scope("email"),
         new Scope("https://www.googleapis.com/auth/drive.appdata")
     );
     private static final int MAX_BACKUP_BYTES = 15000000;
-    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=94";
+    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=95";
 
     private WebView web;
-    private final ExecutorService calendarWorker = Executors.newSingleThreadExecutor();
-    private final AtomicInteger calendarGeneration = new AtomicInteger();
-    private boolean calendarPermissionPending;
     private ValueCallback<Uri[]> fileCallback;
     private boolean loaded = false;
     private boolean dictateOnLoad = false;
-    private boolean pendingOpenCalendar;
     private String pendingWidgetItemKey = null;
     private String pendingWidgetSection = null;
     private String pendingCompleteTodoId = null;
@@ -108,7 +96,6 @@ public class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSafeBrowsingEnabled(true);
         web.addJavascriptInterface(new BrowserBridge(), "RunningTabAndroid");
-        installCalendarBridge();
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -139,10 +126,6 @@ public class MainActivity extends Activity {
                     pendingWidgetSection = null;
                     if (key != null) web.postDelayed(() -> openWidgetItem(section, key), 200);
                     else selectSection(section);
-                }
-                if (pendingOpenCalendar) {
-                    pendingOpenCalendar = false;
-                    openWidgetCalendar();
                 }
                 if (getPreferences(MODE_PRIVATE).getBoolean(GOOGLE_AUTH_PREF, false)) {
                     web.postDelayed(() -> authorizeGoogle(false), 350);
@@ -185,46 +168,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private String calendarOrigin() { return "https://captainrandy999.github.io"; }
-
-    private void installCalendarBridge() {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
-        WebViewCompat.addWebMessageListener(web, "MyDayCalendarBridge",
-                Collections.singleton(calendarOrigin()), (view, message, origin, mainFrame, reply) -> {
-            if (!mainFrame || !isTrusted(Uri.parse(view.getUrl() == null ? "" : view.getUrl()))) return;
-            try {
-                String data = message.getData();
-                if (data == null || data.length() > 256) return;
-                JSONObject input = new JSONObject(data);
-                if ("permission".equals(input.optString("cmd"))) {
-                    if (CalendarDrawer.allowed(this)) refreshCalendarDrawer();
-                    else if (!calendarPermissionPending) {
-                        calendarPermissionPending = true;
-                        requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, CALENDAR_PERMISSION);
-                    }
-                } else if ("read".equals(input.optString("cmd"))) {
-                    int id = input.getInt("id"), generation = calendarGeneration.incrementAndGet();
-                    long start = input.getLong("start"), end = input.getLong("end");
-                    calendarWorker.execute(() -> {
-                        if (generation != calendarGeneration.get()) return;
-                        String result = CalendarDrawer.read(this, id, start, end);
-                        runOnUiThread(() -> {
-                            if (generation == calendarGeneration.get() && !isFinishing() && !isDestroyed()
-                                    && isTrusted(Uri.parse(view.getUrl() == null ? "" : view.getUrl()))) {
-                                try { reply.postMessage(result); } catch (IllegalStateException ignored) {}
-                            }
-                        });
-                    });
-                }
-            } catch (Exception ignored) { /* Ignore malformed or obsolete page messages. */ }
-        });
-    }
-
-    private void refreshCalendarDrawer() {
-        if (web != null && loaded)
-            web.evaluateJavascript("window.dispatchEvent(new Event('myday:calendar-refresh'));", null);
-    }
-
     private boolean isTrusted(Uri url) {
         return url != null && "https".equalsIgnoreCase(url.getScheme())
                 && "captainrandy999.github.io".equalsIgnoreCase(url.getHost())
@@ -238,15 +181,6 @@ public class MainActivity extends Activity {
 
     private void handleLaunchIntent(Intent i, boolean existingPage) {
         if (i == null) return;
-        if ("ca.runningtab.widget.OPEN_CALENDAR".equals(i.getAction())
-                && i.getBooleanExtra(EXTRA_OPEN_CALENDAR, false)) {
-            pendingWidgetItemKey = null;
-            pendingWidgetSection = null;
-            pendingOpenCalendar = !existingPage || !loaded;
-            if (!pendingOpenCalendar) openWidgetCalendar();
-            return;
-        }
-        pendingOpenCalendar = false;
         String section = getSection(i);
         String itemKey = i.getStringExtra(EXTRA_ITEM_KEY);
         String completedId = i.getStringExtra(EXTRA_COMPLETE_TODO_ID);
@@ -267,19 +201,14 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void openWidgetCalendar() {
-        if (web == null || !loaded || !isTrusted(Uri.parse(web.getUrl()))) return;
-        web.evaluateJavascript("window.RunningTabView?.show('todo');window.MyDayAgenda?.open();", null);
-    }
-
     private void selectSection(String section) {
         if (web == null || !loaded) return;
-        web.evaluateJavascript("window.MyDayAgenda?.close(false);window.RunningTabView?.show(" + JSONObject.quote(section) + ");", null);
+        web.evaluateJavascript("window.RunningTabView?.show(" + JSONObject.quote(section) + ");", null);
     }
 
     private void openWidgetItem(String section, String itemKey) {
         if (web == null || !loaded) return;
-        web.evaluateJavascript("window.MyDayAgenda?.close(false);window.RunningTabView?.openItem(" +
+        web.evaluateJavascript("window.RunningTabView?.openItem(" +
                 JSONObject.quote(section) + "," + JSONObject.quote(itemKey) + ");", null);
     }
 
@@ -302,7 +231,6 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        refreshCalendarDrawer();
         if (loaded && web != null) {
             web.evaluateJavascript("window.__rtWidgetSnapshot?.();window.RunningTabShopping?.refresh?.();", null);
             if (getPreferences(MODE_PRIVATE).getBoolean(GOOGLE_AUTH_PREF, false))
@@ -322,11 +250,6 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == CALENDAR_PERMISSION) {
-            calendarPermissionPending = false;
-            refreshCalendarDrawer();
-            return;
-        }
         if (requestCode == THOUGHT_PERMISSION) {
             int id = pendingThoughtId; pendingThoughtId = -1;
             if (id >= 0) {
@@ -416,6 +339,8 @@ public class MainActivity extends Activity {
         // Native storage snapshots update the widget without using location services.
         String script = """
             (function(){
+             document.getElementById('agendaHandle')?.remove();
+             document.getElementById('agendaDrawer')?.remove();
              if (!window.RunningTabAndroid || window.__rtBridgeReady) {
                window.__rtWidgetSnapshot?.(); return;
              }
@@ -841,7 +766,7 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (web != null && loaded) {
-            web.evaluateJavascript("window.MyDayAgenda?.isOpen() ? (window.MyDayAgenda.close(), true) : window.MyDayLongNote?.isOpen() ? (window.MyDayLongNote.close(), true) : false", value -> {
+            web.evaluateJavascript("window.MyDayLongNote?.isOpen() ? (window.MyDayLongNote.close(), true) : false", value -> {
                 if ("true".equals(value)) return;
                 if (web != null && web.canGoBack()) web.goBack();
                 else MainActivity.super.onBackPressed();
@@ -859,8 +784,6 @@ public class MainActivity extends Activity {
             web.destroy();
             web = null;
         }
-        calendarGeneration.incrementAndGet();
-        calendarWorker.shutdownNow();
         super.onDestroy();
     }
 }

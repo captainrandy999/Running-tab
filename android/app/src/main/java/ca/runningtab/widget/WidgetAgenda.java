@@ -1,0 +1,155 @@
+package ca.runningtab.widget;
+
+import android.content.Context;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/** A native, read-only view of widget tasks and visible device calendars. */
+final class WidgetAgenda {
+    static final String TODAY = "today", WEEK = "week", MONTH = "month";
+    static final String[] MODES = {TODAY, WEEK, MONTH};
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault());
+    private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault());
+    private static final DateTimeFormatter MONTH_NAME = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault());
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault());
+    final LocalDate start, end, today;
+    final Map<LocalDate, List<Entry>> days = new HashMap<>();
+    final List<Entry> overdue = new ArrayList<>();
+    String status = "ok";
+
+    static final class Entry {
+        final String title, detail;
+        final LocalDate date;
+        final int category;
+        final long time;
+        Entry(String title, String detail, LocalDate date, int category, long time) {
+            this.title = title; this.detail = detail; this.date = date;
+            this.category = category; this.time = time;
+        }
+    }
+
+    static boolean isMode(String mode) {
+        return TODAY.equals(mode) || WEEK.equals(mode) || MONTH.equals(mode);
+    }
+
+    static LocalDate parse(String s, LocalDate fallback) {
+        try { return LocalDate.parse(s); } catch (Exception e) { return fallback; }
+    }
+
+    static LocalDate widgetDay(String s) {
+        LocalDate now = LocalDate.now(), candidate = parse(s, now);
+        return candidate.isBefore(now.minusYears(9)) || candidate.isAfter(now.plusYears(9)) ? now : candidate;
+    }
+
+    static String dayLabel(LocalDate day) { return day.format(DATE); }
+
+    WidgetAgenda(String mode, LocalDate selected, LocalDate today) {
+        this.today = today;
+        if (WEEK.equals(mode)) {
+            start = selected.minusDays(selected.getDayOfWeek().getValue() % 7);
+            end = start.plusDays(7);
+        } else if (MONTH.equals(mode)) {
+            start = selected.withDayOfMonth(1);
+            end = start.plusMonths(1);
+        } else {
+            start = selected;
+            end = start.plusDays(1);
+        }
+    }
+
+    String label(String mode) {
+        if (MONTH.equals(mode)) return start.format(MONTH_NAME);
+        if (WEEK.equals(mode)) return start.format(SHORT) + " – " + end.minusDays(1).format(SHORT);
+        return (today.equals(start) ? "Today · " : "") + start.format(DATE);
+    }
+
+    static WidgetAgenda load(Context context, String mode, LocalDate selected) {
+        ZoneId zone = ZoneId.systemDefault();
+        WidgetAgenda agenda = new WidgetAgenda(mode, selected, LocalDate.now(zone));
+        long from = agenda.start.atStartOfDay(zone).toInstant().toEpochMilli();
+        long to = agenda.end.atStartOfDay(zone).toInstant().toEpochMilli();
+        try {
+            JSONObject response = new JSONObject(DeviceCalendar.read(context, 0, from, to));
+            agenda.status = response.optString("status");
+            agenda.populate(SnapshotStore.read(context, SnapshotStore.TODO), response.optJSONArray("events"), zone);
+        } catch (Exception ignored) { agenda.status = "error"; }
+        return agenda;
+    }
+
+    void populate(JSONArray tasks, JSONArray events, ZoneId zone) {
+        Set<String> linked = new HashSet<>(), seen = new HashSet<>();
+        for (int i = 0; events != null && i < events.length(); i++) {
+            JSONObject e = events.optJSONObject(i);
+            if (e == null) continue;
+            long first = e.optLong("start"), last = Math.max(first, e.optLong("end") - 1);
+            if (!seen.add(e.optString("id") + ":" + first)) continue;
+            boolean allDay = e.optBoolean("allDay");
+            ZoneId eventZone = allDay ? ZoneOffset.UTC : zone;
+            LocalDate eStart = Instant.ofEpochMilli(first).atZone(eventZone).toLocalDate();
+            LocalDate eEnd = Instant.ofEpochMilli(last).atZone(eventZone).toLocalDate();
+            if (eStart.isBefore(end) && !eEnd.isBefore(start)) linked.add(e.optString("link", ""));
+            for (LocalDate date = eStart.isBefore(start) ? start : eStart;
+                 date.isBefore(end) && !date.isAfter(eEnd); date = date.plusDays(1)) {
+                String label = allDay ? "All day" : date.equals(eStart)
+                        ? Instant.ofEpochMilli(first).atZone(zone).format(TIME) : "Continues";
+                String title = e.optString("title").trim();
+                add(new Entry(title.isEmpty() ? "Untitled event" : title, label, date, allDay ? 0 : 1, first));
+            }
+        }
+        for (int i = 0; i < tasks.length(); i++) {
+            JSONObject t = tasks.optJSONObject(i);
+            if (t == null || t.optBoolean("done") || "note".equals(t.optString("kind"))) continue;
+            String type = t.optString("dueType"), due = t.optString("due");
+            boolean monthOnly = "month".equals(type);
+            LocalDate day;
+            if (monthOnly) {
+                try { day = YearMonth.parse(due).atEndOfMonth(); } catch (Exception ex) { continue; }
+            } else if ("day".equals(type)) {
+                day = parse(due, null);
+            } else continue;
+            if (day == null) continue;
+            JSONObject repeat = t.optJSONObject("repeat");
+            boolean recurs = !monthOnly && repeat != null && !"minutes".equals(repeat.optString("type"))
+                    && !t.optBoolean("repeatPaused") && !t.optBoolean("repeatStopped");
+            if (recurs && day.isBefore(today)) day = after(t, today.minusDays(1), zone, day);
+            for (int n = 0; day != null && (n == 0 || day.isBefore(end)) && n < 34; n++) {
+                if (!linked.contains(t.optString("id") + "@" + day)) {
+                    String title = t.optString("title", "").trim();
+                    Entry entry = new Entry(title.isEmpty() ? "Untitled task" : title,
+                            monthOnly ? "Task · due this month" : "Task", day, 2, 0L);
+                    if (day.isBefore(today)) overdue.add(entry);
+                    else if (!day.isBefore(start) && day.isBefore(end)) add(entry);
+                }
+                if (!recurs) break;
+                LocalDate next = after(t, day, zone, null);
+                if (next == null || !next.isAfter(day)) break;
+                day = next;
+            }
+        }
+        overdue.sort(Comparator.comparing(e -> e.date));
+        for (List<Entry> entries : days.values())
+            entries.sort(Comparator.comparingInt((Entry e) -> e.category).thenComparingLong(e -> e.time));
+    }
+
+    private void add(Entry entry) { days.computeIfAbsent(entry.date, k -> new ArrayList<>()).add(entry); }
+
+    private static LocalDate after(JSONObject t, LocalDate date, ZoneId zone, LocalDate fallback) {
+        long bound = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1;
+        long result = ReminderManager.nextCalendarAlarm(t, bound);
+        return result <= bound ? fallback : Instant.ofEpochMilli(result).atZone(zone).toLocalDate();
+    }
+}
