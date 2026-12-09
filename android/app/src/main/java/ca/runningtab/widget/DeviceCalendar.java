@@ -7,6 +7,8 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.CalendarContract.Instances;
+import android.provider.CalendarContract.Calendars;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -27,6 +29,10 @@ final class DeviceCalendar {
     }
 
     static String read(Context context, int requestId, long start, long end) {
+        return read(context, requestId, start, end, null);
+    }
+
+    static String read(Context context, int requestId, long start, long end, Set<String> selected) {
         String status = "ok";
         JSONArray events = new JSONArray();
         long now = System.currentTimeMillis();
@@ -38,12 +44,13 @@ final class DeviceCalendar {
         ContentUris.appendId(uri, start - DAY);
         ContentUris.appendId(uri, end + DAY);
         String[] columns = {Instances.EVENT_ID, Instances.BEGIN, Instances.END,
-                Instances.ALL_DAY, Instances.TITLE, Instances.DESCRIPTION};
+                Instances.ALL_DAY, Instances.TITLE, Instances.DESCRIPTION, Instances.CALENDAR_ID};
         try (Cursor cursor = context.getContentResolver().query(uri.build(), columns,
                 "visible = 1 AND (eventStatus IS NULL OR eventStatus != 2)",
                 null, Instances.BEGIN + " ASC")) {
             if (cursor == null) return result(requestId, "error", events);
             while (cursor.moveToNext()) {
+                if (selected != null && !selected.contains(cursor.getString(6))) continue;
                 long begins = cursor.getLong(1), ends = cursor.getLong(2);
                 boolean allDay = cursor.getInt(3) == 1;
                 // Keep timed rows to the actual local window to avoid retrieving adjacent details.
@@ -69,6 +76,22 @@ final class DeviceCalendar {
             return result(requestId, "error", new JSONArray());
         }
         return result(requestId, status, events);
+    }
+
+    static JSONArray calendars(Context context) throws JSONException {
+        JSONArray entries = new JSONArray();
+        if (!allowed(context)) return entries;
+        String[] fields = {Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME};
+        try (Cursor cursor = context.getContentResolver().query(Calendars.CONTENT_URI, fields,
+                Calendars.VISIBLE + " = 1", null, Calendars.CALENDAR_DISPLAY_NAME + " COLLATE NOCASE")) {
+            if (cursor == null) throw new IllegalStateException("Calendar provider unavailable");
+            while (cursor.moveToNext()) {
+                String name = cursor.getString(1);
+                entries.put(new JSONObject().put("id", cursor.getString(0)).put("name", name == null || name.trim().isEmpty()
+                        ? "Calendar" : name.substring(0, Math.min(name.length(), 180))));
+            }
+        }
+        return entries;
     }
 
     private static String result(int id, String status, JSONArray events) {

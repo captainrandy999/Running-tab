@@ -33,6 +33,16 @@ import java.util.Arrays;
 import java.util.List;
 import android.widget.Toast;
 import org.json.JSONObject;
+import org.json.JSONArray;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import androidx.webkit.WebMessageCompat;
+import androidx.webkit.JavaScriptReplyProxy;
+import java.util.Set;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
 import java.util.ArrayList;
 import java.io.OutputStream;
 import java.io.InputStream;
@@ -52,15 +62,20 @@ public class MainActivity extends Activity {
     private static final int GOOGLE_AUTH_PICKER = 2005;
     private static final int ALERT_PERMISSION = 2006;
     private static final int THOUGHT_PERMISSION = 2007;
+    private static final int TODO_CALENDAR_PERMISSION = 2008;
+    private static final String TODO_CALENDAR_ENABLED = "todo_calendar_enabled";
+    private static final String TODO_CALENDAR_SELECTION = "todo_calendar_selection";
     private static final String GOOGLE_AUTH_PREF = "google_drive_connected";
     private static final List<Scope> GOOGLE_SCOPES = Arrays.asList(
         new Scope("openid"), new Scope("email"),
         new Scope("https://www.googleapis.com/auth/drive.appdata")
     );
     private static final int MAX_BACKUP_BYTES = 15000000;
-    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=95";
+    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=96";
 
     private WebView web;
+    private final ExecutorService calendarQueries = Executors.newSingleThreadExecutor();
+    private boolean todoCalendarPermissionPending;
     private ValueCallback<Uri[]> fileCallback;
     private boolean loaded = false;
     private boolean dictateOnLoad = false;
@@ -96,6 +111,17 @@ public class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSafeBrowsingEnabled(true);
         web.addJavascriptInterface(new BrowserBridge(), "RunningTabAndroid");
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(web, "MyDayDeviceCalendar",
+                    Collections.singleton("https://captainrandy999.github.io"),
+                    (view, message, origin, mainFrame, reply) -> {
+                        String url = view.getUrl();
+                        if (mainFrame && url != null && isTrusted(Uri.parse(url))
+                                && message.getType() == WebMessageCompat.TYPE_STRING) {
+                            handleTodoCalendar(message.getData(), reply);
+                        }
+                    });
+        }
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -232,7 +258,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (loaded && web != null) {
-            web.evaluateJavascript("window.__rtWidgetSnapshot?.();window.RunningTabShopping?.refresh?.();", null);
+            web.evaluateJavascript("window.__rtWidgetSnapshot?.();window.RunningTabShopping?.refresh?.();window.MyDayCalendarTodo?.refresh();", null);
             if (getPreferences(MODE_PRIVATE).getBoolean(GOOGLE_AUTH_PREF, false))
                 web.postDelayed(() -> authorizeGoogle(false), 400);
         }
@@ -250,6 +276,12 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == TODO_CALENDAR_PERMISSION) {
+            todoCalendarPermissionPending = false;
+            if (web != null && web.getUrl() != null && isTrusted(Uri.parse(web.getUrl())))
+                web.evaluateJavascript("window.MyDayCalendarTodo?.refresh(true);", null);
+            return;
+        }
         if (requestCode == THOUGHT_PERMISSION) {
             int id = pendingThoughtId; pendingThoughtId = -1;
             if (id >= 0) {
@@ -272,6 +304,75 @@ public class MainActivity extends Activity {
         if (web != null && loaded) {
             web.evaluateJavascript("window.RunningTabReminders?.onPermissionChanged();", null);
         }
+    }
+
+    private void handleTodoCalendar(String raw, JavaScriptReplyProxy reply) {
+        if (raw == null || raw.length() > 8000 || calendarQueries.isShutdown()) return;
+        try {
+            JSONObject req = new JSONObject(raw);
+            var prefs = getPreferences(MODE_PRIVATE);
+            switch (req.optString("action")) {
+                case "enable" -> {
+                    prefs.edit().putBoolean(TODO_CALENDAR_ENABLED, true).apply();
+                    if (!DeviceCalendar.allowed(this) && !todoCalendarPermissionPending) {
+                        todoCalendarPermissionPending = true;
+                        requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, TODO_CALENDAR_PERMISSION);
+                    }
+                }
+                case "disable" -> prefs.edit().putBoolean(TODO_CALENDAR_ENABLED, false).apply();
+                case "select" -> {
+                    JSONArray ids = req.getJSONArray("selection");
+                    Set<String> clean = new HashSet<>();
+                    for (int i = 0; i < ids.length() && i < 400; i++) {
+                        String value = ids.optString(i);
+                        if (value.matches("[0-9]{1,19}")) clean.add(value);
+                    }
+                    prefs.edit().putStringSet(TODO_CALENDAR_SELECTION, clean).apply();
+                }
+                case "read" -> {}
+                default -> { return; }
+            }
+            boolean enabled = prefs.getBoolean(TODO_CALENDAR_ENABLED, false);
+            Set<String> chosen = prefs.getStringSet(TODO_CALENDAR_SELECTION, null);
+            int requestId = req.optInt("id");
+            long start = req.optLong("start"), end = req.optLong("end");
+            long now = System.currentTimeMillis(), day = 86_400_000L;
+            boolean validRange = start >= now - 2 * day && start <= now + day
+                    && end > start && end <= start + 23 * day;
+            calendarQueries.execute(() -> {
+                String payload;
+                try {
+                    boolean allowed = DeviceCalendar.allowed(this);
+                    JSONObject result = new JSONObject().put("id", requestId).put("enabled", enabled)
+                            .put("allowed", allowed);
+                    if (enabled && allowed) {
+                        JSONArray available = DeviceCalendar.calendars(this);
+                        Set<String> selected = new HashSet<>();
+                        for (int i = 0; i < available.length(); i++) {
+                            JSONObject entry = available.getJSONObject(i);
+                            String id = entry.getString("id");
+                            boolean use = chosen == null || chosen.contains(id);
+                            entry.put("selected", use);
+                            if (use) selected.add(id);
+                        }
+                        result.put("calendars", available);
+                        if (validRange && !selected.isEmpty()) {
+                            JSONObject events = new JSONObject(DeviceCalendar.read(this, requestId, start, end, selected));
+                            result.put("events", events.optJSONArray("events")).put("status", events.optString("status"));
+                        }
+                    }
+                    payload = result.toString();
+                } catch (Exception ex) {
+                    payload = "{\"id\":" + requestId + ",\"status\":\"error\",\"enabled\":" + enabled + "}";
+                }
+                String response = payload;
+                runOnUiThread(() -> {
+                    if (web != null && web.getUrl() != null && isTrusted(Uri.parse(web.getUrl()))) {
+                        try { reply.postMessage(response); } catch (RuntimeException ignored) {}
+                    }
+                });
+            });
+        } catch (Exception ignored) {}
     }
 
     private final class BrowserBridge {
@@ -775,6 +876,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        calendarQueries.shutdownNow();
         releaseThought(); pendingThoughtId = -1;
         backupToSave = null;
         backupName = null;

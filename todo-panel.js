@@ -78,9 +78,16 @@ function groupedRows(items,expandedNoteId,reference,keepLaterOpen=false){
  ahead.setDate(ahead.getDate()+21);
  const cutoff=localDay(ahead),groups={urgent:[],upcoming:[],undated:[],notes:[],later:[]};
  for(const t of items)groups[dueGroup(t,today,cutoff,sortKey(t,reference))].push(t);
- const main=[['urgent','Today & overdue'],['upcoming','Upcoming'],['undated','Undated'],['notes','Notes']].map(([key,heading])=>
-  groups[key].length?'<h3 class="todo-date-heading todo-date-heading--'+key+'">'+heading+'</h3>'+rows(groups[key],false,expandedNoteId):''
- ).join('');
+ const cal=!!window.MyDayCalendarTodo;
+ const main=[['urgent','Today & overdue'],['upcoming','Upcoming'],['undated','Undated'],['notes','Notes']].map(([key,heading])=>{
+  const urgent=key==='urgent',hasTasks=!!groups[key].length;
+  const title=hasTasks||(cal&&urgent)?'<h3 class="todo-date-heading todo-date-heading--'+key+'"'+
+   (cal&&urgent?' id="todoUrgentHeading" data-tasks="'+(hasTasks?'yes':'no')+'"'+(hasTasks?'':' hidden'):'')+'>'+heading+'</h3>':'';
+  const events=cal&&urgent?'<div id="todoCalendarToday" hidden></div>':'';
+  const future=cal&&key==='upcoming'?'<details id="todoCalendarUpcoming"'+($('todoCalendarUpcoming')?.open?' open':'')+
+   ' hidden><summary>Upcoming calendar events</summary><div></div></details>':'';
+  return title+events+rows(groups[key],false,expandedNoteId)+future;
+ }).join('');
  const later=groups.later;
  if(!later.length)return main;
  const open=keepLaterOpen||later.some(t=>t.id===expandedNoteId);
@@ -235,7 +242,18 @@ function render(expandedNoteId=null){
  $('todoCompletedDetails').hidden=done.length===0;
  $('todoClearCompleted').hidden=done.length===0;
  $('todoClearCompleted').textContent='Clear all ('+done.length+')';
- $('pending').innerHTML=open.length?groupedRows(open,expandedNoteId,reference,$('todoLater')?.open):'<p class="empty">Nothing outstanding.</p>';
+ const cal=window.MyDayCalendarTodo;
+ $('pending').innerHTML=(open.length||cal?groupedRows(open,expandedNoteId,reference,$('todoLater')?.open):'')+
+  (open.length?'':'<p id="todoNothingOutstanding" class="empty">Nothing outstanding.</p>');
+ if(cal){
+  const links=new Set();
+  for(const task of tasks){
+   if(task.kind==='note'||task.dueType!=='day')continue;
+   const day=repeat().currentOrNext(task,reference)||task.due;
+   if(day)links.add(task.id+'@'+day);
+  }
+  cal.render(links);
+ }
  $('completed').innerHTML=done.length?rows(done,true,expandedNoteId):'<p class="info">No completed items.</p>';
  for(const root of ['pending','completed']){
   $(root).querySelectorAll('[data-subtask]').forEach(el=>{

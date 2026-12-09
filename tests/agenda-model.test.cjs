@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const android='android/app/src/main/';
 const java=android+'java/ca/runningtab/widget/';
-test('widget calendar never opens the app or exposes calendar data to the WebView',()=>{
+test('widget calendar never opens the app; there is no in-app calendar grid',()=>{
  const main=read(java+'MainActivity.java');
  const widget=read(java+'RunningTabWidget.java');
  const layout=read(android+'res/layout/widget_running_tab.xml');
@@ -12,7 +12,10 @@ test('widget calendar never opens the app or exposes calendar data to the WebVie
  assert.match(widget,/setOnClickPendingIntent\(R.id.widgetCalendar, calendarIntent\(context, widgetId, "toggle"\)\)/);
  assert.match(widget,/calendarIntent[\s\S]*?getBroadcast/);
  assert.match(widget,/setPendingIntentTemplate\(R.id.widgetList,\s*calendar \? calendarIntent/);
- assert.doesNotMatch(main,/OPEN_CALENDAR|MyDayCalendarBridge|CalendarContract|DeviceCalendar/);
+ assert.doesNotMatch(main,/OPEN_CALENDAR|MyDayCalendarBridge|CalendarContract/);
+ assert.match(main,/WebViewCompat.addWebMessageListener\(web, "MyDayDeviceCalendar"/);
+ assert.match(main,/mainFrame && url != null && isTrusted/);
+ assert.match(main,/if \(enabled && allowed\)/);
  assert.doesNotMatch(read('index.html'),/agendaDrawer|agendaHandle|agenda-drawer/);
  assert.doesNotMatch(read('service-worker.js'),/agenda-drawer/);
 });
