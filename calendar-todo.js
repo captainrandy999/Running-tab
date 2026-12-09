@@ -8,10 +8,19 @@ const dateKey=(date,utc=false)=>[
  String(utc?date.getUTCDate():date.getDate()).padStart(2,'0')
 ].join('-');
 const addDays=(date,n)=>new Date(date.getFullYear(),date.getMonth(),date.getDate()+n);
-function windowFor(now) { return [addDays(now,0).getTime(),addDays(now,22).getTime()]; }
-function group(events,now,ack={},links=new Set()) {
- const today=dateKey(now),last=dateKey(addDays(now,21));
- const result={today:[],upcoming:[]},seen=new Set();
+function windowFor(now,daysAhead=21) { return [addDays(now,0).getTime(),addDays(now,daysAhead+1).getTime()]; }
+function order(day,time) { return day+'T'+String(time).padStart(4,'0'); }
+function sortEvent(e) {
+ const start=new Date(e.start);
+ return order(e.day,e.allDay||dateKey(start)<e.day?0:1+start.getHours()*60+start.getMinutes());
+}
+function taskOrder(day,time) {
+ const m=/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(time||'')?time.split(':').map(Number):null;
+ return order(day,m?1+m[0]*60+m[1]:1441);
+}
+function group(events,now,ack={},links=new Set(),daysAhead=21) {
+ const today=dateKey(now),cutoff=dateKey(addDays(now,21)),last=dateKey(addDays(now,daysAhead));
+ const result={today:[],upcoming:[],later:[]},seen=new Set();
  for(const e of events) {
   if(!e || !/^\d{1,19}$/.test(e.id) || !Number.isFinite(e.start) || !Number.isFinite(e.end))continue;
   const id=e.id+'@'+e.start;
@@ -20,18 +29,17 @@ function group(events,now,ack={},links=new Set()) {
   if(seen.has(id)||ack[id]||links.has(e.link)||first>last||lastDay<today)continue;
   seen.add(id);
   const day=first<today?today:first;
-  result[day===today?'today':'upcoming'].push({...e,day,key:id});
+  result[day===today?'today':day>cutoff?'later':'upcoming'].push({...e,day,key:id});
  }
- for(const list of Object.values(result)) list.sort((a,b)=>a.day.localeCompare(b.day)||
-  Number(b.allDay)-Number(a.allDay)||a.start-b.start||a.key.localeCompare(b.key));
+ for(const list of Object.values(result)) list.sort((a,b)=>sortEvent(a).localeCompare(sortEvent(b))||a.start-b.start||a.key.localeCompare(b.key));
  return result;
 }
-if(typeof module==='object' && module.exports) module.exports={group,windowFor,dateKey};
+if(typeof module==='object' && module.exports) module.exports={group,windowFor,dateKey,sortEvent,taskOrder};
 if(!root?.document)return;
 const bridge=root.MyDayDeviceCalendar,doc=root.document;
 const get=id=>doc.getElementById(id);
 if(!bridge || !get('todoCalendarSettings'))return;
-let requestId=0,pending=false,calendarRows=[],lastUndo=null,undoTimer=null,links=new Set(),calendarDay='';
+let requestId=0,pending=false,calendarRows=[],lastUndo=null,undoTimer=null,links=new Set(),calendarDay='',daysAhead=21;
 let ack={};
 try{ack=JSON.parse(localStorage.getItem(KEY)||'{}')||{};if(Array.isArray(ack)||typeof ack!=='object')ack={};}catch(e){}
 function saveAck(next) {
@@ -50,7 +58,7 @@ function notice(message,canUndo=false) {
 }
 function request(action='read',selection,force=false) {
  if(action==='read' && pending&&!force)return;
- const now=new Date(),[start,end]=windowFor(now);
+ const now=new Date(),[start,end]=windowFor(now,daysAhead);
  if(action==='disable') {calendarRows=[];render();get('todoCalendarChoices').replaceChildren();delete get('todoCalendarChoices').dataset.stamp;}
  if(action==='enable'||action==='disable') get('todoCalendarEnabled').disabled=true;
  if(action==='select') get('todoCalendarChoices').disabled=true;
@@ -84,15 +92,28 @@ function updateSettings(payload) {
 }
 function eventRow(e,today) {
  const row=doc.createElement('div'),input=doc.createElement('input'),main=doc.createElement('div');
- const title=doc.createElement('strong'),date=doc.createElement('small');
- row.className='task todo-item myday-calendar-row';input.type='checkbox';
- title.textContent=e.title||'Calendar event';
- input.setAttribute('aria-label','Acknowledge '+title.textContent+' in MyDay');
- const parts=[];
- if(!today)parts.push(new Date(e.day+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}));
+ const title=doc.createElement('div'),meta=doc.createElement('div'),date=doc.createElement('span');
+ const icon=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+ const line=doc.createElementNS(icon.namespaceURI,'path');
+ icon.setAttribute('viewBox','0 0 16 16');icon.setAttribute('class','myday-calendar-icon');
+ icon.setAttribute('role','img');icon.setAttribute('aria-label','Calendar only');
+ line.setAttribute('d','M3 3.5h10a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM2 7h12M5 2v3m6-3v3');
+ icon.append(line);
+ row.className='task todo-item myday-calendar-row'+(today?' todo-item--today':' todo-item--open');
+ row.dataset.calendarRow=e.key;
+ input.type='checkbox';
+ const name=e.title||'Calendar event';
+ title.className='task-name';title.append(doc.createTextNode(name),icon);
+ input.setAttribute('aria-label','Acknowledge '+name+' in MyDay');
+ const parts=[new Date(e.day+'T12:00:00').toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',year:'numeric'})];
  parts.push(e.allDay?'All day':dateKey(new Date(e.start))<e.day?'Ongoing':new Date(e.start).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}));
- date.textContent='Calendar · '+parts.join(' · ');
- main.append(title,date);row.append(input,main);
+ date.className='task-date-label';date.textContent=parts.join(' · ');
+ if(today){
+  const badge=doc.createElement('span');
+  badge.className='task-status-pill task-status-pill--today';badge.textContent='Today';meta.append(badge);
+ }
+ meta.className='task-meta';meta.append(date);
+ main.className='task-main';main.append(title,meta);row.append(input,main);
  input.addEventListener('change',()=>{
   if(!input.checked)return;
   if(!saveAck({...ack,[e.key]:Math.max(e.start,e.end,Date.now())})){input.checked=false;return;}
@@ -104,20 +125,36 @@ function eventRow(e,today) {
 }
 function render(taskLinks) {
  if(taskLinks)links=taskLinks;
- const today=get('todoCalendarToday'),upcoming=get('todoCalendarUpcoming');
- if(!today||!upcoming)return;
- const groups=group(calendarRows,new Date(),ack,links);
- const upcomingList=upcoming.querySelector('div');
- // Do not replace calendar controls on a refresh unless their contents changed.
- for(const [element,rows,now] of [[today,groups.today,true],[upcomingList,groups.upcoming,false]]) {
-  const stamp=JSON.stringify(rows);
-  if(element.dataset.calendarStamp!==stamp){element.replaceChildren(...rows.map(e=>eventRow(e,now)));element.dataset.calendarStamp=stamp;}
+ const groups=group(calendarRows,new Date(),ack,links,daysAhead);
+ for(const [name,events,isToday] of [['Urgent',groups.today,true],['Upcoming',groups.upcoming,false],['Later',groups.later,false]]) {
+  const list=get('todo'+name+'Rows'),heading=get(name==='Later'?'todoLater':'todo'+name+'Heading');
+  if(!list||!heading)continue;
+  const tasks=[...list.children].filter(el=>!el.dataset.calendarRow);
+  const stamp=JSON.stringify(events);
+  if(list.dataset.calendarStamp!==stamp) {
+   const old=new Map([...list.querySelectorAll(':scope > [data-calendar-row]')].map(el=>[el.dataset.calendarRow,el]));
+   let i=0;
+   for(const event of events) {
+    const signature=JSON.stringify(event);
+    let row=old.get(event.key);
+    old.delete(event.key);
+    if(!row||row.dataset.calendarSignature!==signature) {
+     row?.remove();row=eventRow(event,isToday);row.dataset.calendarSignature=signature;
+    }
+    const key=sortEvent(event);
+    while(i<tasks.length && tasks[i].dataset.todoOrder<=key)i++;
+    if(row.parentNode!==list||row.nextElementSibling!==tasks[i]) list.insertBefore(row,tasks[i]||null);
+   }
+   for(const row of old.values())row.remove();
+   list.dataset.calendarStamp=stamp;
+  }
+  heading.hidden=!tasks.length&&!events.length;
+  if(name==='Later'){
+   heading.querySelector('.todo-later-count').textContent=tasks.length+events.length;
+  }
  }
- today.hidden=!groups.today.length;upcoming.hidden=!groups.upcoming.length;
- upcoming.querySelector('summary').textContent='Upcoming calendar events ('+groups.upcoming.length+')';
- const empty=get('todoNothingOutstanding'),heading=get('todoUrgentHeading');
- if(empty)empty.hidden=Boolean(groups.today.length||groups.upcoming.length);
- if(heading)heading.hidden=!groups.today.length&&heading.dataset.tasks!=='yes';
+ const empty=get('todoNothingOutstanding');
+ if(empty)empty.hidden=Object.values(groups).some(list=>list.length);
 }
 bridge.onmessage=event=>{
  let data;
@@ -126,6 +163,8 @@ bridge.onmessage=event=>{
  pending=false;calendarRows=Array.isArray(data.events)&&data.enabled&&data.allowed?data.events:[];
  calendarDay=dateKey(new Date());
  updateSettings(data);render();
+ if(data.enabled&&data.allowed&&data.daysAhead===90&&daysAhead!==90){daysAhead=90;request();}
+
 };
 get('todoCalendarSettings').hidden=false;
 get('todoCalendarEnabled').addEventListener('change',e=>request(e.target.checked?'enable':'disable'));
@@ -138,7 +177,7 @@ get('todoCalendarNotice').querySelector('button').addEventListener('click',()=>{
  const next={...ack};delete next[lastUndo];
  if(saveAck(next)){lastUndo=null;render();notice('Restored to To-Do.');}
 });
-root.MyDayCalendarTodo={render,refresh:force=>request('read',undefined,force===true)};
+root.MyDayCalendarTodo={render,taskOrder,refresh:force=>request('read',undefined,force===true)};
 doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)request();});
 root.addEventListener('focus',()=>request());
 setInterval(()=>{if(!doc.hidden){if(calendarDay!==dateKey(new Date()))render();request();}},60000);

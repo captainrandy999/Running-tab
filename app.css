@@ -1040,15 +1040,10 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 .note-edit-form .note-title-field{display:block;margin-bottom:10px}
 .note-edit-form [data-note-title]{display:block;width:100%;box-sizing:border-box;margin-top:5px;min-height:40px;font-size:15px}
 
-/* Calendar entries are read-only references, not completed tasks. */
-#todoPanel .myday-calendar-row{display:flex;align-items:center;gap:.7rem;border-inline-start:3px solid var(--rt-blue-text)}
-#todoPanel .myday-calendar-row strong,#todoPanel .myday-calendar-row small{display:block;overflow-wrap:anywhere}
-#todoPanel .myday-calendar-row small{margin-top:.15rem;color:var(--rt-blue-text)}
-#todoCalendarUpcoming{margin:.7rem 0}
-#todoCalendarUpcoming summary{cursor:pointer;font-weight:650}
-#todoCalendarUpcoming summary+div{margin-top:.45rem}
+/* Calendar rows match adjacent To-Dos; a small outline marks calendar-only items. */
+#todoPanel .myday-calendar-icon{width:.85em;height:.85em;display:inline-block;vertical-align:-.1em;margin-left:.42em;color:var(--rt-blue-text);opacity:.78;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
 #todoCalendarChoices{border:0;padding:0;margin:.55rem 0 0}
 #todoCalendarChoices label{margin-top:.25rem}
 #todoCalendarNotice:not([hidden]){position:fixed;z-index:30;inset-inline:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:38rem;margin:auto;background:#163b59;color:#fff;border-radius:.65rem;padding:.55rem .7rem;display:flex;justify-content:space-between;align-items:center;gap:.65rem;box-shadow:0 3px 12px #0004}
 #todoCalendarNotice button{flex-shrink:0}
-#todoCalendarToday[hidden],#todoCalendarUpcoming[hidden],#todoUrgentHeading[hidden],#todoNothingOutstanding[hidden],#todoCalendarNotice [hidden],#todoCalendarSettings [hidden],#todoCalendarSettings[hidden]{display:none!important}
+#todoUpcomingHeading[hidden],#todoUrgentHeading[hidden],#todoLater[hidden],#todoNothingOutstanding[hidden],#todoCalendarNotice [hidden],#todoCalendarSettings [hidden],#todoCalendarSettings[hidden]{display:none!important}

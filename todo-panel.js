@@ -78,21 +78,22 @@ function groupedRows(items,expandedNoteId,reference,keepLaterOpen=false){
  ahead.setDate(ahead.getDate()+21);
  const cutoff=localDay(ahead),groups={urgent:[],upcoming:[],undated:[],notes:[],later:[]};
  for(const t of items)groups[dueGroup(t,today,cutoff,sortKey(t,reference))].push(t);
- const cal=!!window.MyDayCalendarTodo;
- const main=[['urgent','Today & overdue'],['upcoming','Upcoming'],['undated','Undated'],['notes','Notes']].map(([key,heading])=>{
-  const urgent=key==='urgent',hasTasks=!!groups[key].length;
-  const title=hasTasks||(cal&&urgent)?'<h3 class="todo-date-heading todo-date-heading--'+key+'"'+
-   (cal&&urgent?' id="todoUrgentHeading" data-tasks="'+(hasTasks?'yes':'no')+'"'+(hasTasks?'':' hidden'):'')+'>'+heading+'</h3>':'';
-  const events=cal&&urgent?'<div id="todoCalendarToday" hidden></div>':'';
-  const future=cal&&key==='upcoming'?'<details id="todoCalendarUpcoming"'+($('todoCalendarUpcoming')?.open?' open':'')+
-   ' hidden><summary>Upcoming calendar events</summary><div></div></details>':'';
-  return title+events+rows(groups[key],false,expandedNoteId)+future;
+ const cal=window.MyDayCalendarTodo;
+ const tie=t=>cal.taskOrder(sortKey(t,reference),t.dueType==='day'&&t.notify&&!t.repeatPaused?(t.remindTime||'08:00'):null);
+ const content=group=>cal?rows([...group].sort((a,b)=>tie(a).localeCompare(tie(b))),false,expandedNoteId,tie):
+  rows(group,false,expandedNoteId);
+ const main=[['urgent','Today & overdue','Urgent'],['upcoming','Upcoming','Upcoming'],['undated','Undated',null],['notes','Notes',null]].map(([key,heading,id])=>{
+  const hasTasks=!!groups[key].length;
+  if(cal&&id)return '<h3 class="todo-date-heading todo-date-heading--'+key+'" id="todo'+id+'Heading"'+
+   (hasTasks?'':' hidden')+'>'+heading+'</h3><div id="todo'+id+'Rows">'+content(groups[key])+'</div>';
+  return hasTasks?'<h3 class="todo-date-heading todo-date-heading--'+key+'">'+heading+'</h3>'+rows(groups[key],false,expandedNoteId):'';
  }).join('');
  const later=groups.later;
- if(!later.length)return main;
+ if(!cal&&!later.length)return main;
  const open=keepLaterOpen||later.some(t=>t.id===expandedNoteId);
- return main+'<details id="todoLater"'+(open?' open':'')+'><summary><span>Later</span> <span class="todo-later-count">'+later.length+'</span></summary>'
-  +rows(later,false,expandedNoteId)+'</details>';
+ return main+'<details id="todoLater"'+(open?' open':'')+(!later.length?' hidden':'')+
+  '><summary><span>Later</span> <span class="todo-later-count">'+later.length+'</span></summary>'+
+  (cal?'<div id="todoLaterRows">'+content(later)+'</div>':content(later))+'</details>';
 }
 let lastRenderedDay='';
 function taskAppearance(t){
@@ -182,7 +183,7 @@ function changeSubtask(id,expected,index,undo=false){
   return true;
  }catch(e){status('Could not update this thought.',true);return false;}
 }
-function rows(items,completed=false,expandedNoteId=null){
+function rows(items,completed=false,expandedNoteId=null,sortOrder=null){
  return items.map(t=>{
   const isNote=t.kind==='note';
   const hasBody=typeof t.body==='string'&&t.body.trim().length>0;
@@ -228,7 +229,7 @@ function rows(items,completed=false,expandedNoteId=null){
      +'<div class="task-reminder-actions"><button type="submit" class="primary small">Save date & alert</button>'
      +'<button type="button" class="secondary small" data-reminder-cancel="'+esc(t.id)+'">Cancel</button></div></form>':'');
   
-  return '<div class="task todo-item todo-item--'+appearance.tone+(t.done?' done':'')+' note-task'+(isNote?' saved-note':'')+'"><input type="checkbox" data-toggle="'+esc(t.id)+'" '+(t.done?'checked':'')+' aria-label="Mark '+title+(t.done?' not done':' complete')+'"><div class="task-main">'+content+'</div>'+'</div>';
+  return '<div class="task todo-item todo-item--'+appearance.tone+(t.done?' done':'')+' note-task'+(isNote?' saved-note':'')+'"'+(sortOrder?' data-todo-order="'+esc(sortOrder(t))+'"':'')+'><input type="checkbox" data-toggle="'+esc(t.id)+'" '+(t.done?'checked':'')+' aria-label="Mark '+title+(t.done?' not done':' complete')+'"><div class="task-main">'+content+'</div>'+'</div>';
  }).join('');
 }
 function render(expandedNoteId=null){

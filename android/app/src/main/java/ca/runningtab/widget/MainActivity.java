@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         new Scope("https://www.googleapis.com/auth/drive.appdata")
     );
     private static final int MAX_BACKUP_BYTES = 15000000;
-    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=96";
+    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=97";
 
     private WebView web;
     private final ExecutorService calendarQueries = Executors.newSingleThreadExecutor();
@@ -338,13 +338,13 @@ public class MainActivity extends Activity {
             long start = req.optLong("start"), end = req.optLong("end");
             long now = System.currentTimeMillis(), day = 86_400_000L;
             boolean validRange = start >= now - 2 * day && start <= now + day
-                    && end > start && end <= start + 23 * day;
+                    && end > start && end <= start + 92 * day;
             calendarQueries.execute(() -> {
                 String payload;
                 try {
                     boolean allowed = DeviceCalendar.allowed(this);
                     JSONObject result = new JSONObject().put("id", requestId).put("enabled", enabled)
-                            .put("allowed", allowed);
+                            .put("allowed", allowed).put("daysAhead", 90);
                     if (enabled && allowed) {
                         JSONArray available = DeviceCalendar.calendars(this);
                         Set<String> selected = new HashSet<>();

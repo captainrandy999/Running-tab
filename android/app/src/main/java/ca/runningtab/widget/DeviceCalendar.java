@@ -38,7 +38,7 @@ final class DeviceCalendar {
         long now = System.currentTimeMillis();
         if (!allowed(context)) return result(requestId, "permission", events);
         if (start < now - 3660 * DAY || start > now + 3660 * DAY ||
-                end <= start || end > start + 33 * DAY) return result(requestId, "error", events);
+                end <= start || end > start + (selected == null ? 33 : 92) * DAY) return result(requestId, "error", events);
         Uri.Builder uri = Instances.CONTENT_URI.buildUpon();
         // A UTC all-day event can fall outside local midnight boundaries.
         ContentUris.appendId(uri, start - DAY);

@@ -35,3 +35,18 @@ test('calendar acknowledgement is separate from task and backup state',()=>{
  assert.doesNotMatch(module,/running-tab-todo-v1|runningtab:todo-changed/);
  for(const file of ['backup.js','web-drive-sync.js'])assert.doesNotMatch(read(file),/myday-calendar-acknowledged/);
 });
+test('future calendar entries follow the same three-week cutover as tasks',()=>{
+ const legacy=group([timed(1,30,20),timed(2,31,8)],now);
+ const newRelease=group([timed(1,30,20),timed(2,31,8)],now,{},new Set(),90);
+ assert.deepEqual(legacy.later,[]);
+ assert.deepEqual(newRelease.upcoming.map(e=>e.id),['1']);
+ assert.deepEqual(newRelease.later.map(e=>e.id),['2']);
+ assert.deepEqual(windowFor(now,90),[+new Date(2026,11,9),+new Date(2027,2,10)]);
+});
+test('calendar times interleave with timed tasks; untimed tasks stay on the same date',()=>{
+ const {sortEvent,taskOrder}=require('../calendar-todo.js');
+ const rows=group([timed(1,9,8),timed(2,9,15)],now).today;
+ const day='2026-12-09';
+ const order=[sortEvent(rows[0]),taskOrder(day,'11:00'),sortEvent(rows[1]),taskOrder(day,null)];
+ assert.deepEqual([...order].sort(),order);
+});

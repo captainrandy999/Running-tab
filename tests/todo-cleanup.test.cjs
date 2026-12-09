@@ -59,7 +59,7 @@ test('Notes use a separate last group in both web and Android widget; errors hav
  const widget=fs.readFileSync(path.join(root,'android/app/src/main/java/ca/runningtab/widget/WidgetData.java'),'utf8');
  const service=fs.readFileSync(path.join(root,'android/app/src/main/java/ca/runningtab/widget/WidgetListService.java'),'utf8');
  assert.match(todo,/if\(t\.kind==='note'\)return 'notes'/);
- assert.match(todo,/\['undated','Undated'\],\['notes','Notes'\]/);
+ assert.match(todo,/\['undated','Undated',null\],\['notes','Notes',null\]/);
  assert.match(widget,/if \("note"\.equals\(r\.optString\("kind"\)\)\) return 3/);
  assert.match(service,/"UNDATED", "NOTES"/);
  assert.match(html,/id="mydayErrorToast"/);
