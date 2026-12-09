@@ -1047,3 +1047,52 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 #todoCalendarNotice:not([hidden]){position:fixed;z-index:30;inset-inline:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:38rem;margin:auto;background:#163b59;color:#fff;border-radius:.65rem;padding:.55rem .7rem;display:flex;justify-content:space-between;align-items:center;gap:.65rem;box-shadow:0 3px 12px #0004}
 #todoCalendarNotice button{flex-shrink:0}
 #todoUpcomingHeading[hidden],#todoUrgentHeading[hidden],#todoLater[hidden],#todoNothingOutstanding[hidden],#todoCalendarNotice [hidden],#todoCalendarSettings [hidden],#todoCalendarSettings[hidden]{display:none!important}
+
+/* Compact To-Do list: fit more rows without scaling the app or shrinking editors. */
+#todoPanel > .card{padding:9px!important}
+#todoPanel .task.todo-item{
+ padding:7px 8px;
+ gap:8px;
+ margin-bottom:6px;
+ border-radius:9px!important;
+ border-left-width:3px!important;
+}
+#todoPanel .task.todo-item > input[type="checkbox"]{
+ width:21px;
+ height:21px;
+ min-height:21px;
+ margin:0;
+}
+#todoPanel .task.todo-item .task-name{
+ font-size:.875rem;
+ line-height:1.3;
+}
+#todoPanel .note-task .note-details summary::after{font-size:14px}
+#todoPanel .task.todo-item .task-meta{
+ font-size:.6875rem;
+ line-height:1.25;
+ gap:3px 5px;
+ margin-top:3px;
+}
+#todoPanel .task-status-pill{
+ font-size:inherit;
+ padding:2px 6px;
+}
+#todoPanel #pending .todo-date-heading{margin:7px 0 4px;gap:5px}
+#todoPanel #pending #todoLater{margin:6px 0 2px}
+#todoPanel #pending #todoLater>summary,#todoPanel #doneCount{padding:5px 2px;font-size:.75rem}
+#todoPanel .note-task .note-body{
+ margin-top:5px;
+ padding:6px 0 2px;
+ font-size:.8125rem;
+ line-height:1.4;
+}
+#todoPanel .todo-item-edit-actions{gap:5px;margin-top:4px;justify-content:flex-start}
+#todoPanel .todo-item-edit-actions button{
+ margin-top:0;
+ min-height:32px;
+ padding:4px 8px;
+ font-size:.6875rem;
+}
+#todoPanel .task-quick-actions,#todoPanel .task-repeat-actions{margin-top:4px;gap:5px}
+#todoPanel .task-quick-actions .small{margin-top:0;min-height:34px;padding-block:4px}
