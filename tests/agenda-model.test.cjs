@@ -47,3 +47,17 @@ test('future occurrences stay separate from a matching event',()=>{
  assert.equal(r.byDay[day].length,1);
  assert.equal(r.byDay['2026-12-16'][0].id,'repeat');
 });
+
+test('Android import is read-only and limited to MyDay’s main page',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+ const manifest=read('android/app/src/main/AndroidManifest.xml');
+ const activity=read('android/app/src/main/java/ca/runningtab/widget/MainActivity.java');
+ const workflow=read('.github/workflows/android-widget.yml');
+ assert.match(manifest,/android.permission.READ_CALENDAR/);
+ assert.doesNotMatch(manifest,/android.permission.WRITE_CALENDAR/);
+ assert.match(activity,/if \(!mainFrame \|\| !isTrusted/);
+ assert.match(activity,/Collections.singleton\(calendarOrigin\(\)\)/);
+ assert.match(workflow,/if: github.ref == 'refs\/heads\/main'/);
+ assert.match(workflow,/Signing certificate mismatch/);
+});
