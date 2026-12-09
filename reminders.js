@@ -1,5 +1,5 @@
 /* Calendar handoff and editable on-device reminders for To-Do items.
-   No calendar access is granted to MyDay: the user reviews the event in
+   Adding an event does not need calendar write access: the user reviews it in
    their chosen calendar. Background alerts are scheduled by the native APK. */
 (()=>{
 'use strict';
@@ -56,8 +56,10 @@ function calendar(task){
  const due=repeat().currentOrNext(task);
  if(task.dueType!=='day'||!validDay(due)){message('Set an exact day before adding an event to your calendar.',true);return;}
  const time=validTime(task.remindTime||'')?task.remindTime:'08:00';
+ const marker=window.MyDayAgendaModel?.mark(task.id,due);
+ const body=(task.body||'')+(marker?((task.body?'\n\n':'')+'[MyDay link: '+marker+']'):'');
  if(typeof native()?.addCalendarEvent==='function'){
-  try{native().addCalendarEvent(task.title,due,time,task.body||'');message('Opening your calendar. Review and save the event there.');return;}
+  try{native().addCalendarEvent(task.title,due,time,body);message('Opening your calendar. Review and save the event there.');return;}
   catch(e){message('Could not open the device calendar.',true);return;}
  }
  // The Google Calendar event editor also works without calendar OAuth scopes.
@@ -66,7 +68,7 @@ function calendar(task){
  const toUtc=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
  const params=new URLSearchParams({
   action:'TEMPLATE',text:task.title,dates:toUtc(start)+'/'+toUtc(end),
-  details:(task.body||'')?.slice(0,700)||'Created from MyDay'
+  details:(task.body||'').slice(0,700)+(marker?'\n\n[MyDay link: '+marker+']':'')||'Created from MyDay'
  });
  const url='https://calendar.google.com/calendar/render?'+params;
  const w=window.open(url,'_blank');

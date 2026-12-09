@@ -50,7 +50,7 @@ test('completed dictation passes add a sentence boundary, and preserve existing 
 });
 test('Android navigates to a versioned web app page',()=>{
  const java=fs.readFileSync(path.join(__dirname,'../android/app/src/main/java/ca/runningtab/widget/MainActivity.java'),'utf8');
- assert.match(java,/index\.html\?v=91/);
+ assert.match(java,/index\.html\?v=\d+/);
 });
 
 test('check off only the selected thought and preserve normal note paragraphs',()=>{

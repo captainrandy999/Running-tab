@@ -244,3 +244,8 @@ Unpriced active debts now show **Price TBD** instead of the misleading **Settled
 ## Compact unknown-amount labels (Android v2.5 / web v51)
 
 Money now displays **$ TBD** wherever an amount has not yet been entered, including review summaries, individual entries, account totals, and the Android widget. Multiple outstanding unknown amounts are shown as **2 × $ TBD**. No balances, entry values, or settlement states change.
+
+### Calendar drawer (3.17)
+Tap Calendar on To-Do or swipe up on its handle. Swipe sideways or tap Today, Week, or Month; swipe down from the header to close. Android asks for read-only calendar access only if you choose to show calendars. Events from visible calendars synced to Android are read on demand. The browser and older APKs can still show due and overdue MyDay tasks. No MyDay data keys, existing task fields, or Android application ID change.
+
+Adding from MyDay still opens a calendar draft for you to review. A non-sensitive link line in the description associates the saved event with that task occurrence. Unsaved drafts do not hide tasks. Older events have no link; they are not guessed from title or time. Deleting the link line removes the association.

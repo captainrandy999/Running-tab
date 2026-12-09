@@ -1039,3 +1039,29 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 /* Edit title and body together, using existing theme-aware form styles. */
 .note-edit-form .note-title-field{display:block;margin-bottom:10px}
 .note-edit-form [data-note-title]{display:block;width:100%;box-sizing:border-box;margin-top:5px;min-height:40px;font-size:15px}
+
+/* Calendar drawer: isolated from the To-Do/Shopping/Money swipe controller. */
+button.agenda-handle{display:block;margin:0 auto 8px;min-height:40px;padding:6px 22px;touch-action:none}
+.agenda-drawer{width:min(100%,690px);max-width:none;max-height:88dvh;margin:auto auto 0;padding:0;color:#172a3c;background:#fff;border:1px solid #cad8e2;border-radius:20px 20px 0 0;overflow:hidden;box-shadow:0 -12px 45px #12253840;touch-action:pan-y}
+.agenda-drawer[open]{display:flex;flex-direction:column}
+.agenda-drawer::backdrop{background:#13263885}
+.agenda-header,.agenda-nav,.agenda-access{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 14px;touch-action:none}
+.agenda-header{padding-top:12px}.agenda-header h2{margin:0}
+.agenda-nav[hidden],.agenda-access[hidden]{display:none}
+.agenda-access{font-size:13px;background:#edf4fa;flex-wrap:wrap;touch-action:auto}
+.agenda-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:5px 14px;touch-action:none}
+.agenda-tabs button,.agenda-month button{background:#edf4fa;color:#163b59;padding:4px;min-height:42px}
+.agenda-tabs button[aria-pressed="true"],.agenda-month button[aria-pressed="true"]{background:#163b59;color:#fff}
+.agenda-content{overflow:auto;overscroll-behavior:contain;padding:6px 14px max(18px,env(safe-area-inset-bottom));min-height:0}
+.agenda-days h3,.agenda-overdue h3{font-size:14px;margin:8px 0 4px}
+.agenda-overdue{background:var(--rt-amber-bg,#fff3df);color:var(--rt-amber-text,#885b19);padding:3px 8px 8px;border-radius:10px;margin-bottom:8px}
+.agenda-row{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;border-bottom:1px solid #cad8e27a;padding:7px 3px;overflow-wrap:anywhere}
+.agenda-row button{color:inherit;text-align:left;background:transparent;min-height:32px;padding:2px 0;overflow-wrap:anywhere}
+.agenda-meta{font-size:12px;opacity:.8}
+.agenda-empty{font-size:14px;margin:9px 0}
+.agenda-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font-size:12px}
+.agenda-month button{min-height:40px;line-height:1.2}.agenda-month button small{display:block;font-size:10px}
+.agenda-month button[aria-current="date"]{outline:2px solid #4988ad;outline-offset:-2px}
+html[data-theme="dark"] .agenda-drawer{background:#182633;color:#eaf2f8;border-color:#49617a}
+html[data-theme="dark"] .agenda-access,html[data-theme="dark"] .agenda-tabs button,html[data-theme="dark"] .agenda-month button{background:#294056;color:#eaf2f8}
+html[data-theme="dark"] .agenda-tabs button[aria-pressed="true"],html[data-theme="dark"] .agenda-month button[aria-pressed="true"]{background:#a0c7e3;color:#102335}

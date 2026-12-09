@@ -8,8 +8,8 @@ android {
         applicationId 'ca.runningtab.widget'
         minSdk 26
         targetSdk 34
-        versionCode 38
-        versionName '3.16'
+        versionCode 39
+        versionName '3.17'
     }
     // This test-build key is generated once in CI, cached, and fingerprint-pinned.
     // Missing or changed keys must abort CI rather than silently rotate the signer.
@@ -33,6 +33,7 @@ android {
 }
 
 dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'com.google.android.gms:play-services-auth:22.0.0'
     // Kept temporarily only to remove registrations from older APKs; never monitors a location.
     implementation 'com.google.android.gms:play-services-location:21.3.0'

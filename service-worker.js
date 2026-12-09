@@ -1,6 +1,6 @@
 // Offline application shell. Personal records remain in localStorage.
-const CACHE='myday-later-v92';
-const SHELL=['./','./index.html','./todo.html','./manifest.webmanifest?v=46','./icon.svg?v=46','./icon-192.png?v=46','./icon-512.png?v=46','./app.css?v=92','./web-auth-config.js','./web-auth.js','./web-drive-sync.js?v=56','./install.js','./backup.js','./repeat.js?v=54','./todo-cleanup.js?v=65','./reliability.js?v=89','./long-note.js?v=90','./todo-panel.js?v=92','./view.js?v=92','./stores.js?v=64','./tag-picker.js?v=73','./shopping-panel.js?v=86','./calendar.js','./reminders.js?v=90'];
+const CACHE='myday-agenda-v93';
+const SHELL=['./','./index.html','./todo.html','./manifest.webmanifest?v=46','./icon.svg?v=46','./icon-192.png?v=46','./icon-512.png?v=46','./app.css?v=93','./web-auth-config.js','./web-auth.js','./web-drive-sync.js?v=56','./install.js','./backup.js','./repeat.js?v=54','./todo-cleanup.js?v=65','./reliability.js?v=89','./long-note.js?v=90','./todo-panel.js?v=92','./view.js?v=92','./stores.js?v=64','./tag-picker.js?v=73','./shopping-panel.js?v=86','./calendar.js','./agenda-model.js','./agenda-drawer.js','./reminders.js?v=93'];
 const allowed=new Set(SHELL.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
