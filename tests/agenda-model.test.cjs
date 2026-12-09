@@ -35,3 +35,20 @@ test('calendar permission is read-only and optional',()=>{
  assert.match(workflow,/if: github.ref == 'refs\/heads\/main'/);
  assert.match(workflow,/Signing certificate mismatch/);
 });
+test('mic and calendar sit together in the lower-left footer on every view',()=>{
+ const layout=read(android+'res/layout/widget_running_tab.xml');
+ assert.match(layout,/widgetList[\s\S]*?widgetQuickControls[\s\S]*?android:gravity="start\|center_vertical"[\s\S]*?widgetMic[\s\S]*?widgetCalendar/);
+ assert.equal((layout.match(/id="@\+id\/widgetCalendar"/g)||[]).length,1);
+ assert.doesNotMatch(read(java+'RunningTabWidget.java'),/setViewVisibility\(R.id.widgetMic/);
+});
+test('Month updates only the day preview and Week shows all seven date headings',()=>{
+ const widget=read(java+'RunningTabWidget.java');
+ const rows=read(java+'WidgetListService.java');
+ const monthTap=widget.slice(widget.indexOf('} else if (WidgetAgenda.MONTH.equals(mode) &&'),widget.indexOf('SnapshotStore.setCalendar(context, id'));
+ assert.match(monthTap,/selectMonthDay/);
+ assert.match(monthTap,/notifyAppWidgetViewDataChanged/);
+ assert.doesNotMatch(monthTap,/WidgetAgenda\.TODAY/);
+ assert.match(rows,/if \(selectedDay != null\) addDay\(selectedDay, true\)/);
+ assert.match(rows,/day\.isBefore\(agenda\.end\); day = day\.plusDays\(1\)\)\s*addDay\(day, true\)/);
+ assert.match(rows,/heading \+ " · No items"/);
+});

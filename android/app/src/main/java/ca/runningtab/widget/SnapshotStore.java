@@ -72,13 +72,21 @@ final class SnapshotStore {
         return prefs(context).getString("calendar_day_" + id, null);
     }
 
+    static String monthSelection(Context context, int id) {
+        return prefs(context).getString("calendar_pick_" + id, null);
+    }
+
+    static void selectMonthDay(Context context, int id, String day) {
+        prefs(context).edit().putString("calendar_pick_" + id, day).apply();
+    }
+
     static void setCalendar(Context context, int id, String mode, String date) {
         prefs(context).edit().putString("calendar_mode_" + id, mode)
-                .putString("calendar_day_" + id, date).apply();
+                .putString("calendar_day_" + id, date).remove("calendar_pick_" + id).apply();
     }
 
     static void forgetTab(Context context, int widgetId) {
         prefs(context).edit().remove("tab_" + widgetId).remove("dark_" + widgetId)
-                .remove("calendar_mode_" + widgetId).remove("calendar_day_" + widgetId).apply();
+                .remove("calendar_mode_" + widgetId).remove("calendar_day_" + widgetId).remove("calendar_pick_" + widgetId).apply();
     }
 }

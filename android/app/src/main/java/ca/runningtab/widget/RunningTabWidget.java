@@ -46,10 +46,15 @@ public class RunningTabWidget extends AppWidgetProvider {
                 date = (WidgetAgenda.MONTH.equals(mode) ? day.withDayOfMonth(1).plusMonths(delta)
                       : day.plusDays(WidgetAgenda.WEEK.equals(mode) ? delta * 7 : delta)).toString();
             } else if (WidgetAgenda.MONTH.equals(mode) && (action == null || "pick".equals(action))) {
-                LocalDate day = WidgetAgenda.parse(intent.getStringExtra("calendarPickDay"), null);
+                LocalDate now = LocalDate.now();
+                LocalDate day = new WidgetAgenda(mode, WidgetAgenda.widgetDay(date), now)
+                        .selectedDay(intent.getStringExtra("calendarPickDay"));
                 if (day == null) return;
-                mode = WidgetAgenda.TODAY;
-                date = day.toString();
+                String previous = SnapshotStore.monthSelection(context, id);
+                SnapshotStore.selectMonthDay(context, id, day.toString().equals(previous) ? null : day.toString());
+                // Keep the same adapter and scroll position; only its day preview changes.
+                AppWidgetManager.getInstance(context).notifyAppWidgetViewDataChanged(id, R.id.widgetList);
+                return;
             } else return;
             SnapshotStore.setCalendar(context, id, mode, date);
             update(context, AppWidgetManager.getInstance(context), id);
@@ -176,7 +181,6 @@ public class RunningTabWidget extends AppWidgetProvider {
         view.setViewVisibility(R.id.widgetCalendarNavigation, calendar ? View.VISIBLE : View.GONE);
         view.setViewVisibility(R.id.widgetCalendarAccess,
                 calendar && !DeviceCalendar.allowed(context) ? View.VISIBLE : View.GONE);
-        view.setViewVisibility(R.id.widgetMic, calendar ? View.GONE : View.VISIBLE);
         if (calendar) {
             view.setTextColor(R.id.widgetCalendarPeriod, text);
             view.setTextViewText(R.id.widgetCalendarPeriod, new WidgetAgenda(mode, date, LocalDate.now()).label(mode));

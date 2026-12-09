@@ -247,7 +247,7 @@ Money now displays **$ TBD** wherever an amount has not yet been entered, includ
 
 ### Calendar in the home-screen widget (3.19+)
 
-Tap the calendar icon next to the theme toggle. Tap Today, Week or Month, and use the arrows to change the date range. Tap a date in Month to see that day. Tap the calendar icon again to return to the previous widget list. Android launcher widgets use buttons for navigation rather than horizontal swipes.
+The Calendar toggle is immediately to the right of the microphone at the bottom left (3.20+). Tap Today, Week or Month, and use the arrows to change the date range. Week labels all seven days, even if they are empty. Tap a date in Month for an inline preview below the grid, or tap it again to close the preview. Tap the calendar icon again to return to the previous widget list. Android launcher widgets use buttons for navigation rather than horizontal swipes.
 
 MyDay due and overdue tasks appear even if they were never sent to a calendar. Tap **Show calendar events** once if you want to grant read-only access to visible calendars synced to this device. Only Android's permission prompt opens, not the MyDay app. Calendar details stay on the device. The app itself has no calendar view.
 

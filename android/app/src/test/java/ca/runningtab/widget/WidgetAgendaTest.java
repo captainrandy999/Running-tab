@@ -68,4 +68,25 @@ public final class WidgetAgendaTest {
         past.populate(new JSONArray().put(task("missed", now.minusDays(1).toString())), new JSONArray(), zone);
         assertEquals("missed", past.overdue.get(0).title);
     }
+
+    @Test public void monthPreviewUsesOnlyThePickedDayAndLeavesPeriodIntact() throws Exception {
+        WidgetAgenda month = new WidgetAgenda(WidgetAgenda.MONTH, now, now);
+        LocalDate selected = now.plusDays(1);
+        month.populate(new JSONArray().put(task("today task", now.toString()))
+                .put(task("tomorrow task", selected.toString())),
+                new JSONArray().put(event("tomorrow event", "2026-12-10T17:00:00Z",
+                        "2026-12-10T18:00:00Z", false)), zone);
+        assertEquals(selected, month.selectedDay(selected.toString()));
+        assertNull(month.selectedDay("2027-01-01"));
+        assertNull(month.selectedDay(null));
+        assertEquals(2, month.entries(selected).size());
+        assertEquals("tomorrow event", month.entries(selected).get(0).title);
+        assertEquals("tomorrow task", month.entries(selected).get(1).title);
+        assertEquals("today task", month.entries(now).get(0).title);
+        assertTrue(month.entries(now.plusDays(2)).isEmpty());
+        assertEquals(LocalDate.parse("2026-12-01"), month.start);
+        WidgetAgenda week = new WidgetAgenda(WidgetAgenda.WEEK, now, now);
+        assertTrue(week.heading(now).startsWith("Today · "));
+        assertEquals(7, java.time.temporal.ChronoUnit.DAYS.between(week.start, week.end));
+    }
 }

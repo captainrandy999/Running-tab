@@ -23,6 +23,7 @@ final class WidgetAgenda {
     static final String TODAY = "today", WEEK = "week", MONTH = "month";
     static final String[] MODES = {TODAY, WEEK, MONTH};
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault());
+    private static final DateTimeFormatter FULL_DAY = DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault());
     private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault());
     private static final DateTimeFormatter MONTH_NAME = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault());
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault());
@@ -56,6 +57,17 @@ final class WidgetAgenda {
     }
 
     static String dayLabel(LocalDate day) { return day.format(DATE); }
+
+    String heading(LocalDate day) {
+        return (day.equals(today) ? "Today · " : "") + day.format(FULL_DAY);
+    }
+
+    LocalDate selectedDay(String value) {
+        LocalDate date = parse(value, null);
+        return date != null && !date.isBefore(start) && date.isBefore(end) ? date : null;
+    }
+
+    List<Entry> entries(LocalDate date) { return days.getOrDefault(date, java.util.Collections.emptyList()); }
 
     WidgetAgenda(String mode, LocalDate selected, LocalDate today) {
         this.today = today;

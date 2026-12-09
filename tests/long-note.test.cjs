@@ -11,7 +11,7 @@ test('thoughts append cleanly without changing earlier notes',()=>{
 test('native widget microphone is below the list and read-only message removed',()=>{
  const layout=fs.readFileSync(path.join(__dirname,'../android/app/src/main/res/layout/widget_running_tab.xml'),'utf8');
  assert.ok(layout.indexOf('id="@+id/widgetMic"')>layout.indexOf('id="@+id/widgetList"'));
- assert.match(layout,/layout_gravity="center_horizontal"/);
+ assert.match(layout,/android:gravity="start\|center_vertical"/);
  assert.doesNotMatch(layout,/Read only|widgetFooter/);
 });
 test('long note is connected to existing To-Do and note records',()=>{

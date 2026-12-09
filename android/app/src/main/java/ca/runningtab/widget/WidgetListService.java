@@ -8,12 +8,14 @@ import android.widget.RemoteViewsService;
 import java.util.ArrayList;
 import java.util.List;
 import java.time.LocalDate;
-import java.util.Collections;
+import android.util.TypedValue;
+import android.view.View;
 
 public class WidgetListService extends RemoteViewsService {
     @Override public RemoteViewsFactory onGetViewFactory(Intent intent) {
         String mode = intent.getStringExtra("mode");
-        if (WidgetAgenda.isMode(mode)) return new CalendarRows(getApplicationContext(), mode,
+        if (WidgetAgenda.isMode(mode)) return new CalendarRows(getApplicationContext(),
+                intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID), mode,
                 intent.getStringExtra("date"), intent.getBooleanExtra("dark", false));
         return new Rows(getApplicationContext(), intent.getStringExtra("tab"), intent.getBooleanExtra("dark", false));
     }
@@ -23,6 +25,7 @@ public class WidgetListService extends RemoteViewsService {
             R.id.calendarCell3, R.id.calendarCell4, R.id.calendarCell5, R.id.calendarCell6};
         private final Context context;
         private final String mode, date;
+        private final int widgetId;
         private final boolean dark;
         private final List<CalendarRow> items = new ArrayList<>();
 
@@ -35,8 +38,9 @@ public class WidgetListService extends RemoteViewsService {
         }
 
         private WidgetAgenda agenda;
-        CalendarRows(Context context, String mode, String date, boolean dark) {
-            this.context = context; this.mode = mode; this.date = date; this.dark = dark;
+        private LocalDate selectedDay;
+        CalendarRows(Context context, int widgetId, String mode, String date, boolean dark) {
+            this.context = context; this.widgetId = widgetId; this.mode = mode; this.date = date; this.dark = dark;
         }
 
         @Override public void onCreate() {}
@@ -48,28 +52,47 @@ public class WidgetListService extends RemoteViewsService {
             if ("limited".equals(agenda.status))
                 items.add(new CalendarRow("Some calendar events aren’t shown", "Switch to a shorter date range", "", null));
             if (WidgetAgenda.MONTH.equals(mode)) {
+                selectedDay = agenda.selectedDay(SnapshotStore.monthSelection(context, widgetId));
                 items.add(new CalendarRow("weekdays", "", "", null));
                 for (LocalDate w = agenda.start.minusDays(agenda.start.getDayOfWeek().getValue() % 7);
                      w.isBefore(agenda.end); w = w.plusDays(7))
                     items.add(new CalendarRow("", "", "", w));
+                if (selectedDay != null) addDay(selectedDay, true);
+                else items.add(new CalendarRow("Tap a date to see its events and tasks", "", "", null));
+                addOverdue();
+            } else if (WidgetAgenda.WEEK.equals(mode)) {
+                for (LocalDate day = agenda.start; day.isBefore(agenda.end); day = day.plusDays(1))
+                    addDay(day, true);
+                addOverdue();
+            } else {
+                addOverdue();
+                addDay(agenda.start, false);
             }
+        }
+
+        private void addDay(LocalDate day, boolean dated) {
+            List<WidgetAgenda.Entry> entries = agenda.entries(day);
+            String heading = dated ? agenda.heading(day) : "";
+            if (entries.isEmpty()) {
+                if (dated) items.add(new CalendarRow("", "", heading + " · No items", null));
+                else items.add(new CalendarRow("Nothing scheduled", "No events or tasks for this day", "", null));
+                return;
+            }
+            for (WidgetAgenda.Entry e : entries) {
+                items.add(new CalendarRow(e.title, e.detail, heading, null));
+                heading = "";
+            }
+        }
+
+        private void addOverdue() {
             boolean first = true;
             for (WidgetAgenda.Entry e : agenda.overdue) {
                 items.add(new CalendarRow(e.title, WidgetAgenda.dayLabel(e.date),
                         first ? "OVERDUE TASKS" : "", null));
                 first = false;
             }
-            for (LocalDate d = agenda.start; d.isBefore(agenda.end); d = d.plusDays(1)) {
-                first = true;
-                for (WidgetAgenda.Entry e : agenda.days.getOrDefault(d, Collections.emptyList())) {
-                    items.add(new CalendarRow(e.title, e.detail, first && !WidgetAgenda.TODAY.equals(mode)
-                            ? WidgetAgenda.dayLabel(d) : "", null));
-                    first = false;
-                }
-            }
-            if (items.isEmpty())
-                items.add(new CalendarRow("Nothing scheduled", "No events or tasks for this period", "", null));
         }
+
         @Override public void onDestroy() { items.clear(); }
         @Override public int getCount() { return items.size(); }
         @Override public RemoteViews getViewAt(int position) {
@@ -84,6 +107,9 @@ public class WidgetListService extends RemoteViewsService {
                     ? (dark ? 0xfff0d19a : 0xff885b19)
                     : (dark ? 0xffb4ddfa : 0xff2d6489);
             row.setTextViewText(R.id.rowDateHeadingText, item.heading);
+            row.setTextViewTextSize(R.id.rowDateHeadingText, TypedValue.COMPLEX_UNIT_SP, 12f);
+            row.setViewVisibility(R.id.rowRoot, item.title.isEmpty() ? View.GONE : View.VISIBLE);
+            row.setViewVisibility(R.id.rowSubtitle, item.detail.isEmpty() ? View.GONE : View.VISIBLE);
             row.setTextColor(R.id.rowDateHeadingText, head);
             row.setInt(R.id.rowDateHeadingLine, "setBackgroundColor", (head & 0xffffff) | 0x66000000);
             row.setInt(R.id.rowRoot, "setBackgroundResource", idle());
@@ -107,13 +133,16 @@ public class WidgetListService extends RemoteViewsService {
                 }
                 LocalDate date = first.plusDays(i);
                 if (date.isBefore(agenda.start) || !date.isBefore(agenda.end)) continue;
-                int count = agenda.days.getOrDefault(date, Collections.emptyList()).size();
+                int count = agenda.entries(date).size();
                 boolean today = date.equals(agenda.today);
                 view.setTextViewText(cell, date.getDayOfMonth() + (count == 0 ? "" : " •"));
-                view.setContentDescription(cell, WidgetAgenda.dayLabel(date) + ", " + count + " scheduled");
-                view.setInt(cell, "setBackgroundResource", today
+                boolean selected = date.equals(selectedDay);
+                view.setContentDescription(cell, agenda.heading(date) + ", " + count + " scheduled"
+                        + (selected ? ", selected. Tap to close day preview" : ""));
+                view.setInt(cell, "setBackgroundResource", selected
                         ? (dark ? R.drawable.widget_tab_dark_active : R.drawable.widget_tab_active) : idle());
-                if (today) view.setTextColor(cell, 0xffffffff);
+                if (selected) view.setTextColor(cell, 0xffffffff);
+                else if (today) view.setTextColor(cell, dark ? 0xffa0d8ff : 0xff1b6598);
                 view.setOnClickFillInIntent(cell, new Intent().putExtra("calendarPickDay", date.toString()));
             }
             return view;
