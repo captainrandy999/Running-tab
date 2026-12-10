@@ -1170,3 +1170,12 @@ html[data-theme][data-palette] #runningTabApp .bottom-nav .tabs .tab-switch:not(
 html[data-theme][data-palette] #runningTabApp .bottom-nav .tabs .tab-switch.active{
  background:var(--look-active)!important;color:var(--look-active-text)!important;border-color:var(--look-edge)!important;box-shadow:none!important
 }
+
+
+/* Settings stay compact until a group is needed. */
+.admin-footer .settings-group-content{padding:0 2px 4px}
+.admin-footer .settings-group-content .admin-panel-section:first-child{padding-top:5px}
+.admin-footer .settings-group-content .admin-panel-section:last-child{border-bottom:0}
+.admin-footer .admin-subsection > summary:focus-visible{outline:2px solid var(--look-edge,#3d718f);outline-offset:2px;border-radius:6px}
+#installDetail:has(> #installPanel[hidden]),
+#googleSettingsDetail:not(:has(.admin-panel-section:not([hidden]))){display:none!important}
