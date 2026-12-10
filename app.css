@@ -626,33 +626,32 @@ html[data-theme="dark"] .notice.bad{background:#492a32;color:#ffd0d1}
 @media(max-width:360px){.theme-toggle{padding:7px 8px;font-size:11px}.head-title h1{font-size:23px!important}}
 
 
-/* Navigation below the shared entry; appearance controls live in Settings. */
-main#runningTabApp{padding-top:10px!important;padding-bottom:calc(36px + env(safe-area-inset-bottom))!important}
-.top-nav{
+/* Keep the three app sections in thumb reach with room to scroll beneath the dock. */
+:root{--app-dock-bottom:calc(10px + env(safe-area-inset-bottom, 0px));--app-dock-clearance:calc(82px + env(safe-area-inset-bottom, 0px))}
+html{scroll-padding-bottom:var(--app-dock-clearance)}
+main#runningTabApp{padding-top:10px!important;padding-bottom:var(--app-dock-clearance)!important}
+.bottom-nav{
  display:flex;align-items:stretch;gap:5px;padding:6px;background:#fffefa;
  border:1px solid #dae6eb;border-radius:17px;box-shadow:0 4px 18px #0a294416;
- margin:0 0 13px;
+ position:fixed;z-index:60;bottom:var(--app-dock-bottom);inset-inline:0;
+ width:min(440px,calc(100% - 22px));margin-inline:auto;
 }
-.top-nav .tabs{
+.bottom-nav .tabs{
  position:static!important;left:auto!important;bottom:auto!important;transform:none!important;
  flex:1 1 auto;width:auto!important;max-width:none!important;min-width:0;
  padding:0;gap:4px!important;background:transparent!important;border:0!important;
  box-shadow:none!important;margin:0!important;
 }
-.top-nav .tabs button.tab-switch{min-height:43px;padding:10px 4px!important;font-size:clamp(11px,3.15vw,14px);white-space:nowrap}
+.bottom-nav .tabs button.tab-switch{min-height:44px;padding:10px 4px!important;font-size:clamp(11px,3.15vw,14px);white-space:nowrap}
 .quick-entry-tip{font-size:12px;line-height:1.4;color:#577184;margin:7px 1px 2px}
-html[data-theme="dark"] .top-nav{background:#1b2b39;border-color:#355064;box-shadow:0 4px 18px #0003}
-html[data-theme="dark"] .top-nav .tabs{background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-theme="dark"] .bottom-nav{background:#1b2b39;border-color:#355064;box-shadow:0 4px 18px #0003}
+html[data-theme="dark"] .bottom-nav .tabs{background:transparent!important;border:0!important;box-shadow:none!important}
 html[data-theme="dark"] .quick-entry-tip{color:#b7cedc}
 @media(max-width:360px){
- .top-nav{padding:4px;gap:3px}
- .top-nav .tabs{gap:2px!important}
- .top-nav .tabs button.tab-switch{font-size:11px;padding:9px 2px!important}
+ .bottom-nav{padding:4px;gap:3px}
+ .bottom-nav .tabs{gap:2px!important}
+ .bottom-nav .tabs button.tab-switch{font-size:11px;padding:9px 2px!important}
 }
-
-/* Keep the selector bar visually connected to the entry card. */
-#runningTabApp > #entry{margin-bottom:9px!important}
-#runningTabApp > .top-nav{margin-bottom:14px!important}
 
 /* Settings display mode: reuse the existing Night/Day persistence and handler. */
 .appearance-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0}
@@ -700,25 +699,25 @@ html[data-theme="dark"] .appearance-row .theme-toggle{background:#293f53;color:#
 
 
 /* Clearer Money / To-Do / Shopping navigation in both display modes. */
-#runningTabApp .top-nav .tabs button.tab-switch{
+#runningTabApp .bottom-nav .tabs button.tab-switch{
  background:#ecf5f8!important;
  color:#406378!important;
  border:1px solid #d0e3e8!important;
  box-shadow:inset 0 1px 0 #ffffffaa!important;
 }
-#runningTabApp .top-nav .tabs button.tab-switch.active{
+#runningTabApp .bottom-nav .tabs button.tab-switch.active{
  background:linear-gradient(140deg,#4bd9cb,#23bfae)!important;
  color:#07363e!important;
  border-color:#0b918d!important;
  box-shadow:0 0 0 2px #0b948e30,0 4px 12px #087d7940!important;
 }
-html[data-theme="dark"] #runningTabApp .top-nav .tabs button.tab-switch:not(.active){
+html[data-theme="dark"] #runningTabApp .bottom-nav .tabs button.tab-switch:not(.active){
  background:#2a4152!important;
  color:#d1e5ee!important;
  border-color:#3d5b6d!important;
  box-shadow:inset 0 1px 0 #ffffff0a!important;
 }
-html[data-theme="dark"] #runningTabApp .top-nav .tabs button.tab-switch.active{
+html[data-theme="dark"] #runningTabApp .bottom-nav .tabs button.tab-switch.active{
  background:linear-gradient(140deg,#5de2d1,#24c4b5)!important;
  color:#07343c!important;
  border-color:#28c6ba!important;
@@ -1044,7 +1043,8 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 #todoPanel .myday-calendar-icon{width:.85em;height:.85em;display:inline-block;vertical-align:-.1em;margin-left:.42em;color:var(--rt-blue-text);opacity:.78;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
 #todoCalendarChoices{border:0;padding:0;margin:.55rem 0 0}
 #todoCalendarChoices label{margin-top:.25rem}
-#todoCalendarNotice:not([hidden]){position:fixed;z-index:30;inset-inline:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:38rem;margin:auto;background:#163b59;color:#fff;border-radius:.65rem;padding:.55rem .7rem;display:flex;justify-content:space-between;align-items:center;gap:.65rem;box-shadow:0 3px 12px #0004}
+#todoCalendarNotice:not([hidden]){position:fixed;z-index:30;inset-inline:12px;bottom:var(--app-dock-clearance);max-width:38rem;margin:auto;background:#163b59;color:#fff;border-radius:.65rem;padding:.55rem .7rem;display:flex;justify-content:space-between;align-items:center;gap:.65rem;box-shadow:0 3px 12px #0004}
+#runningTabApp:has(#todoPanel[aria-hidden="true"]) #todoCalendarNotice{display:none}
 #todoCalendarNotice button{flex-shrink:0}
 #todoUpcomingHeading[hidden],#todoUrgentHeading[hidden],#todoLater[hidden],#todoNothingOutstanding[hidden],#todoCalendarNotice [hidden],#todoCalendarSettings [hidden],#todoCalendarSettings[hidden]{display:none!important}
 
