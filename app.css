@@ -1299,3 +1299,14 @@ html[data-theme="dark"] .myday-app-header{background:var(--look-page,#101d29);co
 }
 .myday-settings-gear[aria-expanded="true"]{background:var(--settings-menu-control)}
 #dataTools[hidden]{display:none!important}
+
+/* In-app help stays folded until it is needed. */
+.myday-help{font-size:13px;line-height:1.5}
+.admin-footer .myday-help .admin-heading{margin:10px 0 5px;font-size:14px}
+.myday-help :is(ol,ul){margin:6px 0 12px;padding-inline-start:20px}
+.myday-help li{margin-bottom:6px}
+.help-phrases{margin:0 0 12px}
+.help-phrases > div{padding:6px 8px;margin:0 0 5px;border-radius:8px;background:var(--settings-menu-control);color:var(--settings-menu-text)}
+.help-phrases dt{font-weight:700}
+.help-phrases dd{margin:1px 0 0}
+.myday-help .help-dictation-tip{font-size:12px}
