@@ -68,6 +68,20 @@ final class WidgetAgenda {
         return date != null && !date.isBefore(start) && date.isBefore(end) ? date : null;
     }
 
+    LocalDate weekPreviewDay(String value) {
+        LocalDate picked = selectedDay(value);
+        return picked != null ? picked : (selectedDay(today.toString()) != null ? today : start);
+    }
+
+    String dayIndicators(LocalDate day) {
+        boolean event = false, task = false;
+        for (Entry entry : entries(day)) {
+            if (entry.category == 2) task = true;
+            else event = true;
+        }
+        return (event ? "●" : "") + (event && task ? " " : "") + (task ? "✓" : "");
+    }
+
     List<Entry> entries(LocalDate date) { return days.getOrDefault(date, java.util.Collections.emptyList()); }
 
     WidgetAgenda(String mode, LocalDate selected, LocalDate today) {

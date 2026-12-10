@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:baselineAligned="false"
+    android:paddingBottom="4dp">
+    <LinearLayout android:id="@id/calendarCell0" style="@style/WidgetMonthCell"
+        android:layout_marginHorizontal="1dp" android:minHeight="58dp"
+        android:importantForAccessibility="yes" android:gravity="center">
+        <TextView android:id="@id/calendarFirst0" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:singleLine="true" android:ellipsize="end"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarDate0" style="@style/WidgetMonthDate"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarSecond0" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:importantForAccessibility="no"/>
+    </LinearLayout>
+    <LinearLayout android:id="@id/calendarCell1" style="@style/WidgetMonthCell"
+        android:layout_marginHorizontal="1dp" android:minHeight="58dp"
+        android:importantForAccessibility="yes" android:gravity="center">
+        <TextView android:id="@id/calendarFirst1" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:singleLine="true" android:ellipsize="end"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarDate1" style="@style/WidgetMonthDate"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarSecond1" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:importantForAccessibility="no"/>
+    </LinearLayout>
+    <LinearLayout android:id="@id/calendarCell2" style="@style/WidgetMonthCell"
+        android:layout_marginHorizontal="1dp" android:minHeight="58dp"
+        android:importantForAccessibility="yes" android:gravity="center">
+        <TextView android:id="@id/calendarFirst2" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:singleLine="true" android:ellipsize="end"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarDate2" style="@style/WidgetMonthDate"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarSecond2" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:importantForAccessibility="no"/>
+    </LinearLayout>
+    <LinearLayout android:id="@id/calendarCell3" style="@style/WidgetMonthCell"
+        android:layout_marginHorizontal="1dp" android:minHeight="58dp"
+        android:importantForAccessibility="yes" android:gravity="center">
+        <TextView android:id="@id/calendarFirst3" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:singleLine="true" android:ellipsize="end"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarDate3" style="@style/WidgetMonthDate"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarSecond3" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:importantForAccessibility="no"/>
+    </LinearLayout>
+    <LinearLayout android:id="@id/calendarCell4" style="@style/WidgetMonthCell"
+        android:layout_marginHorizontal="1dp" android:minHeight="58dp"
+        android:importantForAccessibility="yes" android:gravity="center">
+        <TextView android:id="@id/calendarFirst4" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:singleLine="true" android:ellipsize="end"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarDate4" style="@style/WidgetMonthDate"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarSecond4" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:importantForAccessibility="no"/>
+    </LinearLayout>
+    <LinearLayout android:id="@id/calendarCell5" style="@style/WidgetMonthCell"
+        android:layout_marginHorizontal="1dp" android:minHeight="58dp"
+        android:importantForAccessibility="yes" android:gravity="center">
+        <TextView android:id="@id/calendarFirst5" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:singleLine="true" android:ellipsize="end"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarDate5" style="@style/WidgetMonthDate"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarSecond5" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:importantForAccessibility="no"/>
+    </LinearLayout>
+    <LinearLayout android:id="@id/calendarCell6" style="@style/WidgetMonthCell"
+        android:layout_marginHorizontal="1dp" android:minHeight="58dp"
+        android:importantForAccessibility="yes" android:gravity="center">
+        <TextView android:id="@id/calendarFirst6" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:singleLine="true" android:ellipsize="end"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarDate6" style="@style/WidgetMonthDate"
+            android:importantForAccessibility="no"/>
+        <TextView android:id="@id/calendarSecond6" style="@style/WidgetMonthDate"
+            android:textSize="11sp" android:importantForAccessibility="no"/>
+    </LinearLayout>
+</LinearLayout>

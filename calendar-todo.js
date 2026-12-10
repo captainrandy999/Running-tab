@@ -41,6 +41,20 @@ const get=id=>doc.getElementById(id);
 const shortcut=get('toggleTodoCalendar');
 if(!bridge || !get('todoCalendarSettings'))return;
 let enabled=false,visibilityPending=false;
+const weekLayout=get('widgetWeekColumns');
+let weekLayoutSaved=false, weekLayoutWait;
+function requestWeekLayout(columns) {
+ if(!weekLayout)return;
+ const setting=get('widgetWeekSettings');
+ weekLayout.disabled=true;
+ clearTimeout(weekLayoutWait);
+ weekLayoutWait=setTimeout(()=>{
+  weekLayout.checked=weekLayoutSaved;
+  weekLayout.disabled=false;
+  if(!setting.hidden)notice('Could not change the widget layout. Try again.');
+ },2500);
+ try{bridge.postMessage(JSON.stringify({action:'widgetWeekLayout',columns}));}catch(e){}
+}
 let requestId=0,pending=false,calendarRows=[],lastUndo=null,undoTimer=null,links=new Set(),calendarDay='',daysAhead=21;
 let ack={};
 try{ack=JSON.parse(localStorage.getItem(KEY)||'{}')||{};if(Array.isArray(ack)||typeof ack!=='object')ack={};}catch(e){}
@@ -170,7 +184,14 @@ function render(taskLinks) {
 bridge.onmessage=event=>{
  let data;
  try{data=JSON.parse(event.data);}catch(e){return;}
- if(data.id!==requestId)return;
+ if(typeof data?.widgetWeekColumns==='boolean'&&weekLayout) {
+  clearTimeout(weekLayoutWait);
+  weekLayout.checked=weekLayoutSaved=data.widgetWeekColumns;
+  weekLayout.disabled=false;
+  get('widgetWeekSettings').hidden=false;
+  return;
+ }
+ if(data?.id!==requestId)return;
  pending=false;calendarRows=Array.isArray(data.events)&&data.enabled&&data.allowed?data.events:[];
  calendarDay=dateKey(new Date());
  updateSettings(data);render();
@@ -178,6 +199,8 @@ bridge.onmessage=event=>{
 
 };
 get('todoCalendarSettings').hidden=false;
+weekLayout?.addEventListener('change',()=>requestWeekLayout(weekLayout.checked));
+requestWeekLayout();
 function setVisible(next) {
  if(visibilityPending)return;
  request(next?'enable':'disable');

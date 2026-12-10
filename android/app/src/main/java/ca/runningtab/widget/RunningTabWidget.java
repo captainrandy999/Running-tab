@@ -45,13 +45,18 @@ public class RunningTabWidget extends AppWidgetProvider {
                 int delta = "previous".equals(action) ? -1 : 1;
                 date = (WidgetAgenda.MONTH.equals(mode) ? day.withDayOfMonth(1).plusMonths(delta)
                       : day.plusDays(WidgetAgenda.WEEK.equals(mode) ? delta * 7 : delta)).toString();
-            } else if (WidgetAgenda.MONTH.equals(mode) && (action == null || "pick".equals(action))) {
+            } else if ((WidgetAgenda.MONTH.equals(mode)
+                    || WidgetAgenda.WEEK.equals(mode) && SnapshotStore.weekColumns(context))
+                    && (action == null || "pick".equals(action))) {
+                String sourceMode = intent.getStringExtra("calendarPickMode");
+                if (sourceMode != null && !mode.equals(sourceMode)) return;
                 LocalDate now = LocalDate.now();
                 LocalDate day = new WidgetAgenda(mode, WidgetAgenda.widgetDay(date), now)
                         .selectedDay(intent.getStringExtra("calendarPickDay"));
                 if (day == null) return;
-                String previous = SnapshotStore.monthSelection(context, id);
-                SnapshotStore.selectMonthDay(context, id, day.toString().equals(previous) ? null : day.toString());
+                String previous = SnapshotStore.calendarSelection(context, id);
+                SnapshotStore.selectCalendarDay(context, id,
+                        WidgetAgenda.MONTH.equals(mode) && day.toString().equals(previous) ? null : day.toString());
                 update(context, AppWidgetManager.getInstance(context), id);
                 return;
             } else return;
@@ -152,7 +157,9 @@ public class RunningTabWidget extends AppWidgetProvider {
         String selected = SnapshotStore.tab(context, widgetId);
         String mode = SnapshotStore.calendarMode(context, widgetId);
         boolean calendar = mode != null;
-        String picked = WidgetAgenda.MONTH.equals(mode) ? SnapshotStore.monthSelection(context, widgetId) : null;
+        boolean weekColumns = WidgetAgenda.WEEK.equals(mode) && SnapshotStore.weekColumns(context);
+        String picked = WidgetAgenda.MONTH.equals(mode) || weekColumns
+                ? SnapshotStore.calendarSelection(context, widgetId) : null;
         String storedDate = calendar ? SnapshotStore.calendarDay(context, widgetId) : null;
         LocalDate date = WidgetAgenda.widgetDay(storedDate);
         WidgetPalette palette = SnapshotStore.palette(context, widgetId);
@@ -186,7 +193,7 @@ public class RunningTabWidget extends AppWidgetProvider {
         if (calendar) {
             view.setTextColor(R.id.widgetCalendarPeriod, text);
             WidgetAgenda agenda = new WidgetAgenda(mode, date, LocalDate.now());
-            LocalDate dayPreview = agenda.selectedDay(picked);
+            LocalDate dayPreview = WidgetAgenda.MONTH.equals(mode) ? agenda.selectedDay(picked) : null;
             view.setTextViewText(R.id.widgetCalendarPeriod, dayPreview == null
                     ? agenda.label(mode) : "‹  " + WidgetAgenda.dayLabel(dayPreview) + "  ·  Month");
             view.setContentDescription(R.id.widgetCalendarPeriod,
@@ -243,9 +250,10 @@ public class RunningTabWidget extends AppWidgetProvider {
             service.putExtra("mode", mode);
             service.putExtra("date", storedDate);
             service.putExtra("picked", picked);
+            service.putExtra("weekColumns", weekColumns);
         }
         String route = calendar ? mode + "/" + date : selected;
-        service.setData(Uri.parse("runningtab://widget/list/" + widgetId + "/" + route
+        service.setData(Uri.parse("runningtab://widget/list/" + widgetId + "/" + route + (weekColumns ? "/columns" : "")
                 + "/" + palette.id + (picked == null ? "" : "/" + picked)));
         view.setRemoteAdapter(R.id.widgetList, service);
         view.setEmptyView(R.id.widgetList, R.id.widgetEmpty);

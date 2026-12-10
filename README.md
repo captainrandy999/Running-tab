@@ -53,6 +53,8 @@ In the To-Do review, tap the **calendar date button** to open a month grid. Tap 
 
 ## Android home-screen widget (preview)
 
+**7-day layout (Android 3.33+):** Go to **Settings → Reminders & calendar → Widget calendar → Use columns in the 7-day view**. The calendar’s 7-day tab shows seven dates across. Tap one for its events and tasks below; the dot marks events and the checkmark marks due tasks. Overdue tasks remain in their separate list. Turn the switch off to restore rows. This setting stays on the device and doesn’t change your data.
+
 A native Android wrapper and **read-only, scrollable home-screen widget** are included under [android/](android/). The widget has Money, To-Do and Shopping tabs, shows full names and amounts, and opens the full app for entry editing. Tapping **🎤 Dictate** opens Android speech recognition in the app.
 
 - [Download the MyDay Android APK](https://github.com/captainrandy999/Running-tab/releases/download/widget-preview/myday.apk).

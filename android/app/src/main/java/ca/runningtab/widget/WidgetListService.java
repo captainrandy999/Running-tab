@@ -15,7 +15,8 @@ public class WidgetListService extends RemoteViewsService {
         String mode = intent.getStringExtra("mode");
         WidgetPalette palette = WidgetPalette.resolve(intent.getStringExtra("palette"), intent.getBooleanExtra("dark", false));
         if (WidgetAgenda.isMode(mode)) return new CalendarRows(getApplicationContext(),
-                mode, intent.getStringExtra("date"), intent.getStringExtra("picked"), palette);
+                mode, intent.getStringExtra("date"), intent.getStringExtra("picked"), palette,
+                intent.getBooleanExtra("weekColumns", false));
         return new Rows(getApplicationContext(), intent.getStringExtra("tab"), palette);
     }
 
@@ -30,6 +31,7 @@ public class WidgetListService extends RemoteViewsService {
             {R.id.calendarThird0, R.id.calendarThird1, R.id.calendarThird2, R.id.calendarThird3, R.id.calendarThird4, R.id.calendarThird5, R.id.calendarThird6}};
         private final Context context;
         private final String mode, date, picked;
+        private final boolean weekColumns;
         private final boolean dark;
         private final WidgetPalette palette;
         private final List<CalendarRow> items = new ArrayList<>();
@@ -44,14 +46,15 @@ public class WidgetListService extends RemoteViewsService {
 
         private WidgetAgenda agenda;
         private LocalDate selectedDay;
-        CalendarRows(Context context, String mode, String date, String picked, WidgetPalette palette) {
-            this.context = context; this.mode = mode; this.date = date; this.picked = picked; this.palette = palette; this.dark = palette.dark;
+        CalendarRows(Context context, String mode, String date, String picked, WidgetPalette palette, boolean weekColumns) {
+            this.context = context; this.mode = mode; this.date = date; this.picked = picked; this.weekColumns = weekColumns; this.palette = palette; this.dark = palette.dark;
         }
 
         @Override public void onCreate() {}
         @Override public void onDataSetChanged() {
             agenda = WidgetAgenda.load(context, mode, WidgetAgenda.widgetDay(date));
             items.clear();
+            if (weekColumns) items.add(new CalendarRow("", "", "", agenda.start));
             if ("error".equals(agenda.status))
                 items.add(new CalendarRow("Calendar events unavailable", "", "", null));
             if ("limited".equals(agenda.status))
@@ -67,8 +70,17 @@ public class WidgetListService extends RemoteViewsService {
                         items.add(new CalendarRow("", "", "", w));
                 }
             } else if (WidgetAgenda.WEEK.equals(mode)) {
-                for (LocalDate day = agenda.start; day.isBefore(agenda.end); day = day.plusDays(1))
-                    addDay(day, true);
+                if (weekColumns) {
+                    LocalDate day = agenda.weekPreviewDay(picked);
+                    if (agenda.entries(day).isEmpty()) {
+                        items.add(new CalendarRow("Nothing scheduled", "", agenda.heading(day), null));
+                    } else {
+                        addDay(day, true);
+                    }
+                } else {
+                    for (LocalDate day = agenda.start; day.isBefore(agenda.end); day = day.plusDays(1))
+                        addDay(day, true);
+                }
                 addOverdue();
             } else {
                 addOverdue();
@@ -105,7 +117,7 @@ public class WidgetListService extends RemoteViewsService {
             if (position < 0 || position >= items.size()) return null;
             CalendarRow item = items.get(position);
             if (item.week != null || "weekdays".equals(item.title) && item.detail.isEmpty())
-                return grid(item.week);
+                return weekColumns ? weekGrid() : grid(item.week);
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_row);
             row.setViewVisibility(R.id.rowDateHeading, item.heading.isEmpty()
                     ? android.view.View.GONE : android.view.View.VISIBLE);
@@ -124,6 +136,39 @@ public class WidgetListService extends RemoteViewsService {
             row.setTextViewText(R.id.rowTitle, item.title);
             row.setTextViewText(R.id.rowSubtitle, item.detail);
             return row;
+        }
+
+        private RemoteViews weekGrid() {
+            RemoteViews view = new RemoteViews(context.getPackageName(), R.layout.widget_week_columns);
+            LocalDate selected = agenda.weekPreviewDay(picked);
+            for (int i = 0; i < CELLS.length; i++) {
+                LocalDate day = agenda.start.plusDays(i);
+                boolean active = day.equals(selected);
+                boolean today = day.equals(agenda.today);
+                int ink = active ? palette.activeText : palette.text;
+                view.setInt(CELLS[i], "setBackgroundResource", active ? palette.active : palette.idle);
+                view.setTextViewText(TITLES[0][i], day.getDayOfWeek().getDisplayName(
+                        java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()));
+                view.setTextColor(TITLES[0][i], ink);
+                if (today && !active) {
+                    view.setInt(DATES[i], "setBackgroundResource", palette.active);
+                    view.setTextColor(DATES[i], palette.activeText);
+                } else {
+                    view.setTextColor(DATES[i], ink);
+                }
+                view.setTextViewText(DATES[i], Integer.toString(day.getDayOfMonth()));
+                String marks = agenda.dayIndicators(day);
+                view.setTextViewText(TITLES[1][i], marks);
+                view.setTextColor(TITLES[1][i], ink);
+                String description = agenda.heading(day)
+                        + (marks.contains("●") ? ", calendar events" : "")
+                        + (marks.contains("✓") ? ", due tasks" : "")
+                        + (marks.isEmpty() ? ", no scheduled items" : "")
+                        + (active ? ", selected" : "");
+                view.setContentDescription(CELLS[i], description);
+                view.setOnClickFillInIntent(CELLS[i], new Intent().putExtra("calendarPickMode", WidgetAgenda.WEEK).putExtra("calendarPickDay", day.toString()));
+            }
+            return view;
         }
 
         private RemoteViews grid(LocalDate first) {
@@ -166,7 +211,7 @@ public class WidgetListService extends RemoteViewsService {
                 }
                 if (inMonth) {
                     view.setContentDescription(cell, agenda.heading(date) + ", " + count + " items");
-                    view.setOnClickFillInIntent(cell, new Intent().putExtra("calendarPickDay", date.toString()));
+                    view.setOnClickFillInIntent(cell, new Intent().putExtra("calendarPickMode", WidgetAgenda.MONTH).putExtra("calendarPickDay", date.toString()));
                 }
             }
             return view;
@@ -185,7 +230,7 @@ public class WidgetListService extends RemoteViewsService {
         }
 
         @Override public RemoteViews getLoadingView() { return null; }
-        @Override public int getViewTypeCount() { return 2; }
+        @Override public int getViewTypeCount() { return 3; }
         @Override public long getItemId(int position) { return position; }
         @Override public boolean hasStableIds() { return false; }
     }

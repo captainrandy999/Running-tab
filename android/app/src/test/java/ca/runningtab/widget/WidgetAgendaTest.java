@@ -102,4 +102,21 @@ public final class WidgetAgendaTest {
         assertTrue(week.entries(yesterday).isEmpty());
         assertEquals(2, week.overdue.size());
     }
+    @Test public void weekColumnsOpenOnTodayAndFallbackToFirstDayOfOtherWeeks() throws Exception {
+        WidgetAgenda week = new WidgetAgenda(WidgetAgenda.WEEK, now, now);
+        LocalDate tomorrow = now.plusDays(1);
+        assertEquals(now, week.weekPreviewDay(null));
+        assertEquals(tomorrow, week.weekPreviewDay(tomorrow.toString()));
+        assertEquals(now, week.weekPreviewDay("2026-12-13"));
+        WidgetAgenda next = new WidgetAgenda(WidgetAgenda.WEEK, now.plusWeeks(1), now);
+        assertEquals(LocalDate.parse("2026-12-13"), next.weekPreviewDay(tomorrow.toString()));
+        week.populate(new JSONArray().put(task("overdue", "2026-12-08"))
+                    .put(task("task only", now.toString())).put(task("both", tomorrow.toString())),
+                new JSONArray().put(event("event", "2026-12-10T17:00:00Z", "2026-12-12T18:00:00Z", false)), zone);
+        assertEquals("", week.dayIndicators(now.minusDays(1)));
+        assertEquals(1, week.overdue.size());
+        assertEquals("✓", week.dayIndicators(now));
+        assertEquals("● ✓", week.dayIndicators(tomorrow));
+        assertEquals("●", week.dayIndicators(tomorrow.plusDays(1)));
+    }
 }

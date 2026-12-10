@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         new Scope("https://www.googleapis.com/auth/drive.appdata")
     );
     private static final int MAX_BACKUP_BYTES = 15000000;
-    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=118";
+    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=119";
 
     private WebView web;
     private final ExecutorService calendarQueries = Executors.newSingleThreadExecutor();
@@ -310,6 +310,13 @@ public class MainActivity extends Activity {
         if (raw == null || raw.length() > 8000 || calendarQueries.isShutdown()) return;
         try {
             JSONObject req = new JSONObject(raw);
+            if ("widgetWeekLayout".equals(req.optString("action"))) {
+                if (req.opt("columns") instanceof Boolean)
+                    SnapshotStore.setWeekColumns(this, req.optBoolean("columns"));
+                reply.postMessage(new JSONObject()
+                        .put("widgetWeekColumns", SnapshotStore.weekColumns(this)).toString());
+                return;
+            }
             var prefs = getPreferences(MODE_PRIVATE);
             switch (req.optString("action")) {
                 case "enable" -> {

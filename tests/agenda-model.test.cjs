@@ -24,7 +24,7 @@ test('widget date tabs and month cells each have in-widget controls',()=>{
  for(const mode of ['Today','Week','Month']) assert.match(layout,new RegExp('widget'+mode));
  const rows=read(java+'WidgetListService.java');
  assert.match(rows,/WidgetAgenda\.load/);
- assert.match(rows,/setOnClickFillInIntent\(cell, new Intent\(\).putExtra\("calendarPickDay"/);
+ assert.match(rows,/setOnClickFillInIntent\(cell,[^;]*"calendarPickDay"/);
  assert.match(rows,/OVERDUE TASKS/);
 });
 test('calendar permission is read-only and optional',()=>{
@@ -51,8 +51,8 @@ test('mic and calendar anchor to opposite sides of the bottom footer on every vi
 test('Month opens a day inside the widget and Week still shows all seven dates',()=>{
  const widget=read(java+'RunningTabWidget.java');
  const rows=read(java+'WidgetListService.java');
- const monthTap=widget.slice(widget.indexOf('} else if (WidgetAgenda.MONTH.equals(mode) &&'),widget.indexOf('SnapshotStore.setCalendar(context, id'));
- assert.match(monthTap,/selectMonthDay/);
+ const monthTap=widget.slice(widget.indexOf('} else if ((WidgetAgenda.MONTH.equals(mode)'),widget.indexOf('SnapshotStore.setCalendar(context, id'));
+ assert.match(monthTap,/selectCalendarDay/);
  assert.match(monthTap,/update\(context, AppWidgetManager/);
  assert.doesNotMatch(monthTap,/WidgetAgenda\.TODAY/);
  assert.match(rows,/if \(selectedDay != null\) \{\s*addDay\(selectedDay, false\)/);
@@ -108,4 +108,23 @@ test('date arrows and period label are directly above the unchanged bottom contr
  assert.match(widget,/setViewVisibility\(R.id.widgetCalendarNavigation, calendar \? View.VISIBLE : View.GONE/);
  assert.match(widget,/setOnClickPendingIntent\(R.id.widgetCalendarPrevious, calendarIntent\(context, widgetId, "previous"\)\)/);
  assert.match(widget,/setOnClickPendingIntent\(R.id.widgetCalendarNext, calendarIntent\(context, widgetId, "next"\)\)/);
+});
+
+test('week columns are opt-in, choose a date in-place and keep overdue tasks',()=>{
+ const layout=read(android+'res/layout/widget_week_columns.xml');
+ assert.equal((layout.match(/android:id="@id\/calendarCell[0-6]"/g)||[]).length,7);
+ assert.match(layout,/android:orientation="horizontal"/);
+ const widget=read(java+'RunningTabWidget.java');
+ assert.match(widget,/WidgetAgenda.WEEK.equals\(mode\) && SnapshotStore.weekColumns\(context\)/);
+ assert.match(widget,/sourceMode != null && !mode.equals\(sourceMode\)/);
+ const store=read(java+'SnapshotStore.java');
+ assert.match(store,/getBoolean\("widget_week_columns", false\)/);
+ assert.match(store,/putBoolean\("widget_week_columns", columns\)[\s\S]*?refreshAll\(context\)/);
+ const rows=read(java+'WidgetListService.java');
+ assert.match(rows,/weekPreviewDay\(picked\)/);
+ assert.match(rows,/setOnClickFillInIntent\(CELLS\[i\],[^;]*"calendarPickDay"/);
+ assert.match(rows,/dayIndicators\(day\)/);
+ const week=rows.split('} else if (WidgetAgenda.WEEK.equals(mode)) {')[1].split('addOverdue();')[0];
+ assert.match(week,/if \(weekColumns\)/);
+ assert.match(week,/for \(LocalDate day = agenda.start/);
 });

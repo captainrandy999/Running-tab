@@ -102,11 +102,20 @@ final class SnapshotStore {
         return prefs(context).getString("calendar_day_" + id, null);
     }
 
-    static String monthSelection(Context context, int id) {
+    static boolean weekColumns(Context context) {
+        return prefs(context).getBoolean("widget_week_columns", false);
+    }
+
+    static void setWeekColumns(Context context, boolean columns) {
+        prefs(context).edit().putBoolean("widget_week_columns", columns).apply();
+        RunningTabWidget.refreshAll(context);
+    }
+
+    static String calendarSelection(Context context, int id) {
         return prefs(context).getString("calendar_pick_" + id, null);
     }
 
-    static void selectMonthDay(Context context, int id, String day) {
+    static void selectCalendarDay(Context context, int id, String day) {
         prefs(context).edit().putString("calendar_pick_" + id, day).apply();
     }
 
