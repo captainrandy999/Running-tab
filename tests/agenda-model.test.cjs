@@ -73,16 +73,11 @@ test('month uses a title grid without instructions or an overdue roll-up',()=>{
  assert.match(widget,/Back to " \+ agenda.label/);
 });
 
-test('all calendar modes share one switcher row above the shortcuts and restore the normal top bars on exit',()=>{
+test('all calendar modes share one bottom switcher and restore the normal top bars on exit',()=>{
  const layout=read(android+'res/layout/widget_running_tab.xml');
- const start=layout.indexOf('id="@+id/widgetCalendarTabs"');
- const end=layout.indexOf('id="@+id/widgetQuickControls"');
- assert.ok(layout.indexOf('id="@+id/widgetList"')<start && start<end);
- const row=layout.slice(start,end);
- const footer=layout.slice(end);
+ const footer=layout.slice(layout.indexOf('id="@+id/widgetQuickControls"'));
  for(const name of ['CalendarTabs','Today','Week','Month']) {
-   assert.ok(row.includes('id="@+id/widget'+name+'"'));
-   assert.ok(!footer.includes('id="@+id/widget'+name+'"'));
+   assert.ok(footer.includes('id="@+id/widget'+name+'"'));
    assert.equal(layout.split('id="@+id/widget'+name+'"').length - 1,1);
  }
  const widget=read(java+'RunningTabWidget.java');
@@ -93,4 +88,18 @@ test('all calendar modes share one switcher row above the shortcuts and restore 
  const toggle=widget.slice(widget.indexOf('if ("toggle".equals(action))'),widget.indexOf('} else if (WidgetAgenda.isMode(action)'));
  assert.doesNotMatch(toggle,/setTab/);
  assert.match(widget,/String selected = SnapshotStore.tab\(context, widgetId\)/);
+});
+
+test('date arrows and period label are directly above the unchanged bottom controls',()=>{
+ const layout=read(android+'res/layout/widget_running_tab.xml');
+ const dateRow=layout.match(/<LinearLayout android:id="@\+id\/widgetCalendarNavigation"[\s\S]*?<\/LinearLayout>/)?.[0];
+ assert.ok(dateRow);
+ assert.ok(layout.indexOf('id="@+id/widgetList"')<layout.indexOf(dateRow));
+ assert.match(layout.slice(layout.indexOf(dateRow)+dateRow.length),/^\s*<FrameLayout android:id="@\+id\/widgetQuickControls"/);
+ for(const id of ['widgetCalendarPrevious','widgetCalendarPeriod','widgetCalendarNext'])
+   assert.ok(dateRow.includes('id="@+id/'+id+'"'));
+ const widget=read(java+'RunningTabWidget.java');
+ assert.match(widget,/setViewVisibility\(R.id.widgetCalendarNavigation, calendar \? View.VISIBLE : View.GONE/);
+ assert.match(widget,/setOnClickPendingIntent\(R.id.widgetCalendarPrevious, calendarIntent\(context, widgetId, "previous"\)\)/);
+ assert.match(widget,/setOnClickPendingIntent\(R.id.widgetCalendarNext, calendarIntent\(context, widgetId, "next"\)\)/);
 });

@@ -100,7 +100,7 @@ jobs:
             gh release upload widget-preview myday.apk day2day.apk running-tab-widget.apk --clobber
             gh release edit widget-preview \
               --title "MyDay Android widget (preview)" \
-              --notes "MyDay 3.27 moves Today, Week, and Month to their own row above the microphone and calendar shortcuts. Install over your existing version to keep your data."
+              --notes "MyDay 3.28 puts the date label and previous/next arrows above the original bottom row. The mic, Today, Week, Month, and calendar shortcut stay in that bottom row. Install over your existing version to keep your data."
           else
             gh release create widget-preview myday.apk day2day.apk running-tab-widget.apk \
               --title "MyDay Android widget (preview)" \
