@@ -28,6 +28,7 @@ final class WidgetAgenda {
     private static final DateTimeFormatter MONTH_NAME = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault());
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault());
     final LocalDate start, end, today;
+    final boolean month;
     final Map<LocalDate, List<Entry>> days = new HashMap<>();
     final List<Entry> overdue = new ArrayList<>();
     String status = "ok";
@@ -71,6 +72,7 @@ final class WidgetAgenda {
 
     WidgetAgenda(String mode, LocalDate selected, LocalDate today) {
         this.today = today;
+        this.month = MONTH.equals(mode);
         if (WEEK.equals(mode)) {
             start = selected.minusDays(selected.getDayOfWeek().getValue() % 7);
             end = start.plusDays(7);
@@ -144,7 +146,9 @@ final class WidgetAgenda {
                     Entry entry = new Entry(title.isEmpty() ? "Untitled task" : title,
                             monthOnly ? "Task · due this month" : "Task", day, 2, 0L);
                     if (day.isBefore(today)) overdue.add(entry);
-                    else if (!day.isBefore(start) && day.isBefore(end)) add(entry);
+                    // Month shows an overdue task on its original date, never as a second roll-up.
+                    if ((!day.isBefore(today) || month)
+                            && !day.isBefore(start) && day.isBefore(end)) add(entry);
                 }
                 if (!recurs) break;
                 LocalDate next = after(t, day, zone, null);

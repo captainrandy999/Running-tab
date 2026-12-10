@@ -2,11 +2,60 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:baselineAligned="false">
-    <TextView android:id="@+id/calendarCell0" style="@style/WidgetCalendarCell"/>
-    <TextView android:id="@+id/calendarCell1" style="@style/WidgetCalendarCell"/>
-    <TextView android:id="@+id/calendarCell2" style="@style/WidgetCalendarCell"/>
-    <TextView android:id="@+id/calendarCell3" style="@style/WidgetCalendarCell"/>
-    <TextView android:id="@+id/calendarCell4" style="@style/WidgetCalendarCell"/>
-    <TextView android:id="@+id/calendarCell5" style="@style/WidgetCalendarCell"/>
-    <TextView android:id="@+id/calendarCell6" style="@style/WidgetCalendarCell"/>
+    <LinearLayout android:id="@+id/calendarCell0" style="@style/WidgetMonthCell">
+        <TextView android:id="@+id/calendarDate0" style="@style/WidgetMonthDate"/>
+        <LinearLayout android:id="@+id/calendarChips0" style="@style/WidgetMonthChips">
+            <TextView android:id="@+id/calendarFirst0" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarSecond0" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarThird0" style="@style/WidgetMonthChip"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/calendarCell1" style="@style/WidgetMonthCell">
+        <TextView android:id="@+id/calendarDate1" style="@style/WidgetMonthDate"/>
+        <LinearLayout android:id="@+id/calendarChips1" style="@style/WidgetMonthChips">
+            <TextView android:id="@+id/calendarFirst1" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarSecond1" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarThird1" style="@style/WidgetMonthChip"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/calendarCell2" style="@style/WidgetMonthCell">
+        <TextView android:id="@+id/calendarDate2" style="@style/WidgetMonthDate"/>
+        <LinearLayout android:id="@+id/calendarChips2" style="@style/WidgetMonthChips">
+            <TextView android:id="@+id/calendarFirst2" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarSecond2" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarThird2" style="@style/WidgetMonthChip"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/calendarCell3" style="@style/WidgetMonthCell">
+        <TextView android:id="@+id/calendarDate3" style="@style/WidgetMonthDate"/>
+        <LinearLayout android:id="@+id/calendarChips3" style="@style/WidgetMonthChips">
+            <TextView android:id="@+id/calendarFirst3" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarSecond3" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarThird3" style="@style/WidgetMonthChip"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/calendarCell4" style="@style/WidgetMonthCell">
+        <TextView android:id="@+id/calendarDate4" style="@style/WidgetMonthDate"/>
+        <LinearLayout android:id="@+id/calendarChips4" style="@style/WidgetMonthChips">
+            <TextView android:id="@+id/calendarFirst4" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarSecond4" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarThird4" style="@style/WidgetMonthChip"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/calendarCell5" style="@style/WidgetMonthCell">
+        <TextView android:id="@+id/calendarDate5" style="@style/WidgetMonthDate"/>
+        <LinearLayout android:id="@+id/calendarChips5" style="@style/WidgetMonthChips">
+            <TextView android:id="@+id/calendarFirst5" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarSecond5" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarThird5" style="@style/WidgetMonthChip"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/calendarCell6" style="@style/WidgetMonthCell">
+        <TextView android:id="@+id/calendarDate6" style="@style/WidgetMonthDate"/>
+        <LinearLayout android:id="@+id/calendarChips6" style="@style/WidgetMonthChips">
+            <TextView android:id="@+id/calendarFirst6" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarSecond6" style="@style/WidgetMonthChip"/>
+            <TextView android:id="@+id/calendarThird6" style="@style/WidgetMonthChip"/>
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

@@ -44,18 +44,33 @@ test('mic and calendar anchor to opposite sides of the bottom footer on every vi
  assert.ok(footer && layout.indexOf(footer)>layout.indexOf('id="@+id/widgetList"'));
  assert.match(footer,/widgetMic"[^>]*android:layout_gravity="start\|bottom"/);
  assert.match(footer,/widgetCalendar"[^>]*android:layout_gravity="end\|bottom"/);
- assert.doesNotMatch(footer,/android:visibility="gone"/);
+ assert.doesNotMatch(footer,/widget(?:Mic|Calendar)"[^>]*android:visibility="gone"/);
  assert.equal((layout.match(/id="@\+id\/widgetCalendar"/g)||[]).length,1);
  assert.doesNotMatch(read(java+'RunningTabWidget.java'),/setViewVisibility\(R.id.widgetMic/);
 });
-test('Month updates only the day preview and Week shows all seven date headings',()=>{
+test('Month opens a day inside the widget and Week still shows all seven dates',()=>{
  const widget=read(java+'RunningTabWidget.java');
  const rows=read(java+'WidgetListService.java');
  const monthTap=widget.slice(widget.indexOf('} else if (WidgetAgenda.MONTH.equals(mode) &&'),widget.indexOf('SnapshotStore.setCalendar(context, id'));
  assert.match(monthTap,/selectMonthDay/);
- assert.match(monthTap,/notifyAppWidgetViewDataChanged/);
+ assert.match(monthTap,/update\(context, AppWidgetManager/);
  assert.doesNotMatch(monthTap,/WidgetAgenda\.TODAY/);
- assert.match(rows,/if \(selectedDay != null\) addDay\(selectedDay, true\)/);
+ assert.match(rows,/if \(selectedDay != null\) \{\s*addDay\(selectedDay, false\)/);
  assert.match(rows,/day\.isBefore\(agenda\.end\); day = day\.plusDays\(1\)\)\s*addDay\(day, true\)/);
  assert.match(rows,/heading \+ " · No items"/);
+});
+
+test('month uses a title grid without instructions or an overdue roll-up',()=>{
+ const rows=read(java+'WidgetListService.java');
+ const month=rows.slice(rows.indexOf('if (WidgetAgenda.MONTH.equals(mode))'),rows.indexOf('} else if (WidgetAgenda.WEEK.equals(mode))'));
+ assert.doesNotMatch(month,/addOverdue|Tap a date/);
+ assert.match(rows,/entry.title/);
+ assert.match(rows,/count - n\) \+ " more"/);
+ assert.match(rows,/Integer.toString\(date.getDayOfMonth\(\)\)/);
+ const layout=read(android+'res/layout/widget_calendar_week.xml');
+ for(let n=0;n<7;n++) for(const part of ['Cell','Date','First','Second','Third']) assert.match(layout,new RegExp('calendar'+part+n));
+ const widget=read(java+'RunningTabWidget.java');
+ assert.match(widget,/setViewVisibility\(R.id.widgetBrand, month \? View.GONE/);
+ assert.match(widget,/setViewVisibility\(R.id.widgetMonthTabs, month \? View.VISIBLE/);
+ assert.match(widget,/Back to " \+ agenda.label/);
 });

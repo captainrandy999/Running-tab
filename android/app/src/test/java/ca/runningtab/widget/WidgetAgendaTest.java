@@ -89,4 +89,17 @@ public final class WidgetAgendaTest {
         assertTrue(week.heading(now).startsWith("Today · "));
         assertEquals(7, java.time.temporal.ChronoUnit.DAYS.between(week.start, week.end));
     }
+    @Test public void monthShowsDatedOverdueTasksInTheirCellWhileWeekKeepsItsRollup() throws Exception {
+        LocalDate yesterday = now.minusDays(1);
+        JSONArray tasks = new JSONArray().put(task("outstanding", yesterday.toString()))
+                .put(task("prior month", "2026-11-30"));
+        WidgetAgenda month = new WidgetAgenda(WidgetAgenda.MONTH, now, now);
+        month.populate(tasks, new JSONArray(), zone);
+        assertEquals("outstanding", month.entries(yesterday).get(0).title);
+        assertTrue(month.entries(LocalDate.parse("2026-11-30")).isEmpty());
+        WidgetAgenda week = new WidgetAgenda(WidgetAgenda.WEEK, now, now);
+        week.populate(tasks, new JSONArray(), zone);
+        assertTrue(week.entries(yesterday).isEmpty());
+        assertEquals(2, week.overdue.size());
+    }
 }
