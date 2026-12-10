@@ -117,7 +117,7 @@ function updateSettings(payload) {
   if(openId===item.id)input.focus({preventScroll:true});
  }
 }
-function eventRow(e,today) {
+function eventRow(e,today,group) {
  const row=doc.createElement('div'),input=doc.createElement('input'),main=doc.createElement('div');
  const title=doc.createElement('div'),meta=doc.createElement('div'),date=doc.createElement('span');
  const icon=doc.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -128,6 +128,7 @@ function eventRow(e,today) {
  icon.append(line);
  row.className='task todo-item myday-calendar-row'+(today?' todo-item--today':' todo-item--open');
  row.dataset.calendarRow=e.key;
+ row.dataset.todoGroup=group;
  input.type='checkbox';
  const name=e.title||'Calendar event';
  title.className='task-name';title.append(doc.createTextNode(name),icon);
@@ -153,7 +154,7 @@ function eventRow(e,today) {
 function render(taskLinks) {
  if(taskLinks)links=taskLinks;
  const groups=group(calendarRows,new Date(),ack,links,daysAhead);
- for(const [name,events,isToday] of [['Urgent',groups.today,true],['Tomorrow',groups.tomorrow,false],['Upcoming',groups.upcoming,false],['Later',groups.later,false]]) {
+ for(const [name,events,keyGroup] of [['Urgent',groups.today,'urgent'],['Tomorrow',groups.tomorrow,'tomorrow'],['Upcoming',groups.upcoming,'upcoming'],['Later',groups.later,'later']]) {
   const list=get('todo'+name+'Rows'),heading=get(name==='Later'?'todoLater':'todo'+name+'Heading');
   if(!list||!heading)continue;
   const tasks=[...list.children].filter(el=>!el.dataset.calendarRow);
@@ -166,7 +167,7 @@ function render(taskLinks) {
     let row=old.get(event.key);
     old.delete(event.key);
     if(!row||row.dataset.calendarSignature!==signature) {
-     row?.remove();row=eventRow(event,isToday);row.dataset.calendarSignature=signature;
+     row?.remove();row=eventRow(event,keyGroup==='urgent',keyGroup);row.dataset.calendarSignature=signature;
     }
     const key=sortEvent(event);
     while(i<tasks.length && tasks[i].dataset.todoOrder<=key)i++;

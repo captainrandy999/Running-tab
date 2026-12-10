@@ -1344,3 +1344,22 @@ html[data-theme="dark"] .myday-app-header{background:var(--look-page,#101d29);co
 .tour-actions button{min-height:44px;margin:0;padding:8px 12px}
 .tour-actions button:disabled{opacity:.45}
 #mydayTourSkip{margin-right:auto}
+
+
+/* App-only: the date group, rather than the item status, colours each To-Do card. */
+#todoPanel [data-todo-group="urgent"]{--todo-card-ink:var(--todo-heading-urgent)}
+#todoPanel [data-todo-group="tomorrow"]{--todo-card-ink:var(--todo-heading-tomorrow)}
+#todoPanel [data-todo-group="upcoming"]{--todo-card-ink:var(--todo-heading-upcoming)}
+#todoPanel [data-todo-group="undated"]{--todo-card-ink:var(--todo-heading-undated)}
+#todoPanel [data-todo-group="notes"]{--todo-card-ink:var(--todo-heading-notes)}
+#todoPanel [data-todo-group="later"]{--todo-card-ink:var(--todo-heading-later)}
+#todoPanel [data-todo-group="completed"]{--todo-card-ink:var(--todo-heading-completed)}
+#todoPanel{--todo-card-surface:var(--look-panel,#ffffff)}
+html[data-theme="dark"] #todoPanel{--todo-card-surface:var(--look-panel,#1b2c39)}
+html[data-theme] #todoPanel .task.todo-item[data-todo-group]{
+ background:color-mix(in srgb,var(--todo-card-ink) 10%,var(--todo-card-surface))!important;
+ border-inline-start-color:var(--todo-card-ink)!important;
+}
+html[data-theme] #todoPanel .task.todo-item[data-todo-group] > input[type="checkbox"]{
+ accent-color:var(--todo-card-ink);
+}

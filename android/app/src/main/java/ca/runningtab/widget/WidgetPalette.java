@@ -22,14 +22,6 @@ enum WidgetPalette {
         this.text = text; this.muted = muted; this.secondary = secondary; this.activeText = activeText;
     }
 
-    // Keep these five heading inks in the same order as WidgetData.TODO_HEADINGS and app.css.
-    private static final int[] TODO_DAY = {0xff805719, 0xff00706f, 0xff245c99, 0xff536477, 0xff70449a};
-    private static final int[] TODO_NIGHT = {0xfff6cb82, 0xff76ddd1, 0xffa4ccff, 0xffacb9ca, 0xffdbb6fa};
-
-    int todoHeadingColor(int group) {
-        return (dark ? TODO_NIGHT : TODO_DAY)[group];
-    }
-
     static WidgetPalette find(String key) {
         for (WidgetPalette p : values()) if (p.id.equals(key)) return p;
         return null;

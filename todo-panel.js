@@ -83,20 +83,20 @@ function groupedRows(items,expandedNoteId,reference,keepLaterOpen=false){
  for(const t of items)groups[dueGroup(t,today,tomorrow,cutoff,sortKey(t,reference))].push(t);
  const cal=window.MyDayCalendarTodo;
  const tie=t=>cal.taskOrder(sortKey(t,reference),t.dueType==='day'&&t.notify&&!t.repeatPaused?(t.remindTime||'08:00'):null);
- const content=group=>cal?rows([...group].sort((a,b)=>tie(a).localeCompare(tie(b))),false,expandedNoteId,tie):
-  rows(group,false,expandedNoteId);
+ const content=(group,key)=>cal?rows([...group].sort((a,b)=>tie(a).localeCompare(tie(b))),false,expandedNoteId,tie,key):
+  rows(group,false,expandedNoteId,null,key);
  const main=[['urgent','Today & overdue','Urgent'],['tomorrow','Tomorrow','Tomorrow'],['upcoming','Upcoming','Upcoming'],['undated','Undated',null],['notes','Notes',null]].map(([key,heading,id])=>{
   const hasTasks=!!groups[key].length;
   if(cal&&id)return '<h3 class="todo-date-heading todo-date-heading--'+key+'" id="todo'+id+'Heading"'+
-   (hasTasks?'':' hidden')+'>'+heading+'</h3><div id="todo'+id+'Rows">'+content(groups[key])+'</div>';
-  return hasTasks?'<h3 class="todo-date-heading todo-date-heading--'+key+'">'+heading+'</h3>'+rows(groups[key],false,expandedNoteId):'';
+   (hasTasks?'':' hidden')+'>'+heading+'</h3><div id="todo'+id+'Rows">'+content(groups[key],key)+'</div>';
+  return hasTasks?'<h3 class="todo-date-heading todo-date-heading--'+key+'">'+heading+'</h3>'+content(groups[key],key):'';
  }).join('');
  const later=groups.later;
  if(!cal&&!later.length)return main;
  const open=keepLaterOpen||later.some(t=>t.id===expandedNoteId);
  return main+'<details id="todoLater"'+(open?' open':'')+(!later.length?' hidden':'')+
   '><summary><span>Later</span> <span class="todo-later-count">'+later.length+'</span></summary>'+
-  (cal?'<div id="todoLaterRows">'+content(later)+'</div>':content(later))+'</details>';
+  (cal?'<div id="todoLaterRows">'+content(later,'later')+'</div>':content(later,'later'))+'</details>';
 }
 let lastRenderedDay='';
 function taskAppearance(t){
@@ -186,7 +186,8 @@ function changeSubtask(id,expected,index,undo=false){
   return true;
  }catch(e){status('Could not update this thought.',true);return false;}
 }
-function rows(items,completed=false,expandedNoteId=null,sortOrder=null){
+function rows(items,completed=false,expandedNoteId=null,sortOrder=null,group=completed?'completed':null){
+ const groupAttr=group?' data-todo-group="'+esc(group)+'"':'';
  return items.map(t=>{
   const isNote=t.kind==='note';
   const hasBody=typeof t.body==='string'&&t.body.trim().length>0;
@@ -202,7 +203,7 @@ function rows(items,completed=false,expandedNoteId=null,sortOrder=null){
   if(t.dueType==='day'&&t.notify&&!t.repeatPaused)details.push('🔔 '+esc(t.remindTime||'08:00'));
   if(t.repeat)details.push('🔁 '+esc(repeat().describe(t.repeat))+(t.repeatPaused?' (paused)':''));
   const meta=badge||details.length?'<div class="task-meta">'+badge+(details.length?'<span class="task-date-label">'+details.join(' · ')+'</span>':'')+'</div>':'';
-  if(t.bill)return '<div class="task todo-item todo-item--'+appearance.tone+' bill-todo-row"'+
+  if(t.bill)return '<div class="task todo-item todo-item--'+appearance.tone+' bill-todo-row"'+groupAttr+
     (sortOrder?' data-todo-order="'+esc(sortOrder(t))+'"':'')+
     '><div class="task-main"><button type="button" class="bill-todo-link task-name" data-open-bill="'+esc(t.id)+'">'+title+'</button>'+meta+'</div></div>';
   // All entries expand. A normal To-Do retains its title and remains a To-Do
@@ -236,7 +237,7 @@ function rows(items,completed=false,expandedNoteId=null,sortOrder=null){
      +'<div class="task-reminder-actions"><button type="submit" class="primary small">Save date & alert</button>'
      +'<button type="button" class="secondary small" data-reminder-cancel="'+esc(t.id)+'">Cancel</button></div></form>':'');
   
-  return '<div class="task todo-item todo-item--'+appearance.tone+(t.done?' done':'')+' note-task'+(isNote?' saved-note':'')+'"'+(sortOrder?' data-todo-order="'+esc(sortOrder(t))+'"':'')+'><input type="checkbox" data-toggle="'+esc(t.id)+'" '+(t.done?'checked':'')+' aria-label="Mark '+title+(t.done?' not done':' complete')+'"><div class="task-main">'+content+'</div>'+'</div>';
+  return '<div class="task todo-item todo-item--'+appearance.tone+(t.done?' done':'')+' note-task'+(isNote?' saved-note':'')+'"'+groupAttr+(sortOrder?' data-todo-order="'+esc(sortOrder(t))+'"':'')+'><input type="checkbox" data-toggle="'+esc(t.id)+'" '+(t.done?'checked':'')+' aria-label="Mark '+title+(t.done?' not done':' complete')+'"><div class="task-main">'+content+'</div>'+'</div>';
  }).join('');
 }
 function render(expandedNoteId=null){
