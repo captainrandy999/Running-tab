@@ -638,9 +638,11 @@ main#runningTabApp{padding-top:10px!important;padding-bottom:var(--app-dock-clea
  position:fixed;z-index:60;bottom:var(--app-dock-bottom);inset-inline:0;
  width:min(440px,calc(100% - 22px));margin-inline:auto;
 }
-html[data-app-nav="top"]{--app-dock-clearance:calc(28px + env(safe-area-inset-bottom, 0px))}
+html:is([data-app-nav="top"],[data-app-nav="compact-top"]){--app-dock-clearance:calc(28px + env(safe-area-inset-bottom, 0px))}
 html[data-app-nav="top"] .bottom-nav{position:static;width:auto;margin:0 0 14px}
-html[data-app-nav^="compact-"] .bottom-nav{width:min(293.3px,calc((100% - 22px) * .6667));margin-inline:0;padding:4px}
+html[data-app-nav^="compact-"] .bottom-nav{width:min(293.3px,calc((100vw - 22px) * .6667),100%);margin-inline:0;padding:4px}
+html[data-app-nav="compact-center"] .bottom-nav{margin-inline:auto}
+html[data-app-nav="compact-top"] .bottom-nav{position:static;margin:0 auto 14px}
 html[data-app-nav="compact-left"] .bottom-nav{left:max(11px,env(safe-area-inset-left, 0px));right:auto}
 html[data-app-nav="compact-right"] .bottom-nav{right:max(11px,env(safe-area-inset-right, 0px));left:auto}
 html[data-app-nav^="compact-"] .bottom-nav .tabs{gap:3px!important}
