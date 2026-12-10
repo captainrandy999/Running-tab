@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         new Scope("https://www.googleapis.com/auth/drive.appdata")
     );
     private static final int MAX_BACKUP_BYTES = 15000000;
-    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=99";
+    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=108";
 
     private WebView web;
     private final ExecutorService calendarQueries = Executors.newSingleThreadExecutor();
@@ -376,6 +376,12 @@ public class MainActivity extends Activity {
     }
 
     private final class BrowserBridge {
+        @JavascriptInterface public void setWidgetPalette(String name) {
+            runOnUiThread(() -> {
+                if (web != null && web.getUrl() != null && isTrusted(Uri.parse(web.getUrl())))
+                    SnapshotStore.setAppPalette(MainActivity.this, name);
+            });
+        }
         @JavascriptInterface public void snapshot(String money, String todo, String shopping) {
             runOnUiThread(() -> {
                 SnapshotStore.save(MainActivity.this, money, todo, shopping);
@@ -447,6 +453,8 @@ public class MainActivity extends Activity {
                window.__rtWidgetSnapshot?.(); return;
              }
              window.__rtBridgeReady=true;
+             const palette = window.MyDayTheme?.current?.();
+             if (palette) window.RunningTabAndroid.setWidgetPalette(palette);
              const keys=['running-tab-simple-v1','running-tab-todo-v1','running-tab-shopping-v1','running-tab-stores-v1'];
              const sync=()=>{
                try {

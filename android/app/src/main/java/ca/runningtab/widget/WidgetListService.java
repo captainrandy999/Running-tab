@@ -2,7 +2,6 @@ package ca.runningtab.widget;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
 import java.util.ArrayList;
@@ -14,10 +13,10 @@ import android.view.View;
 public class WidgetListService extends RemoteViewsService {
     @Override public RemoteViewsFactory onGetViewFactory(Intent intent) {
         String mode = intent.getStringExtra("mode");
+        WidgetPalette palette = WidgetPalette.resolve(intent.getStringExtra("palette"), intent.getBooleanExtra("dark", false));
         if (WidgetAgenda.isMode(mode)) return new CalendarRows(getApplicationContext(),
-                mode, intent.getStringExtra("date"), intent.getStringExtra("picked"),
-                intent.getBooleanExtra("dark", false));
-        return new Rows(getApplicationContext(), intent.getStringExtra("tab"), intent.getBooleanExtra("dark", false));
+                mode, intent.getStringExtra("date"), intent.getStringExtra("picked"), palette);
+        return new Rows(getApplicationContext(), intent.getStringExtra("tab"), palette);
     }
 
     private static final class CalendarRows implements RemoteViewsFactory {
@@ -32,6 +31,7 @@ public class WidgetListService extends RemoteViewsService {
         private final Context context;
         private final String mode, date, picked;
         private final boolean dark;
+        private final WidgetPalette palette;
         private final List<CalendarRow> items = new ArrayList<>();
 
         private static final class CalendarRow {
@@ -44,8 +44,8 @@ public class WidgetListService extends RemoteViewsService {
 
         private WidgetAgenda agenda;
         private LocalDate selectedDay;
-        CalendarRows(Context context, String mode, String date, String picked, boolean dark) {
-            this.context = context; this.mode = mode; this.date = date; this.picked = picked; this.dark = dark;
+        CalendarRows(Context context, String mode, String date, String picked, WidgetPalette palette) {
+            this.context = context; this.mode = mode; this.date = date; this.picked = picked; this.palette = palette; this.dark = palette.dark;
         }
 
         @Override public void onCreate() {}
@@ -118,20 +118,18 @@ public class WidgetListService extends RemoteViewsService {
             row.setViewVisibility(R.id.rowSubtitle, item.detail.isEmpty() ? View.GONE : View.VISIBLE);
             row.setTextColor(R.id.rowDateHeadingText, head);
             row.setInt(R.id.rowDateHeadingLine, "setBackgroundColor", (head & 0xffffff) | 0x66000000);
-            row.setInt(R.id.rowRoot, "setBackgroundResource", idle());
-            row.setTextColor(R.id.rowTitle, dark ? 0xffedf4fa : 0xff203348);
-            row.setTextColor(R.id.rowSubtitle, dark ? 0xffa9bccf : 0xff536c7d);
+            row.setInt(R.id.rowRoot, "setBackgroundResource", palette.idle);
+            row.setTextColor(R.id.rowTitle, palette.text);
+            row.setTextColor(R.id.rowSubtitle, palette.muted);
             row.setTextViewText(R.id.rowTitle, item.title);
             row.setTextViewText(R.id.rowSubtitle, item.detail);
             return row;
         }
 
-        private int idle() { return dark ? R.drawable.widget_tab_dark_idle : R.drawable.widget_tab_idle; }
-
         private RemoteViews grid(LocalDate first) {
             RemoteViews view = new RemoteViews(context.getPackageName(), R.layout.widget_calendar_week);
-            int normal = dark ? 0xffedf4fa : 0xff203348;
-            int muted = dark ? 0xffa9bccf : 0xff536c7d;
+            int normal = palette.text;
+            int muted = palette.muted;
             for (int i = 0; i < CELLS.length; i++) {
                 int cell = CELLS[i];
                 int number = DATES[i];
@@ -148,10 +146,10 @@ public class WidgetListService extends RemoteViewsService {
                 boolean today = date.equals(agenda.today);
                 view.setTextViewText(number, Integer.toString(date.getDayOfMonth()));
                 view.setTextColor(number, !inMonth ? (dark ? 0xff708294 : 0xff778897)
-                        : today ? Color.WHITE : i == 0 ? (dark ? 0xffffa7a7 : 0xffa23d45) : normal);
+                        : today ? palette.activeText : i == 0 ? (dark ? 0xffffa7a7 : 0xffa23d45) : normal);
                 if (today && inMonth) {
                     view.setInt(number, "setBackgroundResource",
-                            dark ? R.drawable.widget_tab_dark_active : R.drawable.widget_tab_active);
+                            palette.active);
                 }
                 for (int n = 0; n < TITLES.length; n++) {
                     int title = TITLES[n][i];
@@ -196,12 +194,13 @@ public class WidgetListService extends RemoteViewsService {
         private final Context context;
         private final String tab;
         private final boolean dark;
+        private final WidgetPalette palette;
         private List<WidgetData.Row> items = new ArrayList<>();
 
-        Rows(Context context, String tab, boolean dark) {
+        Rows(Context context, String tab, WidgetPalette palette) {
             this.context = context;
             this.tab = tab == null ? SnapshotStore.MONEY : tab;
-            this.dark = dark;
+            this.palette = palette; this.dark = palette.dark;
         }
         @Override public void onCreate() { onDataSetChanged(); }
         @Override public void onDataSetChanged() { items = WidgetData.rows(context, tab); }
@@ -221,14 +220,9 @@ public class WidgetListService extends RemoteViewsService {
                 row.setTextColor(R.id.rowDateHeadingText, color);
                 row.setInt(R.id.rowDateHeadingLine, "setBackgroundColor", (color & 0x00ffffff) | 0x66000000);
             }
-            row.setInt(R.id.rowRoot, "setBackgroundResource",
-                    dark ? R.drawable.widget_tab_dark_idle : R.drawable.widget_tab_idle);
-            row.setTextColor(R.id.rowTitle, dark
-                    ? android.graphics.Color.rgb(237, 244, 250)
-                    : android.graphics.Color.rgb(32, 51, 72));
-            row.setTextColor(R.id.rowSubtitle, dark
-                    ? android.graphics.Color.rgb(169, 188, 207)
-                    : android.graphics.Color.rgb(83, 108, 125));
+            row.setInt(R.id.rowRoot, "setBackgroundResource", palette.idle);
+            row.setTextColor(R.id.rowTitle, palette.text);
+            row.setTextColor(R.id.rowSubtitle, palette.muted);
             row.setTextViewText(R.id.rowTitle, item.title);
             row.setTextViewText(R.id.rowSubtitle, item.subtitle);
             row.setViewVisibility(R.id.rowSubtitle, item.subtitle == null || item.subtitle.trim().isEmpty()

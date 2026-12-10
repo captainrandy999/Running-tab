@@ -155,25 +155,26 @@ public class RunningTabWidget extends AppWidgetProvider {
         String picked = WidgetAgenda.MONTH.equals(mode) ? SnapshotStore.monthSelection(context, widgetId) : null;
         String storedDate = calendar ? SnapshotStore.calendarDay(context, widgetId) : null;
         LocalDate date = WidgetAgenda.widgetDay(storedDate);
-        boolean dark = SnapshotStore.dark(context, widgetId);
+        WidgetPalette palette = SnapshotStore.palette(context, widgetId);
+        boolean dark = palette.dark;
+        boolean override = SnapshotStore.paletteOverridden(context, widgetId);
         RemoteViews view = new RemoteViews(context.getPackageName(), R.layout.widget_running_tab);
-        int text = dark ? Color.rgb(237, 244, 250) : Color.rgb(22, 59, 89);
-        int muted = dark ? Color.rgb(169, 188, 207) : Color.rgb(100, 122, 138);
-        int secondary = dark ? Color.rgb(208, 224, 237) : Color.rgb(72, 101, 122);
-        int idleBackground = dark ? R.drawable.widget_tab_dark_idle : R.drawable.widget_tab_idle;
-        int activeBackground = dark ? R.drawable.widget_tab_dark_active : R.drawable.widget_tab_active;
-        view.setInt(R.id.widgetRoot, "setBackgroundResource",
-                dark ? R.drawable.widget_background_dark : R.drawable.widget_background);
+        int text = palette.text;
+        int muted = palette.muted;
+        int secondary = palette.secondary;
+        int idleBackground = palette.idle;
+        int activeBackground = palette.active;
+        view.setInt(R.id.widgetRoot, "setBackgroundResource", palette.panel);
         view.setTextColor(R.id.widgetTitle, text);
         view.setTextColor(R.id.widgetMic, text);
         view.setInt(R.id.widgetMic, "setBackgroundResource", idleBackground);
-        view.setTextViewText(R.id.widgetTheme, dark ? "☀" : "☾");
+        view.setTextViewText(R.id.widgetTheme, override ? "↺" : dark ? "☀" : "☾");
         view.setTextColor(R.id.widgetTheme, text);
         view.setInt(R.id.widgetTheme, "setBackgroundResource", idleBackground);
         view.setContentDescription(R.id.widgetTheme,
-                dark ? "Switch to daytime mode" : "Switch to night mode");
+                override ? "Follow the MyDay app theme" : dark ? "Use daytime mode for this widget" : "Use night mode for this widget");
         view.setInt(R.id.widgetCalendar, "setBackgroundResource", calendar ? activeBackground : idleBackground);
-        view.setImageViewResource(R.id.widgetCalendar, dark || calendar ? R.drawable.widget_calendar_dark : R.drawable.widget_calendar);
+        view.setImageViewResource(R.id.widgetCalendar, (calendar ? palette.usesLightActiveInk() : dark) ? R.drawable.widget_calendar_dark : R.drawable.widget_calendar);
         view.setOnClickPendingIntent(R.id.widgetCalendar, calendarIntent(context, widgetId, "toggle"));
         view.setContentDescription(R.id.widgetCalendar, calendar ? "Return to MyDay lists" : "Show calendar in widget");
         view.setViewVisibility(R.id.widgetRegularTabs, calendar ? View.GONE : View.VISIBLE);
@@ -203,7 +204,7 @@ public class RunningTabWidget extends AppWidgetProvider {
                 String tab = WidgetAgenda.MODES[n];
                 boolean active = tab.equals(mode);
                 view.setInt(CALENDAR_BUTTONS[n], "setBackgroundResource", active ? activeBackground : idleBackground);
-                view.setTextColor(CALENDAR_BUTTONS[n], active ? Color.WHITE : secondary);
+                view.setTextColor(CALENDAR_BUTTONS[n], active ? palette.activeText : secondary);
                 view.setOnClickPendingIntent(CALENDAR_BUTTONS[n], calendarIntent(context, widgetId, tab));
             }
         }
@@ -218,7 +219,7 @@ public class RunningTabWidget extends AppWidgetProvider {
             boolean active = TABS[n].equals(selected);
             view.setInt(BUTTONS[n], "setBackgroundResource",
                     active ? activeBackground : idleBackground);
-            view.setTextColor(BUTTONS[n], active ? Color.WHITE : secondary);
+            view.setTextColor(BUTTONS[n], active ? palette.activeText : secondary);
             view.setOnClickPendingIntent(BUTTONS[n], switchIntent(context, widgetId, n));
         }
         view.setOnClickPendingIntent(R.id.widgetMic, activityIntent(context, widgetId, selected, true, false));
@@ -237,7 +238,7 @@ public class RunningTabWidget extends AppWidgetProvider {
         Intent service = new Intent(context, WidgetListService.class);
         service.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
         service.putExtra("tab", selected);
-        service.putExtra("dark", dark);
+        service.putExtra("palette", palette.id);
         if (calendar) {
             service.putExtra("mode", mode);
             service.putExtra("date", storedDate);
@@ -245,7 +246,7 @@ public class RunningTabWidget extends AppWidgetProvider {
         }
         String route = calendar ? mode + "/" + date : selected;
         service.setData(Uri.parse("runningtab://widget/list/" + widgetId + "/" + route
-                + "/" + (dark ? "night" : "day") + (picked == null ? "" : "/" + picked)));
+                + "/" + palette.id + (picked == null ? "" : "/" + picked)));
         view.setRemoteAdapter(R.id.widgetList, service);
         view.setEmptyView(R.id.widgetList, R.id.widgetEmpty);
         view.setPendingIntentTemplate(R.id.widgetList,

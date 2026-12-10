@@ -45,12 +45,42 @@ final class SnapshotStore {
         RunningTabWidget.refreshAll(context);
     }
 
-    static boolean dark(Context context, int widgetId) {
-        return prefs(context).getBoolean("dark_" + widgetId, false);
+    private static final String APP_PALETTE = "app_palette";
+    private static final String WIDGET_OVERRIDE = "palette_override_";
+
+    static WidgetPalette palette(Context context, int widgetId) {
+        SharedPreferences p = prefs(context);
+        WidgetPalette override = WidgetPalette.find(p.getString(WIDGET_OVERRIDE + widgetId, null));
+        if (override != null) return override;
+        return WidgetPalette.resolve(p.getString(APP_PALETTE, null), p.getBoolean("dark_" + widgetId, false));
+    }
+
+    static boolean paletteOverridden(Context context, int widgetId) {
+        return prefs(context).contains(WIDGET_OVERRIDE + widgetId);
+    }
+
+    static void setAppPalette(Context context, String requested) {
+        WidgetPalette palette = WidgetPalette.find(requested);
+        if (palette == null) return;
+        SharedPreferences p = prefs(context);
+        if (palette.id.equals(p.getString(APP_PALETTE, null))) return;
+        SharedPreferences.Editor edit = p.edit().putString(APP_PALETTE, palette.id);
+        for (String key : p.getAll().keySet()) if (key.startsWith(WIDGET_OVERRIDE)) edit.remove(key);
+        edit.apply();
+        RunningTabWidget.refreshAll(context);
     }
 
     static void toggleDark(Context context, int widgetId) {
-        prefs(context).edit().putBoolean("dark_" + widgetId, !dark(context, widgetId)).apply();
+        SharedPreferences p = prefs(context);
+        String key = WIDGET_OVERRIDE + widgetId;
+        WidgetPalette appPalette = WidgetPalette.find(p.getString(APP_PALETTE, null));
+        if (appPalette == null) {
+            p.edit().putBoolean("dark_" + widgetId, !palette(context, widgetId).dark).apply();
+        } else if (p.contains(key)) {
+            p.edit().remove(key).apply();
+        } else {
+            p.edit().putString(key, appPalette.oppositeMode().id).apply();
+        }
     }
 
     static String tab(Context context, int widgetId) {
@@ -86,7 +116,7 @@ final class SnapshotStore {
     }
 
     static void forgetTab(Context context, int widgetId) {
-        prefs(context).edit().remove("tab_" + widgetId).remove("dark_" + widgetId)
+        prefs(context).edit().remove("tab_" + widgetId).remove("dark_" + widgetId).remove(WIDGET_OVERRIDE + widgetId)
                 .remove("calendar_mode_" + widgetId).remove("calendar_day_" + widgetId).remove("calendar_pick_" + widgetId).apply();
     }
 }
