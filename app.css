@@ -1107,3 +1107,66 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 .money-bill-alert .reminder-check{margin:0 0 6px}
 .bill-todo-row{grid-template-columns:minmax(0,1fr)}
 .bill-todo-link{background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
+
+/* Appearance palettes. Leave due-state colours and destructive actions alone. */
+.theme-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.theme-option{position:relative;display:flex;align-items:center;gap:6px;min-height:42px;padding:5px 6px;border:1px solid var(--look-line,#b7cbd8);border-radius:10px;font-size:12px;font-weight:700;cursor:pointer}
+.theme-option input{position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:0;clip-path:inset(50%);overflow:hidden}
+.theme-option:has(input:checked){border-color:var(--look-edge,#3e8590);box-shadow:inset 0 0 0 1px var(--look-edge,#3e8590)}
+.theme-option:has(input:focus-visible){outline:2px solid var(--look-edge,#336d90);outline-offset:2px}
+html[data-theme="dark"] .theme-option{border-color:var(--look-line,#557185)}
+html[data-theme="dark"] .theme-option:has(input:checked){border-color:var(--look-edge,#9dc0d3);box-shadow:inset 0 0 0 1px var(--look-edge,#9dc0d3)}
+.theme-swatch{width:15px;height:15px;flex:none;border:1px solid #536579;border-radius:50%;background:linear-gradient(135deg,var(--swatch-base) 50%,var(--swatch-accent) 50%)}
+[data-swatch="light"]{--swatch-base:#eef5f8;--swatch-accent:#163b59}
+[data-swatch="dark"]{--swatch-base:#1b2c39;--swatch-accent:#56b9a4}
+[data-swatch="forest"]{--swatch-base:#e2ebd9;--swatch-accent:#346349}
+[data-swatch="clay"]{--swatch-base:#f5e1d5;--swatch-accent:#8b4534}
+[data-swatch="ocean"]{--swatch-base:#173544;--swatch-accent:#6bd8ed}
+[data-swatch="plum"]{--swatch-base:#382843;--swatch-accent:#dfb3eb}
+@media(max-width:340px){.theme-picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+html[data-palette="forest"]{
+ --look-page:#e8efe2;--look-wash:#d6e5cd;--look-panel:#f6faf1;--look-field:#fcfdf9;
+ --look-control:#e5eddb;--look-edge:#6e8b76;--look-line:#a9bca7;--look-action:#315b45;
+ --look-active:#c3dfa9;--look-active-text:#243e2d;--look-text:#263b31;--look-muted:#486052;
+}
+html[data-palette="clay"]{
+ --look-page:#f7e9e0;--look-wash:#efd3c1;--look-panel:#fff7ee;--look-field:#fffdfa;
+ --look-control:#f6e3d7;--look-edge:#a56f5e;--look-line:#d2ac9b;--look-action:#874434;
+ --look-active:#efbb9c;--look-active-text:#54291e;--look-text:#492f29;--look-muted:#694d44;
+}
+html[data-palette="ocean"]{
+ --look-page:#091e28;--look-wash:#123645;--look-panel:#112f3b;--look-field:#0d2631;
+ --look-control:#1d4352;--look-edge:#6bafbd;--look-line:#517986;--look-action:#1a6177;
+ --look-active:#80dceb;--look-active-text:#102f3b;--look-text:#edfbff;--look-muted:#bbd6de;
+}
+html[data-palette="plum"]{
+ --look-page:#24192c;--look-wash:#452950;--look-panel:#392944;--look-field:#2e2038;
+ --look-control:#50375c;--look-edge:#ad8db8;--look-line:#866990;--look-action:#774689;
+ --look-active:#dfb3eb;--look-active-text:#382244;--look-text:#faefff;--look-muted:#dfcbe5;
+}
+html[data-theme][data-palette]{
+ --navy:var(--look-action);--ink:var(--look-text);--teal:var(--look-edge);--soft:var(--look-control);
+ --line:var(--look-line);--app-controls-border:2px solid var(--look-edge);
+ background:var(--look-page);color:var(--look-text);
+}
+html[data-theme][data-palette] body{background:linear-gradient(160deg,var(--look-wash) 0,var(--look-page) 360px)!important;color:var(--look-text)}
+html[data-theme][data-palette] :is(.card,.stat,.bottom-nav,.compact-data,.app-settings,.web-auth-gate,.web-auth-card,.long-note-overlay,.myday-tag-drawer,.calendar-popup){
+ background:var(--look-panel)!important;color:var(--look-text)!important;border-color:var(--look-line)!important
+}
+html[data-theme][data-palette] :is(.bottom-nav,#entry.card){border-color:var(--look-edge)!important}
+html[data-theme][data-palette] :is(.info,.hint,.label,.task-empty,.admin-heading,.admin-toggle,.admin-sync-indicator){color:var(--look-muted)!important}
+html[data-theme][data-palette] :is(input:not([type="checkbox"],[type="radio"]),select,textarea){
+ background:var(--look-field)!important;color:var(--look-text)!important;border-color:var(--look-line)!important
+}
+html[data-theme][data-palette] :is(input,textarea)::placeholder{color:var(--look-muted)}
+html[data-theme][data-palette] :is(.callout,button.secondary,button.outline,.calendar-trigger,.calendar-arrow){
+ background:var(--look-control)!important;color:var(--look-text)!important;border-color:var(--look-line)!important
+}
+html[data-theme][data-palette] button.primary:not(.next-action){background:var(--look-action)!important;color:white!important}
+html[data-theme][data-palette] #runningTabApp .bottom-nav .tabs .tab-switch:not(.active){
+ background:var(--look-control)!important;color:var(--look-text)!important;border-color:var(--look-line)!important
+}
+html[data-theme][data-palette] #runningTabApp .bottom-nav .tabs .tab-switch.active{
+ background:var(--look-active)!important;color:var(--look-active-text)!important;border-color:var(--look-edge)!important;box-shadow:none!important
+}
