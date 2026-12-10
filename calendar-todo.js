@@ -45,7 +45,7 @@ const weekLayout=get('widgetWeekColumns'), rollingWeek=get('widgetRollingWeek');
 let weekLayoutSaved=false, rollingWeekSaved=false, weekLayoutWait;
 function requestWeekLayout(columns,rolling) {
  if(!weekLayout)return;
- const setting=get('widgetWeekSettings');
+ const setting=get('widgetSettingsDetail');
  weekLayout.disabled=true;
  if(rollingWeek)rollingWeek.disabled=true;
  clearTimeout(weekLayoutWait);
@@ -195,7 +195,7 @@ bridge.onmessage=event=>{
    rollingWeek.disabled=false;
    get('widgetRollingWeekRow').hidden=false;
   }
-  get('widgetWeekSettings').hidden=false;
+  get('widgetSettingsDetail').hidden=false;
   return;
  }
  if(data?.id!==requestId)return;
