@@ -17,7 +17,6 @@ public class RunningTabWidget extends AppWidgetProvider {
     private static final String TOGGLE_NIGHT = "ca.runningtab.widget.TOGGLE_NIGHT";
     private static final String CALENDAR = "ca.runningtab.widget.CALENDAR_VIEW";
     private static final int[] CALENDAR_BUTTONS = {R.id.widgetToday, R.id.widgetWeek, R.id.widgetMonth};
-    private static final int[] MONTH_BUTTONS = {R.id.widgetMonthToday, R.id.widgetMonthWeek, R.id.widgetMonthMonth};
     private static final String[] TABS = {
         SnapshotStore.TODO, SnapshotStore.SHOPPING, SnapshotStore.MONEY
     };
@@ -153,8 +152,7 @@ public class RunningTabWidget extends AppWidgetProvider {
         String selected = SnapshotStore.tab(context, widgetId);
         String mode = SnapshotStore.calendarMode(context, widgetId);
         boolean calendar = mode != null;
-        boolean month = WidgetAgenda.MONTH.equals(mode);
-        String picked = month ? SnapshotStore.monthSelection(context, widgetId) : null;
+        String picked = WidgetAgenda.MONTH.equals(mode) ? SnapshotStore.monthSelection(context, widgetId) : null;
         String storedDate = calendar ? SnapshotStore.calendarDay(context, widgetId) : null;
         LocalDate date = WidgetAgenda.widgetDay(storedDate);
         boolean dark = SnapshotStore.dark(context, widgetId);
@@ -179,9 +177,8 @@ public class RunningTabWidget extends AppWidgetProvider {
         view.setOnClickPendingIntent(R.id.widgetCalendar, calendarIntent(context, widgetId, "toggle"));
         view.setContentDescription(R.id.widgetCalendar, calendar ? "Return to MyDay lists" : "Show calendar in widget");
         view.setViewVisibility(R.id.widgetRegularTabs, calendar ? View.GONE : View.VISIBLE);
-        view.setViewVisibility(R.id.widgetBrand, month ? View.GONE : View.VISIBLE);
-        view.setViewVisibility(R.id.widgetCalendarTabs, calendar && !month ? View.VISIBLE : View.GONE);
-        view.setViewVisibility(R.id.widgetMonthTabs, month ? View.VISIBLE : View.GONE);
+        view.setViewVisibility(R.id.widgetBrand, calendar ? View.GONE : View.VISIBLE);
+        view.setViewVisibility(R.id.widgetCalendarTabs, calendar ? View.VISIBLE : View.GONE);
         view.setViewVisibility(R.id.widgetCalendarNavigation, calendar ? View.VISIBLE : View.GONE);
         view.setViewVisibility(R.id.widgetCalendarAccess,
                 calendar && !DeviceCalendar.allowed(context) ? View.VISIBLE : View.GONE);
@@ -208,11 +205,6 @@ public class RunningTabWidget extends AppWidgetProvider {
                 view.setInt(CALENDAR_BUTTONS[n], "setBackgroundResource", active ? activeBackground : idleBackground);
                 view.setTextColor(CALENDAR_BUTTONS[n], active ? Color.WHITE : secondary);
                 view.setOnClickPendingIntent(CALENDAR_BUTTONS[n], calendarIntent(context, widgetId, tab));
-                if (month) {
-                    view.setInt(MONTH_BUTTONS[n], "setBackgroundResource", active ? activeBackground : idleBackground);
-                    view.setTextColor(MONTH_BUTTONS[n], active ? Color.WHITE : secondary);
-                    view.setOnClickPendingIntent(MONTH_BUTTONS[n], calendarIntent(context, widgetId, tab));
-                }
             }
         }
         view.setOnClickPendingIntent(R.id.widgetTheme, toggleThemeIntent(context, widgetId));

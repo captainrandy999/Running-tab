@@ -100,7 +100,7 @@ jobs:
             gh release upload widget-preview myday.apk day2day.apk running-tab-widget.apk --clobber
             gh release edit widget-preview \
               --title "MyDay Android widget (preview)" \
-              --notes "MyDay 3.25 simplifies the home-screen Month widget. Event and task names show on the dates themselves, with a tap for details. Install over your existing version to keep your data."
+              --notes "MyDay 3.26 uses the same bottom calendar buttons in Today, Week, and Month. Closing the calendar brings back the normal widget menu. Install over your existing version to keep your data."
           else
             gh release create widget-preview myday.apk day2day.apk running-tab-widget.apk \
               --title "MyDay Android widget (preview)" \

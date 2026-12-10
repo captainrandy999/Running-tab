@@ -70,7 +70,22 @@ test('month uses a title grid without instructions or an overdue roll-up',()=>{
  const layout=read(android+'res/layout/widget_calendar_week.xml');
  for(let n=0;n<7;n++) for(const part of ['Cell','Date','First','Second','Third']) assert.match(layout,new RegExp('calendar'+part+n));
  const widget=read(java+'RunningTabWidget.java');
- assert.match(widget,/setViewVisibility\(R.id.widgetBrand, month \? View.GONE/);
- assert.match(widget,/setViewVisibility\(R.id.widgetMonthTabs, month \? View.VISIBLE/);
  assert.match(widget,/Back to " \+ agenda.label/);
+});
+
+test('all calendar modes share one bottom switcher and restore the normal top bars on exit',()=>{
+ const layout=read(android+'res/layout/widget_running_tab.xml');
+ const footer=layout.slice(layout.indexOf('id="@+id/widgetQuickControls"'));
+ for(const name of ['CalendarTabs','Today','Week','Month']) {
+   assert.ok(footer.includes('id="@+id/widget'+name+'"'));
+   assert.equal(layout.split('id="@+id/widget'+name+'"').length - 1,1);
+ }
+ const widget=read(java+'RunningTabWidget.java');
+ for(const name of ['widgetBrand','widgetRegularTabs'])
+   assert.match(widget,new RegExp('setViewVisibility\\(R.id.'+name+', calendar \\? View.GONE : View.VISIBLE'));
+ assert.match(widget,/setViewVisibility\(R.id.widgetCalendarTabs, calendar \? View.VISIBLE : View.GONE/);
+ assert.match(widget,/mode = mode == null \? WidgetAgenda.TODAY : null/);
+ const toggle=widget.slice(widget.indexOf('if ("toggle".equals(action))'),widget.indexOf('} else if (WidgetAgenda.isMode(action)'));
+ assert.doesNotMatch(toggle,/setTab/);
+ assert.match(widget,/String selected = SnapshotStore.tab\(context, widgetId\)/);
 });
