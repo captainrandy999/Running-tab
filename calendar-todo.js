@@ -38,7 +38,9 @@ if(typeof module==='object' && module.exports) module.exports={group,windowFor,d
 if(!root?.document)return;
 const bridge=root.MyDayDeviceCalendar,doc=root.document;
 const get=id=>doc.getElementById(id);
+const shortcut=get('toggleTodoCalendar');
 if(!bridge || !get('todoCalendarSettings'))return;
+let enabled=false,visibilityPending=false;
 let requestId=0,pending=false,calendarRows=[],lastUndo=null,undoTimer=null,links=new Set(),calendarDay='',daysAhead=21;
 let ack={};
 try{ack=JSON.parse(localStorage.getItem(KEY)||'{}')||{};if(Array.isArray(ack)||typeof ack!=='object')ack={};}catch(e){}
@@ -56,19 +58,28 @@ function notice(message,canUndo=false) {
  el.querySelector('button').hidden=!canUndo;
  undoTimer=setTimeout(()=>{el.hidden=true;lastUndo=null;},7000);
 }
+function paintVisibility() {
+ const toggle=get('todoCalendarEnabled');
+ toggle.checked=enabled;
+ toggle.disabled=visibilityPending;
+ if(!shortcut)return;
+ shortcut.hidden=root.RunningTabView?.current?.()!=='todo';
+ shortcut.setAttribute('aria-pressed',String(enabled));
+ shortcut.setAttribute('aria-disabled',String(visibilityPending));
+ shortcut.title=enabled?'Hide calendar events in To-Do':'Show calendar events in To-Do';
+}
 function request(action='read',selection,force=false) {
  if(action==='read' && pending&&!force)return;
  const now=new Date(),[start,end]=windowFor(now,daysAhead);
- if(action==='disable') {calendarRows=[];render();get('todoCalendarChoices').replaceChildren();delete get('todoCalendarChoices').dataset.stamp;}
- if(action==='enable'||action==='disable') get('todoCalendarEnabled').disabled=true;
+ if(action==='enable'||action==='disable') {visibilityPending=true;paintVisibility();}
  if(action==='select') get('todoCalendarChoices').disabled=true;
  pending=true;
  try {bridge.postMessage(JSON.stringify({action,selection,id:++requestId,start,end}));}
- catch(e){pending=false;get('todoCalendarEnabled').disabled=false;get('todoCalendarChoices').disabled=false;notice('Calendar is unavailable on this device.');}
+ catch(e){pending=false;visibilityPending=false;paintVisibility();get('todoCalendarChoices').disabled=false;notice('Calendar is unavailable on this device.');}
 }
 function updateSettings(payload) {
- const toggle=get('todoCalendarEnabled'),choices=get('todoCalendarChoices'),status=get('todoCalendarStatus');
- toggle.checked=payload.enabled===true;toggle.disabled=false;choices.disabled=false;
+ const choices=get('todoCalendarChoices'),status=get('todoCalendarStatus');
+ enabled=payload.enabled===true;visibilityPending=false;paintVisibility();choices.disabled=false;
 
  choices.hidden=!payload.enabled||!Array.isArray(payload.calendars)||!payload.calendars.length;
  get('todoCalendarAllow').hidden=!payload.enabled||payload.allowed!==false;
@@ -167,8 +178,16 @@ bridge.onmessage=event=>{
 
 };
 get('todoCalendarSettings').hidden=false;
-get('todoCalendarEnabled').addEventListener('change',e=>request(e.target.checked?'enable':'disable'));
-get('todoCalendarAllow').addEventListener('click',()=>request('enable'));
+function setVisible(next) {
+ if(visibilityPending)return;
+ request(next?'enable':'disable');
+}
+visibilityPending=true;
+paintVisibility();
+shortcut?.addEventListener('click',()=>setVisible(!enabled));
+root.addEventListener('runningtab:view-changed',paintVisibility);
+get('todoCalendarEnabled').addEventListener('change',e=>setVisible(e.target.checked));
+get('todoCalendarAllow').addEventListener('click',()=>setVisible(true));
 get('todoCalendarChoices').addEventListener('change',()=>{
  request('select',[...get('todoCalendarChoices').querySelectorAll('input:checked')].map(el=>el.dataset.calendarChoice));
 });

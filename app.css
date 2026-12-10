@@ -1293,11 +1293,15 @@ html{scroll-padding-top:calc(52px + env(safe-area-inset-top, 0px))}
 html[data-theme="dark"] .myday-app-header{background:var(--look-page,#101d29);color:var(--look-text,#e8f2f8)}
 .myday-app-brand{display:flex;align-items:center;gap:7px;margin:0;font-size:15px;letter-spacing:.05px;font-weight:750}
 .myday-app-brand img{border-radius:6px;flex:none}
-.myday-settings-gear{
+.myday-header-controls{display:flex;align-items:center;gap:3px}
+.myday-settings-gear,.myday-calendar-toggle{
  width:44px;min-height:44px;display:grid;place-items:center;padding:0;flex:none;
  background:transparent;color:inherit;border:0
 }
-.myday-settings-gear[aria-expanded="true"]{background:var(--settings-menu-control)}
+.myday-settings-gear[aria-expanded="true"],.myday-calendar-toggle[aria-pressed="true"]{background:var(--settings-menu-control)}
+.myday-calendar-toggle[hidden]{display:none}
+.myday-calendar-toggle[aria-pressed="true"] .myday-calendar-off-mark{display:none}
+.myday-calendar-toggle[aria-disabled="true"]{opacity:.55;cursor:wait}
 #dataTools[hidden]{display:none!important}
 
 /* In-app help stays folded until it is needed. */

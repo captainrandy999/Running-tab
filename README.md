@@ -9,9 +9,9 @@ An Android-installable web app for **Money**, **To-Do**, **Shopping**, and remin
 
 ## One box, three lists
 
-The Money, To-Do and Shopping tabs now sit immediately below the shared entry box, just above the active list. The title and subtitle remain removed for more usable space. Tap a tab or swipe over the list to choose the destination for ordinary typed text; explicit spoken commands remain supported from any tab.
+Tap a tab or swipe over the list to choose where ordinary typed text goes. Explicit voice commands work from any tab. Use the gear at the top to customize tab placement.
 
-A small **“💡 How to say it”** disclosure beneath the main entry box shows examples when you need a reminder; it stays collapsed otherwise.
+Open **Settings → Help & dictation** for working voice examples or select **Start walkthrough** to replay the first-run tour. Keep the in-app Help, walkthrough, and this README current when a release changes user-facing controls or behavior.
 
 Tap **🎤 Dictate**, use the Samsung keyboard microphone, or type an entry. Then tap **Review** before **Confirm & Save**.
 
@@ -42,6 +42,8 @@ Expand **Data & backup** to export a single JSON file containing all three lists
 The browser/PWA reminder list behaves as a checklist. The native MyDay Android APK can also schedule phone notifications and snooze actions when notifications are enabled. Clearing browser site data may erase local records, so download backups if you start relying on the app.
 
 ## Relative reminder dates and calendar
+
+**Calendar events in To-Do (Android app):** Tap the calendar icon next to Settings on To-Do to show or hide calendar rows. A crossed-out icon means they’re hidden. You can flip the same switch or pick individual calendars under **Settings → Reminders & calendar**. Phone calendar access is required to show events. Hiding rows doesn't change the calendar or the widget’s separate calendar view.
 
 You can dictate **“Add a reminder tomorrow”**, **“Remind me to call the supplier in 7 days”**, **“Remind me to renew insurance a week from now”**, or **“Remind me to return equipment for 7 days”**. The app calculates the calendar date on your phone and asks you to review it before saving. A generic request such as “Add a reminder tomorrow” creates an editable reminder titled “Reminder”.
 
