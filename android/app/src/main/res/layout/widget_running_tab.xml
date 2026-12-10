@@ -54,6 +54,13 @@
   android:layout_height="wrap_content" android:padding="8dp"
   android:gravity="center" android:textColor="#647A8A"
   android:textSize="13sp" android:text="Nothing to show yet."/>
+ <LinearLayout android:id="@+id/widgetCalendarTabs" android:layout_width="match_parent"
+  android:layout_height="36dp" android:layout_marginTop="3dp"
+  android:orientation="horizontal" android:visibility="gone">
+  <TextView android:id="@+id/widgetToday" style="@style/WidgetTab" android:text="Today" android:textSize="11sp" />
+  <TextView android:id="@+id/widgetWeek" style="@style/WidgetTab" android:text="Week" android:textSize="11sp" />
+  <TextView android:id="@+id/widgetMonth" style="@style/WidgetTab" android:text="Month" android:textSize="11sp" />
+ </LinearLayout>
  <FrameLayout android:id="@+id/widgetQuickControls" android:layout_width="match_parent"
   android:layout_height="42dp" android:layout_marginTop="5dp">
   <TextView android:id="@+id/widgetMic" android:layout_width="42dp" android:layout_height="42dp"
@@ -61,13 +68,6 @@
    android:text="🎤" android:textColor="#163B59" android:textSize="19sp"
    android:background="@drawable/widget_tab_idle"
    android:contentDescription="Open MyDay and dictate a new entry" />
-  <LinearLayout android:id="@+id/widgetCalendarTabs" android:layout_width="match_parent"
-   android:layout_height="match_parent" android:layout_marginStart="46dp" android:layout_marginEnd="46dp"
-   android:orientation="horizontal" android:visibility="gone">
-   <TextView android:id="@+id/widgetToday" style="@style/WidgetTab" android:text="Today" android:textSize="11sp" />
-   <TextView android:id="@+id/widgetWeek" style="@style/WidgetTab" android:text="Week" android:textSize="11sp" />
-   <TextView android:id="@+id/widgetMonth" style="@style/WidgetTab" android:text="Month" android:textSize="11sp" />
-  </LinearLayout>
   <ImageView android:id="@+id/widgetCalendar" android:layout_width="42dp" android:layout_height="42dp"
    android:layout_gravity="end|bottom" android:padding="10dp" android:scaleType="centerInside"
    android:src="@drawable/widget_calendar"
