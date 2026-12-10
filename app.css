@@ -1272,10 +1272,30 @@ html[data-theme="dark"]{
 /* Dock the existing navigation above Settings without covering its controls. */
 html:has(#sectionDock.settings-dock){
  --app-dock-clearance:calc(28px + env(safe-area-inset-bottom, 0px));
- scroll-padding-top:calc(72px + env(safe-area-inset-top, 0px))
+ scroll-padding-top:calc(115px + env(safe-area-inset-top, 0px))
 }
 #runningTabApp > #sectionDock.settings-dock{
- position:sticky;top:calc(8px + env(safe-area-inset-top, 0px));bottom:auto;
+ position:sticky;top:calc(48px + env(safe-area-inset-top, 0px));bottom:auto;
  inset-inline:auto;margin-block:8px;overflow-anchor:none
 }
 #sectionDock.settings-dock + #dataTools{margin-top:5px}
+
+
+/* A quiet shared header; Settings only appears when opened with its gear. */
+html{scroll-padding-top:calc(52px + env(safe-area-inset-top, 0px))}
+.myday-app-header{
+ position:sticky;top:env(safe-area-inset-top, 0px);z-index:65;
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ min-height:44px;margin:0 0 7px;padding-left:3px;
+ background:var(--look-page,#edf4f7);color:var(--look-text,#203348);
+ border-radius:12px
+}
+html[data-theme="dark"] .myday-app-header{background:var(--look-page,#101d29);color:var(--look-text,#e8f2f8)}
+.myday-app-brand{display:flex;align-items:center;gap:7px;margin:0;font-size:15px;letter-spacing:.05px;font-weight:750}
+.myday-app-brand img{border-radius:6px;flex:none}
+.myday-settings-gear{
+ width:44px;min-height:44px;display:grid;place-items:center;padding:0;flex:none;
+ background:transparent;color:inherit;border:0
+}
+.myday-settings-gear[aria-expanded="true"]{background:var(--settings-menu-control)}
+#dataTools[hidden]{display:none!important}

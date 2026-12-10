@@ -1,6 +1,6 @@
 // Offline application shell. Personal records remain in localStorage.
-const CACHE='myday-widget-v112';
-const SHELL=['./','./index.html','./todo.html','./manifest.webmanifest?v=46','./icon.svg?v=46','./icon-192.png?v=46','./icon-512.png?v=46','./app.css?v=112','./web-auth-config.js','./web-auth.js','./web-drive-sync.js?v=99','./install.js','./backup.js','./repeat.js?v=54','./todo-cleanup.js?v=65','./reliability.js?v=89','./long-note.js?v=90','./calendar-todo.js?v=97','./bills.js?v=99','./todo-panel.js?v=104','./view.js?v=104','./stores.js?v=103','./tag-picker.js?v=73','./shopping-panel.js?v=86','./calendar.js?v=95','./reminders.js?v=95'];
+const CACHE='myday-widget-v113';
+const SHELL=['./','./index.html','./todo.html','./manifest.webmanifest?v=46','./icon.svg?v=46','./icon-192.png?v=46','./icon-512.png?v=46','./app.css?v=113','./web-auth-config.js','./web-auth.js','./web-drive-sync.js?v=99','./install.js','./backup.js','./repeat.js?v=54','./todo-cleanup.js?v=65','./reliability.js?v=89','./long-note.js?v=90','./calendar-todo.js?v=97','./bills.js?v=99','./todo-panel.js?v=104','./view.js?v=104','./stores.js?v=103','./tag-picker.js?v=73','./shopping-panel.js?v=86','./calendar.js?v=95','./reminders.js?v=95'];
 const allowed=new Set(SHELL.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
