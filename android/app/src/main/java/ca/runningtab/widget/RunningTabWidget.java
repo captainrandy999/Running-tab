@@ -16,6 +16,15 @@ public class RunningTabWidget extends AppWidgetProvider {
     private static final String SWITCH = "ca.runningtab.widget.SWITCH_TAB";
     private static final String TOGGLE_NIGHT = "ca.runningtab.widget.TOGGLE_NIGHT";
     private static final String CALENDAR = "ca.runningtab.widget.CALENDAR_VIEW";
+    private static final int[][] WEEK_SHORTCUT = {
+        {R.id.calendarCell0, R.id.calendarFirst0, R.id.calendarDate0, R.id.calendarSecond0},
+        {R.id.calendarCell1, R.id.calendarFirst1, R.id.calendarDate1, R.id.calendarSecond1},
+        {R.id.calendarCell2, R.id.calendarFirst2, R.id.calendarDate2, R.id.calendarSecond2},
+        {R.id.calendarCell3, R.id.calendarFirst3, R.id.calendarDate3, R.id.calendarSecond3},
+        {R.id.calendarCell4, R.id.calendarFirst4, R.id.calendarDate4, R.id.calendarSecond4},
+        {R.id.calendarCell5, R.id.calendarFirst5, R.id.calendarDate5, R.id.calendarSecond5},
+        {R.id.calendarCell6, R.id.calendarFirst6, R.id.calendarDate6, R.id.calendarSecond6}
+    };
     private static final int[] CALENDAR_BUTTONS = {R.id.widgetToday, R.id.widgetWeek, R.id.widgetMonth};
     private static final String[] TABS = {
         SnapshotStore.TODO, SnapshotStore.SHOPPING, SnapshotStore.MONEY
@@ -34,6 +43,16 @@ public class RunningTabWidget extends AppWidgetProvider {
             String mode = SnapshotStore.calendarMode(context, id);
             String date = SnapshotStore.calendarDay(context, id);
             String action = intent.getStringExtra("calendarNavigation");
+            if ("weekJump".equals(action)) {
+                if (!WidgetAgenda.WEEK.equals(mode) || !SnapshotStore.weekColumns(context)) return;
+                WidgetAgenda week = new WidgetAgenda(mode, WidgetAgenda.widgetDay(date), LocalDate.now());
+                int row = intent.getIntExtra("weekRow", -1);
+                if (!week.start.toString().equals(intent.getStringExtra("weekStart")) || row < 0) return;
+                RemoteViews scroll = new RemoteViews(context.getPackageName(), R.layout.widget_running_tab);
+                scroll.setScrollPosition(R.id.widgetList, row);
+                AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(id, scroll);
+                return;
+            }
             if ("toggle".equals(action)) {
                 mode = mode == null ? WidgetAgenda.TODAY : null;
                 date = null;
@@ -45,9 +64,7 @@ public class RunningTabWidget extends AppWidgetProvider {
                 int delta = "previous".equals(action) ? -1 : 1;
                 date = (WidgetAgenda.MONTH.equals(mode) ? day.withDayOfMonth(1).plusMonths(delta)
                       : day.plusDays(WidgetAgenda.WEEK.equals(mode) ? delta * 7 : delta)).toString();
-            } else if ((WidgetAgenda.MONTH.equals(mode)
-                    || WidgetAgenda.WEEK.equals(mode) && SnapshotStore.weekColumns(context))
-                    && (action == null || "pick".equals(action))) {
+            } else if (WidgetAgenda.MONTH.equals(mode) && (action == null || "pick".equals(action))) {
                 String sourceMode = intent.getStringExtra("calendarPickMode");
                 if (sourceMode != null && !mode.equals(sourceMode)) return;
                 LocalDate now = LocalDate.now();
@@ -56,7 +73,7 @@ public class RunningTabWidget extends AppWidgetProvider {
                 if (day == null) return;
                 String previous = SnapshotStore.calendarSelection(context, id);
                 SnapshotStore.selectCalendarDay(context, id,
-                        WidgetAgenda.MONTH.equals(mode) && day.toString().equals(previous) ? null : day.toString());
+                        day.toString().equals(previous) ? null : day.toString());
                 update(context, AppWidgetManager.getInstance(context), id);
                 return;
             } else return;
@@ -153,13 +170,58 @@ public class RunningTabWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    // The factory owns the list row order. Use that exact order for each shortcut.
+    static void updateWeekShortcuts(Context context, int widgetId, WidgetAgenda populated, int firstRow) {
+        if (widgetId < 0 || !WidgetAgenda.WEEK.equals(SnapshotStore.calendarMode(context, widgetId))
+                || !SnapshotStore.weekColumns(context)) return;
+        WidgetAgenda current = new WidgetAgenda(WidgetAgenda.WEEK,
+                WidgetAgenda.widgetDay(SnapshotStore.calendarDay(context, widgetId)), LocalDate.now());
+        if (!current.start.equals(populated.start)) return;
+        RemoteViews header = new RemoteViews(context.getPackageName(), R.layout.widget_running_tab);
+        paintWeekShortcuts(context, header, widgetId, populated, SnapshotStore.palette(context, widgetId), firstRow);
+        long token = android.os.Binder.clearCallingIdentity();
+        try {
+            AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(widgetId, header);
+        } finally {
+            android.os.Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    private static void paintWeekShortcuts(Context context, RemoteViews view, int widgetId,
+                                          WidgetAgenda week, WidgetPalette palette, int firstRow) {
+        for (int i = 0; i < WEEK_SHORTCUT.length; i++) {
+            int[] ids = WEEK_SHORTCUT[i];
+            LocalDate day = week.start.plusDays(i);
+            boolean today = week.today.equals(day);
+            int ink = today ? palette.activeText : palette.text;
+            view.setInt(ids[0], "setBackgroundResource", today ? palette.active : palette.idle);
+            view.setTextViewText(ids[1], day.getDayOfWeek().getDisplayName(
+                    java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()));
+            view.setTextViewText(ids[2], Integer.toString(day.getDayOfMonth()));
+            String marks = week.dayIndicators(day);
+            view.setTextViewText(ids[3], marks);
+            for (int n = 1; n < ids.length; n++) view.setTextColor(ids[n], ink);
+            view.setContentDescription(ids[0], "Jump to " + week.heading(day)
+                    + (marks.contains("●") ? ", calendar events" : "")
+                    + (marks.contains("✓") ? ", due tasks" : ""));
+            if (firstRow < 0) continue;
+            Intent jump = new Intent(context, RunningTabWidget.class).setAction(CALENDAR)
+                    .setData(Uri.parse("runningtab://widget/week-jump/" + widgetId + "/" + day));
+            jump.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+            jump.putExtra("calendarNavigation", "weekJump");
+            jump.putExtra("weekStart", week.start.toString());
+            jump.putExtra("weekRow", week.weekRowFor(day, firstRow));
+            view.setOnClickPendingIntent(ids[0], PendingIntent.getBroadcast(context, widgetId, jump,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
+    }
+
     static void update(Context context, AppWidgetManager manager, int widgetId) {
         String selected = SnapshotStore.tab(context, widgetId);
         String mode = SnapshotStore.calendarMode(context, widgetId);
         boolean calendar = mode != null;
         boolean weekColumns = WidgetAgenda.WEEK.equals(mode) && SnapshotStore.weekColumns(context);
-        String picked = WidgetAgenda.MONTH.equals(mode) || weekColumns
-                ? SnapshotStore.calendarSelection(context, widgetId) : null;
+        String picked = WidgetAgenda.MONTH.equals(mode) ? SnapshotStore.calendarSelection(context, widgetId) : null;
         String storedDate = calendar ? SnapshotStore.calendarDay(context, widgetId) : null;
         LocalDate date = WidgetAgenda.widgetDay(storedDate);
         WidgetPalette palette = SnapshotStore.palette(context, widgetId);
@@ -190,6 +252,10 @@ public class RunningTabWidget extends AppWidgetProvider {
         view.setViewVisibility(R.id.widgetCalendarNavigation, calendar ? View.VISIBLE : View.GONE);
         view.setViewVisibility(R.id.widgetCalendarAccess,
                 calendar && !DeviceCalendar.allowed(context) ? View.VISIBLE : View.GONE);
+        view.setViewVisibility(R.id.widgetWeekShortcuts, weekColumns ? View.VISIBLE : View.GONE);
+        if (weekColumns)
+            paintWeekShortcuts(context, view, widgetId,
+                    new WidgetAgenda(mode, date, LocalDate.now()), palette, -1);
         if (calendar) {
             view.setTextColor(R.id.widgetCalendarPeriod, text);
             WidgetAgenda agenda = new WidgetAgenda(mode, date, LocalDate.now());
@@ -251,6 +317,7 @@ public class RunningTabWidget extends AppWidgetProvider {
             service.putExtra("date", storedDate);
             service.putExtra("picked", picked);
             service.putExtra("weekColumns", weekColumns);
+            service.putExtra("weekWidgetId", widgetId);
         }
         String route = calendar ? mode + "/" + date : selected;
         service.setData(Uri.parse("runningtab://widget/list/" + widgetId + "/" + route + (weekColumns ? "/columns" : "")

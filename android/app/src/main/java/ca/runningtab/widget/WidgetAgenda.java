@@ -68,9 +68,12 @@ final class WidgetAgenda {
         return date != null && !date.isBefore(start) && date.isBefore(end) ? date : null;
     }
 
-    LocalDate weekPreviewDay(String value) {
-        LocalDate picked = selectedDay(value);
-        return picked != null ? picked : (selectedDay(today.toString()) != null ? today : start);
+    int weekRowFor(LocalDate day, int firstRow) {
+        if (day == null || day.isBefore(start) || !day.isBefore(end)) return -1;
+        int row = firstRow;
+        for (LocalDate prev = start; prev.isBefore(day); prev = prev.plusDays(1))
+            row += Math.max(1, entries(prev).size());
+        return row;
     }
 
     String dayIndicators(LocalDate day) {

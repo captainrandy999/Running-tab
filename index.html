@@ -357,7 +357,7 @@
     <section class="admin-panel-section" id="widgetWeekSettings" aria-label="Widget calendar" hidden>
      <h2 class="admin-heading">Widget calendar</h2>
      <label class="reminder-check"><input id="widgetWeekColumns" type="checkbox" disabled> Use columns in the 7-day view</label>
-     <p class="info">Turn off to show one row per day. This only changes the home-screen widget.</p>
+     <p class="info">Keep all seven days in one list, with a row of date shortcuts above it. This only changes the home-screen widget.</p>
     </section>
     <section class="admin-panel-section" id="todoCalendarSettings" aria-label="Calendar in To-Do" hidden>
      <h2 class="admin-heading">Calendar in To-Do</h2>
@@ -468,7 +468,7 @@
        <li><strong>Shopping:</strong> When typing or pasting a list, put one item per line. Store tags let you filter one list rather than maintain separate copies.</li>
        <li><strong>Money:</strong> Add a due date and optional alert on the review screen. Outstanding dated entries also show in To-Do when both sections are on. Mark them settled in Money when paid.</li>
        <li><strong>Calendar in To-Do (Android):</strong> On the To-Do tab, tap the calendar icon beside Settings to show or hide your phone’s calendar events in the list. The crossed-out icon means they’re hidden. Allow calendar access when asked. To choose which calendars to show, go to <strong>Settings → Reminders &amp; calendar</strong>. Hiding events here, or checking off an individual calendar row, leaves the original events on your calendar.</li>
-       <li><strong>Home-screen widget:</strong> The widget’s calendar button switches between the lists and the calendar view, independently of the app’s To-Do switch. For seven columns instead of rows, turn on <strong>Settings → Reminders &amp; calendar → Widget calendar → Use columns in the 7-day view</strong>. In 7-day view, tap a date to see its items below. A dot marks calendar events; a checkmark marks due to-dos. Overdue tasks still appear below.</li>
+       <li><strong>Home-screen widget:</strong> The widget’s calendar button switches between the lists and the calendar view, independently of the app’s To-Do switch. For seven date shortcuts above the full week, turn on <strong>Settings → Reminders &amp; calendar → Widget calendar → Use columns in the 7-day view</strong>. In 7-day view, tap a date to jump to that day in the list. Today stays highlighted when it’s in view. A dot marks calendar events; a checkmark marks due to-dos. Overdue tasks still appear below.</li>
        <li><strong>Sync:</strong> On Android, leave Google disconnected for device-only lists, or connect the same Google Drive account on each device to sync automatically. Open Settings → Privacy for details.</li>
       </ul>
       <p class="help-dictation-tip">If Dictate can’t pick up your voice, try your keyboard’s microphone or type the request. The device’s speech service may need internet access.</p>
@@ -1878,7 +1878,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   ['To-Do & notes','Keep tasks and notes together. Add an optional deadline or phone alert, and repeat tasks you do regularly.'+(window.MyDayDeviceCalendar?' Tap the calendar icon beside Settings to show or hide phone calendar events in this list.':''),'Example task','Call the supplier · Tomorrow, 8 AM'],
   ['Shopping','Add several items at once. Give them store tags to filter your list, then check things off as you shop.','Example shopping list','Bread · Milk · Eggs'],
   ['Money','Track who owes what. Add a due date or reminder if you need one, and mark the entry settled when it’s paid. MyDay doesn’t make payments.','Example entry','I owe Alex $45 for groceries'],
-  ['Widget & sync','On Android, the home-screen widget shows your lists and calendar. Its calendar button switches the widget view. Try the 7-day columns under Reminders & calendar in Settings. Your entries save on this device. To sync across devices, connect your own Google Drive in Settings. See Settings → Privacy for how your data is handled.','Make it yours','Use the gear to change your theme, navigation, or which sections are on.']
+  ['Widget & sync','On Android, the home-screen widget shows your lists and calendar. Its calendar button switches the widget view. Turn on 7-day columns under Reminders & calendar in Settings to add date shortcuts above the full week. Your entries save on this device. To sync across devices, connect your own Google Drive in Settings. See Settings → Privacy for how your data is handled.','Make it yours','Use the gear to change your theme, navigation, or which sections are on.']
  ];
  const title=document.getElementById('mydayTourTitle');
  const message=document.getElementById('mydayTourText');

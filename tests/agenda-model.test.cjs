@@ -51,7 +51,7 @@ test('mic and calendar anchor to opposite sides of the bottom footer on every vi
 test('Month opens a day inside the widget and Week still shows all seven dates',()=>{
  const widget=read(java+'RunningTabWidget.java');
  const rows=read(java+'WidgetListService.java');
- const monthTap=widget.slice(widget.indexOf('} else if ((WidgetAgenda.MONTH.equals(mode)'),widget.indexOf('SnapshotStore.setCalendar(context, id'));
+ const monthTap=widget.slice(widget.indexOf('} else if (WidgetAgenda.MONTH.equals(mode) &&'),widget.indexOf('SnapshotStore.setCalendar(context, id'));
  assert.match(monthTap,/selectCalendarDay/);
  assert.match(monthTap,/update\(context, AppWidgetManager/);
  assert.doesNotMatch(monthTap,/WidgetAgenda\.TODAY/);
@@ -110,7 +110,7 @@ test('date arrows and period label are directly above the unchanged bottom contr
  assert.match(widget,/setOnClickPendingIntent\(R.id.widgetCalendarNext, calendarIntent\(context, widgetId, "next"\)\)/);
 });
 
-test('week columns are opt-in, choose a date in-place and keep overdue tasks',()=>{
+test('optional week shortcuts stay fixed above the full list and jump to exact rows',()=>{
  const layout=read(android+'res/layout/widget_week_columns.xml');
  assert.equal((layout.match(/android:id="@id\/calendarCell[0-6]"/g)||[]).length,7);
  assert.match(layout,/android:orientation="horizontal"/);
@@ -121,10 +121,14 @@ test('week columns are opt-in, choose a date in-place and keep overdue tasks',()
  assert.match(store,/getBoolean\("widget_week_columns", false\)/);
  assert.match(store,/putBoolean\("widget_week_columns", columns\)[\s\S]*?refreshAll\(context\)/);
  const rows=read(java+'WidgetListService.java');
- assert.match(rows,/weekPreviewDay\(picked\)/);
- assert.match(rows,/setOnClickFillInIntent\(CELLS\[i\],[^;]*"calendarPickDay"/);
- assert.match(rows,/dayIndicators\(day\)/);
+ assert.match(widget,/setScrollPosition\(R.id.widgetList, row\)/);
+ assert.match(widget,/week.weekRowFor\(day, firstRow\)/);
+ assert.match(widget,/dayIndicators\(day\)/);
+ assert.match(widget,/week.start.toString\(\).equals\(intent.getStringExtra\("weekStart"\)\)/);
+ const root=read(android+'res/layout/widget_running_tab.xml');
+ assert.ok(root.indexOf('widgetWeekShortcuts') < root.indexOf('id="@+id/widgetList"'));
+ assert.equal((root.match(/widgetWeekShortcuts/g)||[]).length,1);
  const week=rows.split('} else if (WidgetAgenda.WEEK.equals(mode)) {')[1].split('addOverdue();')[0];
- assert.match(week,/if \(weekColumns\)/);
+ assert.match(week,/if \(weekColumns\) RunningTabWidget.updateWeekShortcuts/);
  assert.match(week,/for \(LocalDate day = agenda.start/);
 });
