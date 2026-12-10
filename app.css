@@ -1268,3 +1268,14 @@ html[data-theme="dark"]{
 .settings-picker-check{flex:none}
 .settings-picker-choice:disabled{opacity:.55}
 .settings-picker-footer{display:flex;justify-content:flex-end;margin-top:12px}
+
+/* Dock the existing navigation above Settings without covering its controls. */
+html:has(#sectionDock.settings-dock){
+ --app-dock-clearance:calc(28px + env(safe-area-inset-bottom, 0px));
+ scroll-padding-top:calc(72px + env(safe-area-inset-top, 0px))
+}
+#runningTabApp > #sectionDock.settings-dock{
+ position:sticky;top:calc(8px + env(safe-area-inset-top, 0px));bottom:auto;
+ inset-inline:auto;margin-block:8px;overflow-anchor:none
+}
+#sectionDock.settings-dock + #dataTools{margin-top:5px}
