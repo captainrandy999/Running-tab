@@ -24,7 +24,7 @@
 <script src="./calendar-todo.js?v=97" defer></script>
 <script src="./bills.js?v=99" defer></script>
 <script src="./todo-panel.js?v=99" defer></script>
-<script src="./stores.js?v=64" defer></script>
+<script src="./stores.js?v=103" defer></script>
 <script src="./tag-picker.js?v=73" defer></script>
 <script src="./shopping-panel.js?v=86" defer></script>
 <script src="./view.js?v=99" defer></script>
@@ -917,7 +917,7 @@ const NoteParser=(()=>{
 
 function isShopping(s){
  const text=String(s||'').trim().replace(/^please\s+/i,'');
- return /^(?:i\s+(?:need|have)\s+to\s+(?:buy|purchase|pick\s+up)\b|(?:buy|purchase|pick\s+up)\b|(?:add|put)\b.+\bshopping\s+list\b)/i.test(text);
+ return /^(?:i\s+(?:need|have)\s+to\s+(?:buy|purchase|pick\s+up)\b|(?:buy|purchase|pick\s+up)\b|(?:add|put)\b[\s\S]+\bshopping\s+list\b)/i.test(text);
 }
 function parseShopping(s){
  let text=String(s||'').trim().replace(/^please\s+/i,'').replace(/[.!?]+$/,'').trim();
@@ -930,7 +930,10 @@ function parseShopping(s){
  }
  text=text.trim();
  if(!text||/^(?:to|on)\s+(?:my\s+)?shopping\s+list$/i.test(text))return {error:'Tell me what you want to buy.'};
- const rawItems=text.split(/\s*(?:,|;|\band\b|\bplus\b)\s*/i).map(x=>x.trim()).filter(Boolean);
+ // Pasted lists tell us where the item boundaries are. Keep phrases like
+ // "mac and cheese" intact there, while still splitting single-line dictation.
+ const separator=/[\r\n]/.test(text)?/\r\n?|\n/:/\s*(?:,|;|\band\b|\bplus\b)\s*/i;
+ const rawItems=text.split(separator).map(x=>x.trim()).filter(Boolean);
  if(!rawItems.length||rawItems.length>30)return {error:'Enter between 1 and 30 shopping items per entry.'};
  if(rawItems.some(x=>x.length>160))return {error:'One shopping item is too long; please shorten it.'};
  const keys=new Set(),items=[];
@@ -1014,7 +1017,7 @@ function isExplicitMoney(s){return /^(?:.+?\s+owes?\s+me\b|i\s+owe\b)/i.test(Str
 function isExplicitTodo(s){
  return TodoParser.isPrefixedReminder(s)||/^(?:please\s+)?(?:remind\s+me\b|(?:add|set|make|create)\s+(?:(?:a|the)\s+)?reminder\b|don'?t\s+forget\s+to\b|remember\s+to\b|add\s+to\s+(?:my\s+)?(?:to-?do\s+)?list\b)/i.test(String(s||'').trim());
 }
-function isExplicitShopping(s){return /^(?:please\s+)?(?:i\s+(?:need|have)\s+to\s+(?:buy|purchase|pick\s+up)\b|(?:add|put)\b.+\bshopping\s+list\b)/i.test(String(s||'').trim());}
+function isExplicitShopping(s){return /^(?:please\s+)?(?:i\s+(?:need|have)\s+to\s+(?:buy|purchase|pick\s+up)\b|(?:add|put)\b[\s\S]+\bshopping\s+list\b)/i.test(String(s||'').trim());}
 function currentEntryTab(){return window.RunningTabView?.current?.()||document.querySelector('.tab-switch.active')?.dataset.view||'todo';}
 function classifyEntry(raw){
  if(window.MyDayStores?.parseDestination(raw)?.storeName)return 'shopping';

@@ -68,9 +68,10 @@ function remove(id){
 }
 const cleanName=name=>String(name||'').replace(/\s+/g,' ').trim().replace(/[.!?]+$/,'').trim();
 function parseDestination(raw){
- const text=cleanName(raw);
+ // Preserve item boundaries while still normalizing spaces in store commands.
+ const text=String(raw||'').replace(/\r\n?/g,'\n').replace(/[^\S\n]+/g,' ').trim().replace(/[.!?]+$/,'').trim();
  // Generic shopping always means no new store tags.
- const generic=text.match(/^(.*?)\s+(?:to|on|for|at)\s+(?:(?:my|the)\s+)?(?:general(?:\s+shopping)?|shopping)\s+list\s*$/i);
+ const generic=text.match(/^([\s\S]*?)\s+(?:to|on|for|at)\s+(?:(?:my|the)\s+)?(?:general(?:\s+shopping)?|shopping)\s+list\s*$/i);
  if(generic)return {text:generic[1].trim(),storeNames:[],storeName:null};
  const names=read().map(x=>x.name);
  const split=tail=>tail.split(/\s+(?:and|or)\s+|\s*&\s*|,\s*/i).map(cleanName).filter(Boolean);
@@ -85,7 +86,7 @@ function parseDestination(raw){
   return {text:prefix.trim(),storeNames:found,storeName:found[0]||null};
  };
  // "Add bread to Costco and Local Grocery lists" (names may be new if singular).
- const listMatch=text.match(/^(.*?)\s+(?:to|for|at)\s+(?:(?:my|the)\s+)?(.+?)\s+(?:shopping\s+)?lists?\s*$/i);
+ const listMatch=text.match(/^([\s\S]*?)\s+(?:to|for|at)\s+(?:(?:my|the)\s+)?(.+?)\s+(?:shopping\s+)?lists?\s*$/i);
  if(listMatch){
   const parsed=result(listMatch[1],listMatch[2],true);
   if(parsed)return parsed;
@@ -94,7 +95,9 @@ function parseDestination(raw){
  for(const word of [' to ',' for ',' at ']){
   const idx=text.toLocaleLowerCase().lastIndexOf(word);
   if(idx<1)continue;
-  const parsed=result(text.slice(0,idx),text.slice(idx+word.length),false);
+  const tail=text.slice(idx+word.length);
+  if(tail.includes('\n'))continue;
+  const parsed=result(text.slice(0,idx),tail,false);
   if(parsed)return parsed;
  }
  return {text,storeNames:[],storeName:null};
