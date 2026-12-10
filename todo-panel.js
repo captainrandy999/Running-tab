@@ -240,7 +240,7 @@ function render(expandedNoteId=null){
  const editingIds=activeEditors().map(form=>{keepNoteDraft(form);return form.dataset.noteEditForm;});
  const reference=new Date();
  lastRenderedDay=localDay(reference);
- const bills=window.MyDayBills?.read(localStorage)||[];
+ const bills=window.RunningTabView?.isEnabled?.('money')===false?[]:(window.MyDayBills?.read(localStorage)||[]);
  const open=[...tasks.filter(t=>!t.done),...bills].sort((a,b)=>sortKey(a,reference).localeCompare(sortKey(b,reference))||String(a.created).localeCompare(String(b.created)));
  const done=tasks.filter(t=>t.done).sort((a,b)=>String(b.completedAt||'').localeCompare(String(a.completedAt||'')));
  $('count').textContent=open.length+' remaining';
@@ -408,6 +408,7 @@ const refreshBills=()=>{
   render(expanded?.dataset.editNote||null);
  }
 };
+window.addEventListener('runningtab:sections-changed',refreshBills);
 window.addEventListener('runningtab:local-money-changed',refreshBills);
 window.addEventListener('runningtab:money-changed',refreshBills);
 window.addEventListener('storage',e=>{

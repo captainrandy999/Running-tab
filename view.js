@@ -7,20 +7,46 @@ const order=['todo','shopping','money'];
 const panels=Object.fromEntries(order.map(name=>[name,document.getElementById(name+'Panel')]));
 const tabs=[...document.querySelectorAll('.tab-switch')];
 if(!viewport||!track||order.some(key=>!panels[key])||tabs.length!==3)return;
+const preferencesKey='running-tab-enabled-sections-v1';
+const labels={todo:'To-Do',shopping:'Shopping',money:'Money'};
+const app=document.getElementById('runningTabApp');
+const entry=document.getElementById('entry');
+const dock=document.getElementById('sectionDock');
+const empty=document.getElementById('sectionsOff');
+const switches=[...document.querySelectorAll('[data-app-section]')];
+function readPreferences(){
+ try{return JSON.parse(localStorage.getItem(preferencesKey)||'{}')||{};}catch(e){return {};}
+}
+let preferences=readPreferences();
 let active='todo',scheduled=false,navigationSequence=0;
+const isEnabled=name=>order.includes(name)&&preferences[name]!==false;
+const enabledOrder=()=>order.filter(isEnabled);
+function requireSection(name){
+ if(isEnabled(name))return true;
+ if(labels[name])window.MyDayErrors?.show('section',labels[name]+' is off. Turn it on in Settings → App sections.');
+ return false;
+}
 function adjust(){
  if(scheduled)return;
  scheduled=true;
  requestAnimationFrame(()=>{
   scheduled=false;
-  viewport.style.height=Math.ceil(panels[active].scrollHeight)+'px';
+  if(active)viewport.style.height=Math.ceil(panels[active].scrollHeight)+'px';
  });
 }
 function show(name,opts={}){
- if(!order.includes(name))return;
+ if(name!=null&&!order.includes(name))return;
+ const enabled=enabledOrder();
+ if(!isEnabled(name))name=isEnabled(active)?active:(enabled[0]||null);
  navigationSequence++;
  active=name;
- const idx=order.indexOf(name);
+ const idx=Math.max(0,order.indexOf(name));
+ if(app)app.dataset.sectionsCount=String(enabled.length);
+ if(entry)entry.hidden=!active;
+ if(dock)dock.hidden=enabled.length<2;
+ if(empty)empty.hidden=!!active;
+ viewport.hidden=!active;
+ window.MyDayErrors?.clear('section');
  // The carousel must never retain a hidden horizontal scroll offset.
  // Such an offset combines with the translated track and leaves tabs half-shown.
  viewport.scrollLeft=0;
@@ -32,12 +58,13 @@ function show(name,opts={}){
  }
  for(const tab of tabs){
   const selected=tab.dataset.view===name;
+  tab.hidden=!isEnabled(tab.dataset.view);
   tab.classList.toggle('active',selected);
   tab.setAttribute('aria-selected',String(selected));
   tab.tabIndex=selected?0:-1;
  }
  if(opts.updateUrl!==false){
-  history.replaceState(null,'',location.pathname+location.search+(name==='todo'?'':'#'+name));
+  history.replaceState(null,'',location.pathname+location.search+(!name||name==='todo'?'':'#'+name));
  }
  adjust();
  window.dispatchEvent(new CustomEvent('runningtab:view-changed',{detail:{view:name}}));
@@ -49,6 +76,7 @@ function openItem(name,itemKey){
  const key=String(itemKey||'');
  const billId=(name==='todo'&&key.startsWith('money-due:'))?key.slice('money-due:'.length):'';
  if(billId)name='money';
+ if(!requireSection(name))return;
  show(name);
  if(!key)return;
  const thisNavigation=navigationSequence;
@@ -113,10 +141,11 @@ tabs.forEach(tab=>{
  tab.addEventListener('keydown',event=>{
   if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
   event.preventDefault();
-  const idx=order.indexOf(active)+(event.key==='ArrowRight'?1:-1);
-  if(idx>=0&&idx<order.length){
-   show(order[idx]);
-   tabs.find(t=>t.dataset.view===order[idx])?.focus();
+  const enabled=enabledOrder();
+  const idx=enabled.indexOf(active)+(event.key==='ArrowRight'?1:-1);
+  if(idx>=0&&idx<enabled.length){
+   show(enabled[idx]);
+   tabs.find(t=>t.dataset.view===enabled[idx])?.focus();
   }
  });
 });
@@ -145,8 +174,9 @@ viewport.addEventListener('touchend',event=>{
  const t=event.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;
  start=null;
  if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.5){
-  const idx=order.indexOf(active)+(dx<0?1:-1);
-  if(idx>=0&&idx<order.length)show(order[idx]);
+  const enabled=enabledOrder();
+  const idx=enabled.indexOf(active)+(dx<0?1:-1);
+  if(idx>=0&&idx<enabled.length)show(enabled[idx]);
  }
 },{passive:true});
 if('ResizeObserver' in window){
@@ -158,7 +188,33 @@ window.addEventListener('hashchange',()=>{
  if(hash===''||order.includes(hash))show(hash||'todo',{updateUrl:false});
 });
 window.addEventListener('load',adjust);
-window.RunningTabView={show,openItem,adjust,current:()=>active};
+function refreshSwitches(){
+ for(const input of switches)input.checked=isEnabled(input.dataset.appSection);
+}
+function announceSections(){
+ window.dispatchEvent(new Event('runningtab:sections-changed'));
+}
+for(const input of switches)input.addEventListener('change',()=>{
+ const next={...preferences,[input.dataset.appSection]:input.checked};
+ try{localStorage.setItem(preferencesKey,JSON.stringify(next));}catch(e){
+  refreshSwitches();
+  window.MyDayErrors?.show('section','Could not save your App sections settings.');
+  return;
+ }
+ preferences=next;
+ show(active);
+ announceSections();
+});
+window.addEventListener('storage',event=>{
+ if(event.key!==preferencesKey)return;
+ preferences=readPreferences();
+ refreshSwitches();
+ show(active);
+ announceSections();
+});
+window.RunningTabView={show,openItem,adjust,isEnabled,requireSection,current:()=>active};
 const fromHash=location.hash.slice(1);
+refreshSwitches();
 show(order.includes(fromHash)?fromHash:'todo',{updateUrl:false});
+if(enabledOrder().length!==order.length)announceSections();
 })();

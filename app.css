@@ -638,6 +638,8 @@ main#runningTabApp{padding-top:10px!important;padding-bottom:var(--app-dock-clea
  position:fixed;z-index:60;bottom:var(--app-dock-bottom);inset-inline:0;
  width:min(440px,calc(100% - 22px));margin-inline:auto;
 }
+#runningTabApp[data-sections-count="0"],#runningTabApp[data-sections-count="1"]{--app-dock-clearance:calc(28px + env(safe-area-inset-bottom, 0px))}
+#sectionDock[hidden],#sectionDock .tab-switch[hidden],#viewViewport[hidden],#entry[hidden],#sectionsOff[hidden]{display:none!important}
 .bottom-nav .tabs{
  position:static!important;left:auto!important;bottom:auto!important;transform:none!important;
  flex:1 1 auto;width:auto!important;max-width:none!important;min-width:0;
