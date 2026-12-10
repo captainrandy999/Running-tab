@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         new Scope("https://www.googleapis.com/auth/drive.appdata")
     );
     private static final int MAX_BACKUP_BYTES = 15000000;
-    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=124";
+    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=125";
 
     private WebView web;
     private final ExecutorService calendarQueries = Executors.newSingleThreadExecutor();

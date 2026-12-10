@@ -114,6 +114,7 @@ public class WidgetListService extends RemoteViewsService {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_row);
             row.setViewVisibility(R.id.rowDateHeading, item.heading.isEmpty()
                     ? android.view.View.GONE : android.view.View.VISIBLE);
+            row.setViewVisibility(R.id.rowDateHeadingAccent, View.GONE);
             int head = "OVERDUE TASKS".equals(item.heading)
                     ? (dark ? 0xfff0d19a : 0xff885b19)
                     : (dark ? 0xffb4ddfa : 0xff2d6489);
@@ -216,13 +217,13 @@ public class WidgetListService extends RemoteViewsService {
             WidgetData.Row item = items.get(position);
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_row);
             row.setViewVisibility(R.id.rowDateHeading, item.dateGroup >= 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+            row.setViewVisibility(R.id.rowDateHeadingAccent, item.dateGroup >= 0 ? View.VISIBLE : View.GONE);
             if (item.dateGroup >= 0) {
-                int[] colors = dark ? new int[]{0xfff0d19a, 0xffb4ddfa, 0xffb4ddfa, 0xffaebdca, 0xffe8d8fa}
-                        : new int[]{0xff885b19, 0xff2d6489, 0xff2d6489, 0xff607386, 0xff67508a};
-                int color = colors[item.dateGroup];
+                int color = palette.todoHeadingColor(item.dateGroup);
+                row.setInt(R.id.rowDateHeadingAccent, "setBackgroundColor", color);
                 row.setTextViewText(R.id.rowDateHeadingText, WidgetData.TODO_HEADINGS[item.dateGroup]);
                 row.setTextColor(R.id.rowDateHeadingText, color);
-                row.setInt(R.id.rowDateHeadingLine, "setBackgroundColor", (color & 0x00ffffff) | 0x66000000);
+                row.setInt(R.id.rowDateHeadingLine, "setBackgroundColor", (color & 0x00ffffff) | 0x99000000);
             }
             row.setInt(R.id.rowRoot, "setBackgroundResource", palette.idle);
             row.setTextColor(R.id.rowTitle, palette.text);

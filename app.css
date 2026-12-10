@@ -965,25 +965,37 @@ html[data-theme="dark"] .myday-tag-footer{border-color:#456377}
 }
 #shoppingPanel #shopFilters .shop-filter-option span{font-size:10px}
 
-/* Quiet date-group dividers; keep the existing To-Do cards and controls. */
+/* Keep the same category cues across themes; use brighter inks on dark panels. */
+html{
+ --todo-heading-urgent:#805719;--todo-heading-tomorrow:#00706f;--todo-heading-upcoming:#245c99;
+ --todo-heading-undated:#536477;--todo-heading-notes:#70449a;--todo-heading-later:#96436a;
+ --todo-heading-completed:#286344;
+}
+html[data-theme="dark"]{
+ --todo-heading-urgent:#f6cb82;--todo-heading-tomorrow:#76ddd1;--todo-heading-upcoming:#a4ccff;
+ --todo-heading-undated:#acb9ca;--todo-heading-notes:#dbb6fa;--todo-heading-later:#f0a8c1;
+ --todo-heading-completed:#a1d9a0;
+}
 #todoPanel #pending .todo-date-heading{
  display:flex;align-items:center;gap:7px;
  margin:10px 0 5px;padding:0 2px;
  font-size:10px;font-weight:700;line-height:1.25;
- letter-spacing:.045em;text-transform:uppercase;color:#607386;
+ letter-spacing:.045em;text-transform:uppercase;color:var(--todo-heading-undated);
 }
 #todoPanel #pending .todo-date-heading:first-child{margin-top:2px}
-#todoPanel #pending .todo-date-heading::after{
- content:"";flex:1;height:1px;background:currentColor;opacity:.4;
+#todoPanel #pending .todo-date-heading::before{
+ content:"";width:3px;height:.95em;border-radius:1px;background:currentColor;flex:none;
 }
-#todoPanel #pending .todo-date-heading--urgent{color:var(--rt-amber-text)}
-#todoPanel #pending .todo-date-heading--tomorrow,
-#todoPanel #pending .todo-date-heading--upcoming{color:var(--rt-blue-text)}
-html[data-theme="dark"] #todoPanel #pending .todo-date-heading--undated{color:#aebdca}
-
-#todoPanel #pending .todo-date-heading--notes{color:var(--rt-violet-text)}
+#todoPanel #pending .todo-date-heading::after{
+ content:"";flex:1;height:1px;background:currentColor;opacity:.55;
+}
+#todoPanel #pending .todo-date-heading--urgent{color:var(--todo-heading-urgent)}
+#todoPanel #pending .todo-date-heading--tomorrow{color:var(--todo-heading-tomorrow)}
+#todoPanel #pending .todo-date-heading--upcoming{color:var(--todo-heading-upcoming)}
+#todoPanel #pending .todo-date-heading--notes{color:var(--todo-heading-notes)}
 #todoPanel #pending #todoLater{margin:10px 0 3px}
-#todoPanel #pending #todoLater>summary{cursor:pointer;padding:8px 2px;font-size:12px;font-weight:700;color:var(--rt-blue-text)}
+#todoPanel #pending #todoLater>summary{cursor:pointer;padding:8px 2px;font-size:12px;font-weight:700;color:var(--todo-heading-later)}
+#todoPanel #doneCount{color:var(--todo-heading-completed)}
 #todoPanel #pending .todo-later-count{margin-left:.2em;font-weight:600}
 
 /* Error message remains visible above the current scrolled panel or keyboard. */
@@ -1105,7 +1117,9 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 }
 #todoPanel #pending .todo-date-heading{margin:7px 0 4px;gap:5px}
 #todoPanel #pending #todoLater{margin:6px 0 2px}
-#todoPanel #pending #todoLater>summary,#todoPanel #doneCount{padding:5px 2px;font-size:.75rem}
+#todoPanel #pending #todoLater>summary,#todoPanel #doneCount{
+ padding:5px 2px 5px 7px;font-size:.75rem;border-inline-start:3px solid currentColor;
+}
 #todoPanel .note-task .note-body{
  margin-top:5px;
  padding:6px 0 2px;
