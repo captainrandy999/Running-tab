@@ -632,7 +632,7 @@ html{scroll-padding-bottom:var(--app-dock-clearance)}
 main#runningTabApp{padding-top:10px!important;padding-bottom:var(--app-dock-clearance)!important}
 .bottom-nav{
  display:flex;align-items:stretch;gap:5px;padding:6px;background:#fffefa;
- border:1px solid #dae6eb;border-radius:17px;box-shadow:0 4px 18px #0a294416;
+ border:2px solid #758d9e;border-radius:17px;box-shadow:0 4px 18px #0a294416;
  position:fixed;z-index:60;bottom:var(--app-dock-bottom);inset-inline:0;
  width:min(440px,calc(100% - 22px));margin-inline:auto;
 }
@@ -644,7 +644,7 @@ main#runningTabApp{padding-top:10px!important;padding-bottom:var(--app-dock-clea
 }
 .bottom-nav .tabs button.tab-switch{min-height:44px;padding:10px 4px!important;font-size:clamp(11px,3.15vw,14px);white-space:nowrap}
 .quick-entry-tip{font-size:12px;line-height:1.4;color:#577184;margin:7px 1px 2px}
-html[data-theme="dark"] .bottom-nav{background:#1b2b39;border-color:#355064;box-shadow:0 4px 18px #0003}
+html[data-theme="dark"] .bottom-nav{background:#1b2b39;border-color:#7895a8;box-shadow:0 4px 18px #0003}
 html[data-theme="dark"] .bottom-nav .tabs{background:transparent!important;border:0!important;box-shadow:none!important}
 html[data-theme="dark"] .quick-entry-tip{color:#b7cedc}
 @media(max-width:360px){
