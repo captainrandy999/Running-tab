@@ -19,11 +19,13 @@ import java.util.Map;
 
 final class WidgetData {
     private WidgetData() {}
+    static final int URGENT = 0, TOMORROW = 1, UPCOMING = 2, UNDATED = 3, NOTES = 4;
+    static final String[] TODO_HEADINGS = {"TODAY & OVERDUE", "TOMORROW", "UPCOMING", "UNDATED", "NOTES"};
     static final class Row {
         final String title;
         final String subtitle;
         final String itemKey;
-        final int dateGroup; // -1: no heading; 0: urgent; 1: upcoming; 2: undated; 3: notes
+        final int dateGroup; // -1: no heading, otherwise indexes TODO_HEADINGS
         Row(String title, String subtitle, String itemKey) {
             this(title, subtitle, itemKey, -1);
         }
@@ -114,23 +116,26 @@ final class WidgetData {
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.CANADA);
 
     private static List<Row> todoRows(Context context) {
-        JSONArray records = SnapshotStore.read(context, SnapshotStore.TODO);
+        return todoRows(SnapshotStore.read(context, SnapshotStore.TODO), System.currentTimeMillis(), ZoneId.systemDefault());
+    }
+
+    static List<Row> todoRows(JSONArray records, long now, ZoneId zone) {
         List<JSONObject> pending = new ArrayList<>();
         for (int i = 0; i < records.length(); i++) {
             JSONObject record = records.optJSONObject(i);
             if (record != null && !record.optBoolean("done", false)) pending.add(record);
         }
-        long now = System.currentTimeMillis();
-        String today = LocalDate.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault()).toString();
+        LocalDate day = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+        String today = day.toString(), tomorrow = day.plusDays(1).toString();
         Map<JSONObject, String> keys = new HashMap<>();
         for (JSONObject r : pending) keys.put(r, sortKey(r, now));
-        pending.sort(Comparator.comparingInt((JSONObject r) -> dateGroup(r, keys.get(r), today))
+        pending.sort(Comparator.comparingInt((JSONObject r) -> dateGroup(r, keys.get(r), today, tomorrow))
                 .thenComparing(r -> keys.get(r))
                 .thenComparing(r -> r.optString("created", "")));
         List<Row> rows = new ArrayList<>();
         int previousGroup = -1;
         for (JSONObject r : pending) {
-            int group = dateGroup(r, keys.get(r), today);
+            int group = dateGroup(r, keys.get(r), today, tomorrow);
             int heading = group == previousGroup ? -1 : group;
             previousGroup = group;
             String title = r.optString("title", "Untitled reminder");
@@ -168,15 +173,16 @@ final class WidgetData {
         return rows;
     }
 
-    private static int dateGroup(JSONObject r, String key, String today) {
-        if ("note".equals(r.optString("kind"))) return 3;
+    private static int dateGroup(JSONObject r, String key, String today, String tomorrow) {
+        if ("note".equals(r.optString("kind"))) return NOTES;
         String type = r.optString("dueType", "none");
-        if ("none".equals(type) || "9999-12-31".equals(key)) return 2;
-        if ("month".equals(type)) return r.optString("due", "").compareTo(today.substring(0, 7)) < 0 ? 0 : 1;
+        if ("none".equals(type) || "9999-12-31".equals(key)) return UNDATED;
+        if ("month".equals(type)) return r.optString("due", "").compareTo(today.substring(0, 7)) < 0 ? URGENT : UPCOMING;
         JSONObject recurrence = r.optJSONObject("repeat");
         boolean activeShortRepeat = recurrence != null && "minutes".equals(recurrence.optString("type"))
                 && !r.optBoolean("repeatPaused", false);
-        return activeShortRepeat || key.compareTo(today) <= 0 ? 0 : 1;
+        if (activeShortRepeat || key.compareTo(today) <= 0) return URGENT;
+        return key.equals(tomorrow) ? TOMORROW : UPCOMING;
     }
 
     private static String sortKey(JSONObject r, long now) {
