@@ -41,19 +41,21 @@ const get=id=>doc.getElementById(id);
 const shortcut=get('toggleTodoCalendar');
 if(!bridge || !get('todoCalendarSettings'))return;
 let enabled=false,visibilityPending=false;
-const weekLayout=get('widgetWeekColumns');
-let weekLayoutSaved=false, weekLayoutWait;
-function requestWeekLayout(columns) {
+const weekLayout=get('widgetWeekColumns'), rollingWeek=get('widgetRollingWeek');
+let weekLayoutSaved=false, rollingWeekSaved=false, weekLayoutWait;
+function requestWeekLayout(columns,rolling) {
  if(!weekLayout)return;
  const setting=get('widgetWeekSettings');
  weekLayout.disabled=true;
+ if(rollingWeek)rollingWeek.disabled=true;
  clearTimeout(weekLayoutWait);
  weekLayoutWait=setTimeout(()=>{
   weekLayout.checked=weekLayoutSaved;
+  if(rollingWeek){rollingWeek.checked=rollingWeekSaved;rollingWeek.disabled=get('widgetRollingWeekRow').hidden;}
   weekLayout.disabled=false;
   if(!setting.hidden)notice('Could not change the widget layout. Try again.');
  },2500);
- try{bridge.postMessage(JSON.stringify({action:'widgetWeekLayout',columns}));}catch(e){}
+ try{bridge.postMessage(JSON.stringify({action:'widgetWeekLayout',columns,rolling}));}catch(e){}
 }
 let requestId=0,pending=false,calendarRows=[],lastUndo=null,undoTimer=null,links=new Set(),calendarDay='',daysAhead=21;
 let ack={};
@@ -188,6 +190,11 @@ bridge.onmessage=event=>{
   clearTimeout(weekLayoutWait);
   weekLayout.checked=weekLayoutSaved=data.widgetWeekColumns;
   weekLayout.disabled=false;
+  if(rollingWeek&&typeof data.widgetRollingWeek==='boolean'){
+   rollingWeek.checked=rollingWeekSaved=data.widgetRollingWeek;
+   rollingWeek.disabled=false;
+   get('widgetRollingWeekRow').hidden=false;
+  }
   get('widgetWeekSettings').hidden=false;
   return;
  }
@@ -200,6 +207,7 @@ bridge.onmessage=event=>{
 };
 get('todoCalendarSettings').hidden=false;
 weekLayout?.addEventListener('change',()=>requestWeekLayout(weekLayout.checked));
+rollingWeek?.addEventListener('change',()=>requestWeekLayout(undefined,rollingWeek.checked));
 requestWeekLayout();
 function setVisible(next) {
  if(visibilityPending)return;

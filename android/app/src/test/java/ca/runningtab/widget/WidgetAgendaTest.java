@@ -119,4 +119,23 @@ public final class WidgetAgendaTest {
         assertEquals("● ✓", week.dayIndicators(tomorrow));
         assertEquals("●", week.dayIndicators(tomorrow.plusDays(1)));
     }
+    @Test public void rollingSevenDaysCrossYearAndKeepTheirJumpPositions() throws Exception {
+        LocalDate anchor = LocalDate.parse("2026-12-30");
+        WidgetAgenda classic = new WidgetAgenda(WidgetAgenda.WEEK, anchor, anchor, false);
+        WidgetAgenda rolling = new WidgetAgenda(WidgetAgenda.WEEK, anchor, anchor, true);
+        assertEquals(LocalDate.parse("2026-12-27"), classic.start);
+        assertEquals(anchor, rolling.start);
+        assertEquals(LocalDate.parse("2027-01-06"), rolling.end);
+        rolling.populate(new JSONArray().put(task("before", "2026-12-29"))
+                    .put(task("last date", "2027-01-05")).put(task("next range", "2027-01-06")),
+                new JSONArray(), zone);
+        assertEquals("before", rolling.overdue.get(0).title);
+        assertEquals("last date", rolling.entries(anchor.plusDays(6)).get(0).title);
+        assertEquals(6, rolling.weekRowFor(anchor.plusDays(6), 0));
+        assertEquals(-1, rolling.weekRowFor(anchor.plusDays(7), 0));
+        WidgetAgenda next = new WidgetAgenda(WidgetAgenda.WEEK, anchor.plusWeeks(1), anchor, true);
+        assertEquals(rolling.end, next.start);
+        WidgetAgenda month = new WidgetAgenda(WidgetAgenda.MONTH, anchor, anchor, true);
+        assertEquals(LocalDate.parse("2026-12-01"), month.start);
+    }
 }

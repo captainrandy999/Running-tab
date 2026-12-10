@@ -102,6 +102,23 @@ final class SnapshotStore {
         return prefs(context).getString("calendar_day_" + id, null);
     }
 
+    static boolean rollingWeek(Context context) {
+        return prefs(context).getBoolean("widget_rolling_week", false);
+    }
+
+    static void setRollingWeek(Context context, boolean rolling) {
+        if (rollingWeek(context) == rolling) return;
+        var preferences = prefs(context);
+        var editor = preferences.edit().putBoolean("widget_rolling_week", rolling);
+        for (var entry : preferences.getAll().entrySet()) {
+            String key = entry.getKey();
+            if (key.startsWith("calendar_mode_") && WidgetAgenda.WEEK.equals(entry.getValue()))
+                editor.remove("calendar_day_" + key.substring("calendar_mode_".length()));
+        }
+        editor.apply();
+        RunningTabWidget.refreshAll(context);
+    }
+
     static boolean weekColumns(Context context) {
         return prefs(context).getBoolean("widget_week_columns", false);
     }

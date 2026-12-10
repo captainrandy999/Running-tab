@@ -16,7 +16,7 @@ public class WidgetListService extends RemoteViewsService {
         WidgetPalette palette = WidgetPalette.resolve(intent.getStringExtra("palette"), intent.getBooleanExtra("dark", false));
         if (WidgetAgenda.isMode(mode)) return new CalendarRows(getApplicationContext(),
                 mode, intent.getStringExtra("date"), intent.getStringExtra("picked"), palette,
-                intent.getBooleanExtra("weekColumns", false), intent.getIntExtra("weekWidgetId", -1));
+                intent.getBooleanExtra("weekColumns", false), intent.getBooleanExtra("rollingWeek", false), intent.getIntExtra("weekWidgetId", -1));
         return new Rows(getApplicationContext(), intent.getStringExtra("tab"), palette);
     }
 
@@ -31,7 +31,7 @@ public class WidgetListService extends RemoteViewsService {
             {R.id.calendarThird0, R.id.calendarThird1, R.id.calendarThird2, R.id.calendarThird3, R.id.calendarThird4, R.id.calendarThird5, R.id.calendarThird6}};
         private final Context context;
         private final String mode, date, picked;
-        private final boolean weekColumns;
+        private final boolean weekColumns, rollingWeek;
         private final int widgetId;
         private final boolean dark;
         private final WidgetPalette palette;
@@ -47,13 +47,13 @@ public class WidgetListService extends RemoteViewsService {
 
         private WidgetAgenda agenda;
         private LocalDate selectedDay;
-        CalendarRows(Context context, String mode, String date, String picked, WidgetPalette palette, boolean weekColumns, int widgetId) {
-            this.context = context; this.mode = mode; this.date = date; this.picked = picked; this.weekColumns = weekColumns; this.widgetId = widgetId; this.palette = palette; this.dark = palette.dark;
+        CalendarRows(Context context, String mode, String date, String picked, WidgetPalette palette, boolean weekColumns, boolean rollingWeek, int widgetId) {
+            this.context = context; this.mode = mode; this.date = date; this.picked = picked; this.weekColumns = weekColumns; this.rollingWeek = rollingWeek; this.widgetId = widgetId; this.palette = palette; this.dark = palette.dark;
         }
 
         @Override public void onCreate() {}
         @Override public void onDataSetChanged() {
-            agenda = WidgetAgenda.load(context, mode, WidgetAgenda.widgetDay(date));
+            agenda = WidgetAgenda.load(context, mode, WidgetAgenda.widgetDay(date), rollingWeek);
             items.clear();
             if ("error".equals(agenda.status))
                 items.add(new CalendarRow("Calendar events unavailable", "", "", null));

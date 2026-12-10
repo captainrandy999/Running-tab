@@ -132,3 +132,14 @@ test('optional week shortcuts stay fixed above the full list and jump to exact r
  assert.match(week,/if \(weekColumns\) RunningTabWidget.updateWeekShortcuts/);
  assert.match(week,/for \(LocalDate day = agenda.start/);
 });
+
+test('rolling week is independent of the optional jump strip',()=>{
+ const store=read(java+'SnapshotStore.java');
+ assert.match(store,/getBoolean\("widget_rolling_week", false\)/);
+ const widget=read(java+'RunningTabWidget.java');
+ assert.match(widget,/rolling && WidgetAgenda.WEEK.equals\(mode\)\) date = null/);
+ assert.match(widget,/service.putExtra\("rollingWeek", rollingWeek\)/);
+ const rows=read(java+'WidgetListService.java');
+ assert.match(rows,/WidgetAgenda.load\(context, mode, WidgetAgenda.widgetDay\(date\), rollingWeek\)/);
+ assert.match(read('index.html'),/id="widgetRollingWeek"/);
+});

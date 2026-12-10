@@ -88,10 +88,14 @@ final class WidgetAgenda {
     List<Entry> entries(LocalDate date) { return days.getOrDefault(date, java.util.Collections.emptyList()); }
 
     WidgetAgenda(String mode, LocalDate selected, LocalDate today) {
+        this(mode, selected, today, false);
+    }
+
+    WidgetAgenda(String mode, LocalDate selected, LocalDate today, boolean rollingWeek) {
         this.today = today;
         this.month = MONTH.equals(mode);
         if (WEEK.equals(mode)) {
-            start = selected.minusDays(selected.getDayOfWeek().getValue() % 7);
+            start = rollingWeek ? selected : selected.minusDays(selected.getDayOfWeek().getValue() % 7);
             end = start.plusDays(7);
         } else if (MONTH.equals(mode)) {
             start = selected.withDayOfMonth(1);
@@ -108,9 +112,9 @@ final class WidgetAgenda {
         return (today.equals(start) ? "Today · " : "") + start.format(DATE);
     }
 
-    static WidgetAgenda load(Context context, String mode, LocalDate selected) {
+    static WidgetAgenda load(Context context, String mode, LocalDate selected, boolean rollingWeek) {
         ZoneId zone = ZoneId.systemDefault();
-        WidgetAgenda agenda = new WidgetAgenda(mode, selected, LocalDate.now(zone));
+        WidgetAgenda agenda = new WidgetAgenda(mode, selected, LocalDate.now(zone), rollingWeek);
         long from = agenda.start.atStartOfDay(zone).toInstant().toEpochMilli();
         long to = agenda.end.atStartOfDay(zone).toInstant().toEpochMilli();
         try {

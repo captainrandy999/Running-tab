@@ -53,7 +53,7 @@ In the To-Do review, tap the **calendar date button** to open a month grid. Tap 
 
 ## Android home-screen widget (preview)
 
-**7-day layout (Android 3.34+):** Go to **Settings → Reminders & calendar → Widget calendar → Use columns in the 7-day view**. All seven days share one scrollable list, with a fixed strip of date shortcuts above it. Tap a date to jump to that day; the dot marks events and the checkmark marks due tasks. Overdue tasks remain in their separate list. Turn the switch off to hide the shortcuts and keep the same list. This setting stays on the device and doesn’t change your data.
+**7-day layout (Android 3.34+):** Go to **Settings → Reminders & calendar → Widget calendar → Use columns in the 7-day view**. All seven days share one scrollable list, with a fixed strip of date shortcuts above it. Tap a date to jump to that day; the dot marks events and the checkmark marks due tasks. Overdue tasks remain in their separate list. Turn the switch off to hide the shortcuts and keep the same list. This setting stays on the device and doesn’t change your data. On Android 3.35+, **Start the 7-day view on today** in the same settings section shows today plus the next six days instead of Sunday through Saturday, with or without date shortcuts. The arrows move seven days at a time; tapping 7-day again returns to today.
 
 A native Android wrapper and **read-only, scrollable home-screen widget** are included under [android/](android/). The widget has Money, To-Do and Shopping tabs, shows full names and amounts, and opens the full app for entry editing. Tapping **🎤 Dictate** opens Android speech recognition in the app.
 
