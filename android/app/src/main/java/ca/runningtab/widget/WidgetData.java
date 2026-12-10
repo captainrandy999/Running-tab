@@ -153,6 +153,7 @@ final class WidgetData {
                     if (due.compareTo(today.substring(0, 7)) < 0) detail = "Overdue · " + detail;
                 }
             } catch (DateTimeParseException ignored) { detail = "Check date"; }
+            if (r.optBoolean("bill")) detail = "Money · " + detail;
             if (r.optJSONObject("repeat") != null) {
                 detail += (detail.isEmpty() ? "" : " · ") + (r.optBoolean("repeatPaused", false) ? "🔁 Paused" : "🔁 Repeats");
             }

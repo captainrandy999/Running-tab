@@ -46,8 +46,10 @@ function show(name,opts={}){
 // Reveal its entry after switching tabs; retry briefly if a list is still rendering.
 function openItem(name,itemKey){
  if(!order.includes(name))return;
- show(name);
  const key=String(itemKey||'');
+ const billId=(name==='todo'&&key.startsWith('money-due:'))?key.slice('money-due:'.length):'';
+ if(billId)name='money';
+ show(name);
  if(!key)return;
  const thisNavigation=navigationSequence;
  const personKey=value=>String(value||'').trim()
@@ -57,9 +59,14 @@ function openItem(name,itemKey){
   if(thisNavigation!==navigationSequence)return;
   let item=null;
   if(name==='money'){
+   if(billId){
+    item=[...document.querySelectorAll('#personList .money-record')].find(el=>el.dataset.moneyId===billId);
+    if(item){const group=item.closest('.money-person');if(group)group.open=true;item.open=true;}
+   }else{
    item=[...document.querySelectorAll('#personList > details.person')]
     .find(el=>el.dataset.personKey===personKey(key));
    if(item)item.open=true;
+   }
   }else if(name==='todo'){
    const checkbox=[...document.querySelectorAll('#todoPanel input[data-toggle]')]
     .find(el=>el.dataset.toggle===key);

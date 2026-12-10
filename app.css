@@ -1096,3 +1096,10 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 }
 #todoPanel .task-quick-actions,#todoPanel .task-repeat-actions{margin-top:4px;gap:5px}
 #todoPanel .task-quick-actions .small{margin-top:0;min-height:34px;padding-block:4px}
+
+/* Dated Money items are links to the debt, not independent checkboxes. */
+.money-record-edit.money-note-only .money-bill-alert{display:none!important}
+.money-bill-alert input[type="checkbox"]{width:auto;min-height:0;margin:0}
+.money-bill-alert .reminder-check{margin:0 0 6px}
+.bill-todo-row{grid-template-columns:minmax(0,1fr)}
+.bill-todo-link{background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}

@@ -14,7 +14,7 @@
 <script src="./web-auth-config.js"></script>
 <script>if(!window.RunningTabWebAuthConfig?.clientId||window.RunningTabAndroid)document.documentElement.classList.remove('web-auth-pending');</script>
 <script src="./web-auth.js" defer></script>
-<script src="./web-drive-sync.js?v=56" defer></script>
+<script src="./web-drive-sync.js?v=99" defer></script>
 <script src="./install.js" defer></script>
 <script src="./backup.js" defer></script>
 <script src="./repeat.js?v=54" defer></script>
@@ -22,11 +22,12 @@
 <script src="./reliability.js?v=89" defer></script>
 <script src="./long-note.js?v=90" defer></script>
 <script src="./calendar-todo.js?v=97" defer></script>
-<script src="./todo-panel.js?v=97" defer></script>
+<script src="./bills.js?v=99" defer></script>
+<script src="./todo-panel.js?v=99" defer></script>
 <script src="./stores.js?v=64" defer></script>
 <script src="./tag-picker.js?v=73" defer></script>
 <script src="./shopping-panel.js?v=86" defer></script>
-<script src="./view.js?v=92" defer></script>
+<script src="./view.js?v=99" defer></script>
 <script src="./calendar.js?v=95" defer></script>
 <script src="./reminders.js?v=95" defer></script>
 <style>
@@ -35,7 +36,7 @@
 .head{display:flex;align-items:center;gap:11px;margin:3px 0 17px}.mark{background:#163b59;color:white;border-radius:13px;display:grid;place-items:center;width:46px;height:46px;font-weight:900;font-size:26px}.muted{color:#607386}.hint{font-size:13px;color:#607386;margin:7px 0}.card{background:#fff;border:1px solid #dde6ec;border-radius:17px;padding:17px;margin-bottom:14px;box-shadow:0 1px 3px #163b5908}.label{display:block;font-size:13px;color:#41586a;font-weight:700;margin:0 0 6px}.actions{display:flex;gap:9px;align-items:center;margin-top:11px;flex-wrap:wrap}.actions .primary{flex:1}.callout{background:#eef5f9;border:1px solid #cadae5;border-radius:11px;padding:12px;margin:13px 0 9px;font-size:14px;white-space:pre-line}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{margin-top:11px}.field.wide{grid-column:1/-1}.hide{display:none!important}.totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.stat{background:#fff;border:1px solid #dce5eb;border-radius:15px;padding:14px}.stat .label{color:#62778a;font-weight:600}.number{font-size:clamp(21px,5vw,29px);font-weight:800;letter-spacing:-.5px}.pos{color:#0b765d}.neg{color:#a33b43}.info{font-size:13px;color:#5b7081}.person{border:1px solid #dce5ec;border-radius:12px;margin-bottom:9px;background:#fcfdfe;overflow:hidden}.person summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px}.person summary::-webkit-details-marker{display:none}.person .who{font-weight:800;overflow-wrap:anywhere}.person .right{text-align:right;flex-shrink:0}.person .amount{font-size:17px;font-weight:800}.person .detail{padding:0 13px 12px}.person .meta{border-top:1px solid #e8eef2;padding-top:10px;font-size:13px;color:#607486}.entry{padding:11px 0;display:flex;align-items:flex-start;justify-content:space-between;border-top:1px solid #e7edf2;gap:9px}.entry:nth-child(1){border-top:0}.entry-name{font-weight:700}.entry-notes{font-size:13px;color:#597085;overflow-wrap:anywhere}.entry-right{min-width:90px;text-align:right}.entry-right strong{display:block;white-space:nowrap}.small{font-size:12px;min-height:32px;padding:5px 8px;margin-top:4px}.tag{background:#fff2e4;color:#8d511d;font-size:12px;padding:3px 6px;border-radius:6px;font-weight:700}.notice{margin-top:12px;padding:9px 11px;border-radius:9px;background:#eff8f1;color:#216b44;font-size:14px}.notice.bad{background:#fff0ef;color:#932a31}.bottom{margin-top:25px;text-align:center}.bottom button{font-size:12px}.foot{font-size:12px;text-align:center;color:#718494;margin-top:8px}@media(max-width:430px){main{padding:12px 10px 32px}.card{padding:14px}.grid{grid-template-columns:1fr}.field.wide{grid-column:auto}.stat{padding:12px 10px}.person summary{padding:12px}}
 .tabs{display:flex;gap:8px;margin-bottom:15px}.tabs a{flex:1;background:white;border:1px solid #cbdbe4;border-radius:12px;padding:11px;text-align:center;text-decoration:none;color:#163b59;font-weight:800}.tabs a.active{background:#163b59;border-color:#163b59;color:white}
 </style>
-<link rel="stylesheet" href="./app.css?v=98">
+<link rel="stylesheet" href="./app.css?v=99">
 </head>
 <body>
 <div id="mydayErrorToast" class="myday-error-toast" hidden>
@@ -82,8 +83,13 @@
         <div class="field"><label class="label" for="direction">Who owes whom?</label><select id="direction"><option value="to_me">They owe me</option><option value="i_owe">I owe them</option></select></div>
         <div class="field"><label class="label" for="person">Person or company</label><input id="person" maxlength="100" list="people" required><datalist id="people"></datalist></div>
         <div class="field"><label class="label" for="amount">Amount ($ CAD)</label><input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Blank = $ TBD"></div>
-        <div class="field"><label class="label" for="date">Date</label><input id="date" type="date" required></div>
+        <div class="field"><label class="label" for="date">Entry date</label><input id="date" type="date" required></div>
         <div class="field wide"><label class="label" for="reason">Reason</label><input id="reason" maxlength="400" placeholder="Materials, gas, repairs…"></div>
+        <div class="field"><label class="label" for="moneyDue">Due date (optional)</label><input id="moneyDue" type="date" data-bill-due></div>
+        <div class="field money-bill-alert" data-bill-alert-row hidden>
+          <label class="reminder-check"><input type="checkbox" data-bill-alert> Phone reminder on due date</label>
+          <label class="label" data-bill-time-row hidden>Reminder time<input type="time" data-bill-time value="08:00"></label>
+        </div>
       </div>
       
    </form>
@@ -621,7 +627,38 @@ function feedback(s,kind=''){
  }
 }
 function fillSummary(){const p=$('person').value.trim()||'(person not specified)';const amount=$('amount').value.trim();const amt=amount && Number(amount)>0?money(Math.round(Number(amount)*100)):'$ TBD';const reason=$('reason').value.trim();$('summary').textContent=($('direction').value==='to_me'?p+' owes you ': 'You owe '+p+' ')+amt+(reason?'\nReason: '+reason:'');}
-function showForm(parsed){$('direction').value=parsed.direction;$('person').value=parsed.person;$('amount').value=parsed.cents===null?'':(parsed.cents/100).toFixed(2);$('reason').value=parsed.reason;$('date').value=parsed.date;$('reviewForm').classList.remove('hide');fillSummary();}
+function updateBillFields(form){
+ const hasDate=!!form.querySelector('[data-bill-due]').value;
+ const alert=form.querySelector('[data-bill-alert]');
+ form.querySelector('[data-bill-alert-row]').hidden=!hasDate;
+ form.querySelector('[data-bill-time-row]').hidden=!hasDate||!alert.checked;
+ form.querySelector('[data-bill-time]').required=hasDate&&alert.checked;
+}
+function billValues(form){
+ const due=form.querySelector('[data-bill-due]').value;
+ const alert=form.querySelector('[data-bill-alert]').checked;
+ const time=form.querySelector('[data-bill-time]').value;
+ if(due&&alert&&!time)return null;
+ return window.MyDayBills?.fields(due,alert?time:'')??(due?null:{dueDate:'',billAlertTime:''});
+}
+function changedBill(updated,previous){
+ window.dispatchEvent(new Event('runningtab:local-money-changed'));
+ if(updated?.billAlertTime&&!updated.settled&&
+    (updated.dueDate!==previous?.dueDate||updated.billAlertTime!==previous?.billAlertTime||previous?.settled)&&
+    new Date(updated.dueDate+'T'+updated.billAlertTime).getTime()>Date.now()&&
+    window.RunningTabAndroid?.supportsBillReminders?.()){
+  window.RunningTabReminders?.requestPermission();
+ }
+}
+function billSavedMessage(record,fallback){
+ if(!record.billAlertTime||record.settled)return fallback;
+ if(new Date(record.dueDate+'T'+record.billAlertTime).getTime()<=Date.now())
+  return 'Saved. That reminder time has already passed.';
+ if(!window.RunningTabAndroid?.supportsBillReminders?.())
+  return 'Saved. Phone alerts need the updated MyDay Android app.';
+ return fallback;
+}
+function showForm(parsed){$('reviewForm').reset();updateBillFields($('reviewForm'));$('direction').value=parsed.direction;$('person').value=parsed.person;$('amount').value=parsed.cents===null?'':(parsed.cents/100).toFixed(2);$('reason').value=parsed.reason;$('date').value=parsed.date;$('reviewForm').classList.remove('hide');fillSummary();}
 function hideForm(){window.MyDayErrors.clear('date-help');$('reviewForm').classList.add('hide');$('todoReviewForm').classList.add('hide');$('shoppingReviewForm').classList.add('hide');window.RunningTabCalendar?.close();$('entryType').textContent='';updateNextAction();}
 function updateNextAction(){
  const forms=['reviewForm','todoReviewForm','shoppingReviewForm'];
@@ -1173,18 +1210,25 @@ $('clear').addEventListener('click',()=>{
 $('cancel').addEventListener('click',()=>{hideForm();feedback('');$('words').focus();});
 $('words').addEventListener('input',()=>{$('words').dataset.entrySource='keyboard';hideForm();feedback('');updateNextAction();});
 for(const n of ['direction','person','amount','reason'])$(n).addEventListener('input',fillSummary);
+for(const root of [$('reviewForm'),$('personList')])root.addEventListener('change',e=>{
+ if(e.target.matches('[data-bill-due], [data-bill-alert]'))updateBillFields(e.target.closest('form'));
+});
 $('reviewForm').addEventListener('submit',e=>{
  e.preventDefault();let person=normalizeName($('person').value);const match=records.find(x=>caseKey(x.person)===caseKey(person));if(match)person=match.person;
  const v=$('amount').value.trim();const dollars=v===''?null:Number(v);const cents=dollars===null?null:Math.round(dollars*100);
  if(!person||person.length>100){feedback('Please enter a person or company.','bad');return;}
  if(cents!==null&&(!Number.isSafeInteger(cents)||cents<=0||cents>10000000000)){feedback('Enter an amount greater than zero, or leave it blank if the amount is unknown.','bad');return;}
- const rec={id:(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()),person,direction:$('direction').value,cents,reason:$('reason').value.trim(),date:$('date').value||today(),created:new Date().toISOString(),settled:false};
+ const bill=billValues($('reviewForm'));
+ if(!bill){feedback('Enter a valid due date and reminder time.','bad');return;}
+ const rec={...bill,id:(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()),person,direction:$('direction').value,cents,reason:$('reason').value.trim(),date:$('date').value||today(),created:new Date().toISOString(),settled:false};
  const next=[...records,rec];try{localStorage.setItem(STORE,JSON.stringify(next));}catch(e){feedback('Could not save to this browser. Check storage permissions.','bad');return;}
- records=next;$('words').value='';hideForm();render();feedback('Saved. Ready for another entry.');window.RunningTabView?.show('money');finishSuccessfulSave();
+ records=next;$('words').value='';hideForm();render();changedBill(rec);feedback(billSavedMessage(rec,'Saved. Ready for another entry.'));window.RunningTabView?.show('money');finishSuccessfulSave();
 });
 function renderMoneyRecord(r,options={}){
  const id=safe(r.id),owed=r.direction==='to_me',settled=r.settled===true;
  const cls=owed?'receivable':'payable';
+ const due=typeof r.dueDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.dueDate)?r.dueDate:'';
+ const alert=due&&typeof r.billAlertTime==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(r.billAlertTime)?r.billAlertTime:'';
  const body=typeof r.body==='string'?r.body:'';
  const hasNote=body.trim().length>0;
  const title=String(r.reason||'').trim()||'No description yet';
@@ -1199,8 +1243,12 @@ function renderMoneyRecord(r,options={}){
   +'<label class="label">Person or company<input name="person" type="text" maxlength="100" required value="'+safe(r.person)+'"></label>'
   +'<label class="label">Who owes whom?<select name="direction">'+selectedDirection+'</select></label>'
   +'<label class="label">Amount ($ CAD)<input name="amount" type="text" inputmode="decimal" maxlength="14" placeholder="Blank = $ TBD" value="'+(r.cents===null?'':(r.cents/100).toFixed(2))+'"></label>'
-  +'<label class="label">Date<input name="date" type="date" required value="'+safe(r.date||'')+'"></label>'
+  +'<label class="label">Entry date<input name="date" type="date" required value="'+safe(r.date||'')+'"></label>'
   +'<label class="label money-editor-full">Description<input name="reason" type="text" maxlength="400" value="'+safe(r.reason||'')+'" placeholder="What was this for?"></label>'
+  +'<label class="label">Due date (optional)<input name="dueDate" type="date" data-bill-due value="'+safe(due)+'"></label>'
+  +'<div class="money-bill-alert" data-bill-alert-row'+(due?'':' hidden')+'>'
+  +'<label class="reminder-check"><input type="checkbox" data-bill-alert'+(alert?' checked':'')+'> Phone reminder on due date</label>'
+  +'<label class="label" data-bill-time-row'+(alert?'':' hidden')+'>Reminder time<input type="time" data-bill-time value="'+safe(alert||'08:00')+'"></label></div>'
   +'<label class="label money-editor-full money-editor-note">Additional note<textarea name="body" maxlength="12000" rows="4" placeholder="Add context, follow-up details, payment information…">'+safe(body)+'</textarea></label>'
   +'</div><div class="money-record-form-error" role="alert" aria-live="polite"></div>'
   +'<div class="money-record-form-actions"><button type="button" class="secondary small" data-money-dictate>🎤 Dictate</button>'
@@ -1211,7 +1259,7 @@ function renderMoneyRecord(r,options={}){
   +'<summary class="money-record-summary">'
   +'<span class="money-record-main"><span class="money-record-direction">'+label+'</span>'
   +'<span class="money-record-title">'+safe(title)+'</span>'
-  +'<span class="money-record-date">'+safe(r.date||'No date')+(hasNote?' · 📝 Note':'')+(settled?' · ✓ Settled':'')+'</span></span>'
+  +'<span class="money-record-date">'+safe(r.date||'No date')+(due?' · Due '+safe(due):'')+(alert&&!settled?' · 🔔 '+safe(alert):'')+(hasNote?' · 📝 Note':'')+(settled?' · ✓ Settled':'')+'</span></span>'
   +'<span class="money-record-right"><strong class="money-record-amount">'+amount+'</strong>'
   +'<span class="money-record-chevron" aria-hidden="true">⌄</span></span></summary>'
   +'<div class="money-record-content"><div class="money-record-read">'
@@ -1278,6 +1326,7 @@ function moneyFormOpen(record,button){
  const noteOnly=button.dataset.moneyEdit==='note';
  form.classList.toggle('money-note-only',noteOnly);
  form.noValidate=noteOnly;
+ updateBillFields(form);
  form.hidden=false;
  record.querySelector('.money-record-feedback')?.remove();
  const field=noteOnly?'[name="body"]':'[name="reason"]';
@@ -1287,7 +1336,7 @@ function moneyFormOpen(record,button){
 function moneyFormClose(record){
  const form=record.querySelector('[data-money-form]');
  if(!form)return;
- form.reset();form.hidden=true;form.noValidate=false;
+ form.reset();updateBillFields(form);form.hidden=true;form.noValidate=false;
  form.classList.remove('money-note-only');
  record.querySelector('.money-record-read').hidden=false;
  record.querySelector('.money-record-actions').hidden=false;
@@ -1313,7 +1362,7 @@ $('personList').addEventListener('click',event=>{
  const next=records.filter(x=>x.id!==rec.id);
  try{localStorage.setItem(STORE,JSON.stringify(next));}
  catch(e){feedback('Could not save deletion.','bad');return;}
- records=next;render();feedback('Entry deleted.');
+ records=next;render();changedBill();feedback('Entry deleted.');
 });
 $('personList').addEventListener('change',event=>{
  const box=event.target.closest('input[data-money-settled]');
@@ -1325,7 +1374,7 @@ $('personList').addEventListener('change',event=>{
  const next=records.map(r=>r.id===original.id?updated:r);
  try{localStorage.setItem(STORE,JSON.stringify(next));}
  catch(e){box.checked=!settled;feedback('Could not save the settlement. Please try again.','bad');return;}
- records=next;
+ records=next;changedBill(updated,original);
  render({expandRecordId:original.id,focusPerson:original.person,message:settled?'Marked settled. Kept in history.':'Reopened as outstanding.'});
  feedback(settled?'Debt marked settled.':'Debt reopened.');
 });
@@ -1354,18 +1403,20 @@ $('personList').addEventListener('submit',event=>{
  const cents=noteOnly?original.cents:amount===''?null:Math.round(Number(amount)*100);
  if(!noteOnly&&cents!==null&&(!Number.isSafeInteger(cents)||cents<=0||cents>10000000000))
   return reject('Enter an amount greater than $0, up to $100 million, or leave it blank.');
+ const bill=noteOnly?{}:billValues(form);
+ if(!bill)return reject('Enter a valid due date and reminder time.');
  // Note-only saves must not touch the original amount, person or date.
  // Full edits keep the original transaction ID and creation timestamp.
  const updated=noteOnly?{...original,body,updatedAt:new Date().toISOString()}
-  :{...original,person,direction,cents,reason,date,body,updatedAt:new Date().toISOString()};
+  :{...original,...bill,person,direction,cents,reason,date,body,updatedAt:new Date().toISOString()};
  const next=records.map(r=>r.id===original.id?updated:r);
  try{localStorage.setItem(STORE,JSON.stringify(next));}
  catch(e){return reject('Could not save this edit on your device. Please try again.');}
- records=next;
- render({expandRecordId:original.id,focusPerson:updated.person,message:noteOnly?'Note saved.':'Entry updated.'});
+ records=next;changedBill(updated,original);
+ render({expandRecordId:original.id,focusPerson:updated.person,message:noteOnly?'Note saved.':billSavedMessage(updated,'Entry updated.')});
 });
 
-$('reset').addEventListener('click',()=>{if(!records.length)return;if(!confirm('Permanently delete ALL money entries stored on this phone? This cannot be undone.'))return;try{localStorage.removeItem(STORE);}catch(e){feedback('Could not clear local storage.','bad');return;}records=[];render();hideForm();$('words').value='';feedback('Money entries cleared.');});
+$('reset').addEventListener('click',()=>{if(!records.length)return;if(!confirm('Permanently delete ALL money entries stored on this phone? This cannot be undone.'))return;try{localStorage.removeItem(STORE);}catch(e){feedback('Could not clear local storage.','bad');return;}records=[];render();changedBill();hideForm();$('words').value='';feedback('Money entries cleared.');});
 window.addEventListener('runningtab:money-changed',()=>{
  try{
   const latest=JSON.parse(localStorage.getItem(STORE)||'[]');

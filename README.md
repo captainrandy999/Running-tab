@@ -1,5 +1,8 @@
 # MyDay
 
+**Dated bills and debts:** Give a Money entry an optional due date to see it in To-Do and the Android widget. Turn on a phone reminder to be notified on that date at the chosen time. Tap the To-Do row or alert to open the original Money entry. After paying or collecting, mark it settled in Money; the linked row and alert go away, but the entry stays in history. No payments are sent to a bank or payee. The entry date and due date are independent.
+
+
 An Android-installable web app for **Money**, **To-Do**, **Shopping**, and reminders, with a firefighter-inspired logo.
 
 [Open MyDay](https://captainrandy999.github.io/Running-tab/)

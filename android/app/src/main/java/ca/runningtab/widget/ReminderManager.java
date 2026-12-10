@@ -551,22 +551,24 @@ public final class ReminderManager {
         String title = task.optString("title", "To-Do reminder");
         if (title.length() > 200) title = title.substring(0, 200);
         long source = scheduledTime(task);
+        boolean bill = task.optBoolean("bill");
         Intent open = new Intent(context, MainActivity.class);
         open.putExtra(MainActivity.EXTRA_SECTION, "todo");
+        if (bill) open.putExtra(MainActivity.EXTRA_ITEM_KEY, id);
         open.setData(Uri.parse("runningtab://open-todo/" + Uri.encode(id)));
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(context, 1, open,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification notification = new Notification.Builder(context, CHANNEL)
+        Notification.Builder builder = new Notification.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title)
-            .setContentText("Mark done or choose when to remind you again")
+            .setContentText(bill ? "Open in Money or snooze this reminder" : "Mark done or choose when to remind you again")
             .setContentIntent(tap)
             .setCategory(Notification.CATEGORY_REMINDER)
-            .setAutoCancel(true)
-            .addAction(android.R.drawable.checkbox_on_background, "Done",
-                completePending(context, id, source))
-            .addAction(android.R.drawable.ic_popup_reminder, "Remind me again",
+            .setAutoCancel(true);
+        if (!bill) builder.addAction(android.R.drawable.checkbox_on_background, "Done",
+                completePending(context, id, source));
+        Notification notification = builder.addAction(android.R.drawable.ic_popup_reminder, "Remind me again",
                 snoozeOptionsPending(context, id, source))
             .addAction(android.R.drawable.ic_popup_reminder, "Tomorrow",
                 snoozeActionPending(context, id, ReminderSnoozeTime.TOMORROW, source))

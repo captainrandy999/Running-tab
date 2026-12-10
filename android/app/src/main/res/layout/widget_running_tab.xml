@@ -18,12 +18,6 @@
    android:background="@drawable/widget_tab_idle"
    android:contentDescription="Switch to night mode" />
  </LinearLayout>
- <LinearLayout android:id="@+id/widgetRegularTabs" android:layout_width="match_parent" android:layout_height="46dp"
-  android:orientation="horizontal" android:paddingBottom="5dp">
-  <TextView android:id="@+id/widgetTodo" style="@style/WidgetTab" android:text="To-Do" />
-  <TextView android:id="@+id/widgetShopping" style="@style/WidgetTab" android:text="Shopping" />
-  <TextView android:id="@+id/widgetMoney" style="@style/WidgetTab" android:text="Money" />
- </LinearLayout>
  <TextView android:id="@+id/widgetCalendarAccess" android:layout_width="match_parent" android:layout_height="32dp"
   android:gravity="center" android:textSize="12sp" android:text="Show calendar events" android:visibility="gone" />
  <LinearLayout android:id="@+id/widgetTotals" android:layout_width="match_parent"
@@ -61,6 +55,15 @@
    android:text="🎤" android:textColor="#163B59" android:textSize="19sp"
    android:background="@drawable/widget_tab_idle"
    android:contentDescription="Open MyDay and dictate a new entry" />
+  <LinearLayout android:id="@+id/widgetRegularTabs" android:layout_width="match_parent"
+   android:layout_height="match_parent" android:layout_marginStart="46dp" android:layout_marginEnd="46dp"
+   android:orientation="horizontal">
+   <TextView android:id="@+id/widgetTodo" style="@style/WidgetTab" android:text="To-Do" android:textSize="11sp" />
+   <TextView android:id="@+id/widgetShopping" style="@style/WidgetTab" android:text="Shopping" android:textSize="11sp"
+    android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="7sp"
+    android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="1sp" />
+   <TextView android:id="@+id/widgetMoney" style="@style/WidgetTab" android:text="Money" android:textSize="11sp" />
+  </LinearLayout>
   <LinearLayout android:id="@+id/widgetCalendarTabs" android:layout_width="match_parent"
    android:layout_height="match_parent" android:layout_marginStart="46dp" android:layout_marginEnd="46dp"
    android:orientation="horizontal" android:visibility="gone">

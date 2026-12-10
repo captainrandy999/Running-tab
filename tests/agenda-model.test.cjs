@@ -73,12 +73,18 @@ test('month uses a title grid without instructions or an overdue roll-up',()=>{
  assert.match(widget,/Back to " \+ agenda.label/);
 });
 
-test('all calendar modes share one bottom switcher and restore the normal top bars on exit',()=>{
+test('the bottom switches between calendar and regular tabs and restores branding on exit',()=>{
  const layout=read(android+'res/layout/widget_running_tab.xml');
  const footer=layout.slice(layout.indexOf('id="@+id/widgetQuickControls"'));
- for(const name of ['CalendarTabs','Today','Week','Month']) {
-   assert.ok(footer.includes('id="@+id/widget'+name+'"'));
-   assert.equal(layout.split('id="@+id/widget'+name+'"').length - 1,1);
+ const expected=['Mic','RegularTabs','Todo','Shopping','Money','CalendarTabs','Today','Week','Month','Calendar']
+  .map(name=>'widget'+name);
+ const ids=[...footer.matchAll(/android:id="@\+id\/(widget\w+)"/g)].map(m=>m[1]);
+ assert.deepEqual(ids, expected);
+ for(const name of expected) assert.equal(layout.split('id="@+id/'+name+'"').length-1,1);
+ for(const name of ['RegularTabs','CalendarTabs']) {
+  const row=footer.match(new RegExp('<LinearLayout android:id="@\\+id/widget'+name+'"[^>]*>'))?.[0];
+  assert.ok(row);
+  assert.match(row,/android:layout_marginStart="46dp" android:layout_marginEnd="46dp"/);
  }
  const widget=read(java+'RunningTabWidget.java');
  for(const name of ['widgetBrand','widgetRegularTabs'])

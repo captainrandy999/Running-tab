@@ -194,10 +194,14 @@ function rows(items,completed=false,expandedNoteId=null,sortOrder=null){
   const statusTone=!isNote&&['today','overdue'].includes(appearance.tone)?appearance.tone:null;
   const badge=statusTone?'<span class="task-status-pill task-status-pill--'+statusTone+'">'+esc(appearance.text)+'</span>':'';
   const details=[];
+  if(t.bill)details.push('Money');
   if(t.dueType!=='none')details.push(esc(label(t)));
   if(t.dueType==='day'&&t.notify&&!t.repeatPaused)details.push('🔔 '+esc(t.remindTime||'08:00'));
   if(t.repeat)details.push('🔁 '+esc(repeat().describe(t.repeat))+(t.repeatPaused?' (paused)':''));
   const meta=badge||details.length?'<div class="task-meta">'+badge+(details.length?'<span class="task-date-label">'+details.join(' · ')+'</span>':'')+'</div>':'';
+  if(t.bill)return '<div class="task todo-item todo-item--'+appearance.tone+' bill-todo-row"'+
+    (sortOrder?' data-todo-order="'+esc(sortOrder(t))+'"':'')+
+    '><div class="task-main"><button type="button" class="bill-todo-link task-name" data-open-bill="'+esc(t.id)+'">'+title+'</button>'+meta+'</div></div>';
   // All entries expand. A normal To-Do retains its title and remains a To-Do
   // when a note is attached, instead of becoming a separate Note.
   const content=
@@ -236,7 +240,8 @@ function render(expandedNoteId=null){
  const editingIds=activeEditors().map(form=>{keepNoteDraft(form);return form.dataset.noteEditForm;});
  const reference=new Date();
  lastRenderedDay=localDay(reference);
- const open=tasks.filter(t=>!t.done).sort((a,b)=>sortKey(a,reference).localeCompare(sortKey(b,reference))||String(a.created).localeCompare(String(b.created)));
+ const bills=window.MyDayBills?.read(localStorage)||[];
+ const open=[...tasks.filter(t=>!t.done),...bills].sort((a,b)=>sortKey(a,reference).localeCompare(sortKey(b,reference))||String(a.created).localeCompare(String(b.created)));
  const done=tasks.filter(t=>t.done).sort((a,b)=>String(b.completedAt||'').localeCompare(String(a.completedAt||'')));
  $('count').textContent=open.length+' remaining';
  $('doneCount').textContent='Completed ('+done.length+')';
@@ -393,7 +398,22 @@ if(retentionSelect){
    (count?' '+count+' older To-Do'+(count===1?' was':'s were')+' removed.':''));
  });
 }
-window.addEventListener('storage',e=>{if(e.key===STORE)refreshFromStorage();});
+$('pending').addEventListener('click',e=>{
+ const bill=e.target.closest('[data-open-bill]');
+ if(bill)window.RunningTabView?.openItem('todo',bill.dataset.openBill);
+});
+const refreshBills=()=>{
+ if(!document.querySelector('.note-edit-form:not([hidden]), .task-reminder-form:not([hidden])')){
+  const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
+  render(expanded?.dataset.editNote||null);
+ }
+};
+window.addEventListener('runningtab:local-money-changed',refreshBills);
+window.addEventListener('runningtab:money-changed',refreshBills);
+window.addEventListener('storage',e=>{
+ if(e.key===STORE)refreshFromStorage();
+ else if(e.key===window.MyDayBills?.STORE)refreshBills();
+});
 function refreshFromStorage(force=false,expandedId=null){
  try {
   const found=JSON.parse(localStorage.getItem(STORE)||'[]');
