@@ -1220,3 +1220,51 @@ html[data-palette="evergreen"]{
 html[data-palette="ember"]{
  --look-page:#241915;--look-wash:#472b20;--look-panel:#38251e;--look-field:#2c1d18;--look-control:#563a2e;--look-edge:#c28d72;--look-line:#966853;--look-action:#86432e;--look-active:#f4bc92;--look-active-text:#452619;--look-text:#fff1e8;--look-muted:#e5c8b8;
 }
+
+/* Settings choices use the app palette rather than an OS-colored select popup. */
+html{
+ --settings-menu-surface:var(--look-panel,#fffefa);
+ --settings-menu-text:var(--look-text,#203348);
+ --settings-menu-control:var(--look-control,#edf4f7);
+ --settings-menu-border:var(--look-line,#afc3cf);
+ --settings-menu-selected:var(--look-active,#d1ebe6);
+ --settings-menu-selected-text:var(--look-active-text,#173e3a)
+}
+html[data-theme="dark"]{
+ --settings-menu-surface:var(--look-panel,#1b2b39);
+ --settings-menu-text:var(--look-text,#edf4fa);
+ --settings-menu-control:var(--look-control,#2a4152);
+ --settings-menu-border:var(--look-line,#738fa0);
+ --settings-menu-selected:var(--look-active,#76d6c8);
+ --settings-menu-selected-text:var(--look-active-text,#143b40)
+}
+#dataTools select[hidden]{display:none!important}
+.settings-picker-trigger,.settings-picker-cancel{
+ background:var(--settings-menu-control);color:var(--settings-menu-text);
+ border:1px solid var(--settings-menu-border);font-weight:650;font-size:14px;min-height:44px
+}
+.settings-picker-trigger{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:7px 10px;
+ min-width:132px
+}
+.settings-picker-trigger::after{content:"▾";font-size:.85em;flex:none}
+.settings-picker{
+ width:min(390px,calc(100% - 30px));max-height:calc(100dvh - 32px);overflow:auto;
+ box-sizing:border-box;background:var(--settings-menu-surface);color:var(--settings-menu-text);
+ border:var(--app-controls-border);border-radius:17px;padding:14px;box-shadow:0 16px 44px #0005
+}
+.settings-picker::backdrop{background:#10182388}
+.settings-picker h2{margin:0 0 10px;font-size:17px}
+.settings-picker-options{display:grid;gap:6px}
+.settings-picker-choice{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;
+ min-height:44px;padding:8px 10px;border:1px solid var(--settings-menu-border);
+ background:var(--settings-menu-control);color:var(--settings-menu-text)
+}
+.settings-picker-choice[aria-pressed="true"]{
+ background:var(--settings-menu-selected);color:var(--settings-menu-selected-text);
+ border-color:var(--look-edge,#4c8e8b)
+}
+.settings-picker-check{flex:none}
+.settings-picker-choice:disabled{opacity:.55}
+.settings-picker-footer{display:flex;justify-content:flex-end;margin-top:12px}
