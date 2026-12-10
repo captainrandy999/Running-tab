@@ -638,16 +638,26 @@ main#runningTabApp{padding-top:10px!important;padding-bottom:var(--app-dock-clea
  position:fixed;z-index:60;bottom:var(--app-dock-bottom);inset-inline:0;
  width:min(440px,calc(100% - 22px));margin-inline:auto;
 }
-html:is([data-app-nav="top"],[data-app-nav="compact-top"]){--app-dock-clearance:calc(28px + env(safe-area-inset-bottom, 0px))}
-html[data-app-nav="top"] .bottom-nav{position:static;width:auto;margin:0 0 14px}
-html[data-app-nav^="compact-"] .bottom-nav{width:min(293.3px,calc((100vw - 22px) * .6667),100%);margin-inline:0;padding:4px}
-html[data-app-nav="compact-center"] .bottom-nav{margin-inline:auto}
-html[data-app-nav="compact-top"] .bottom-nav{position:static;margin:0 auto 14px}
-html[data-app-nav="compact-left"] .bottom-nav{left:max(11px,env(safe-area-inset-left, 0px));right:auto}
-html[data-app-nav="compact-right"] .bottom-nav{right:max(11px,env(safe-area-inset-right, 0px));left:auto}
-html[data-app-nav^="compact-"] .bottom-nav .tabs{gap:3px!important}
-html[data-app-nav^="compact-"] .bottom-nav .tabs button.tab-switch{font-size:clamp(10px,3.3vw,13px);padding-inline:2px!important}
-html[data-app-nav^="compact-"] .bottom-nav .tab-icon{display:none}
+html[data-app-nav-height="top"]{--app-dock-clearance:calc(28px + env(safe-area-inset-bottom, 0px))}
+html[data-app-nav-height="almost-bottom"]{
+ --app-dock-bottom:calc(70px + env(safe-area-inset-bottom, 0px));
+ --app-dock-clearance:calc(142px + env(safe-area-inset-bottom, 0px))
+}
+html[data-app-nav-height="top"] .bottom-nav{position:static;width:auto;margin:0 auto 14px}
+html[data-app-nav-width]:not([data-app-nav-width="full"]) .bottom-nav{
+ width:min(293.3px,calc((100vw - 22px) * .6667),100%);padding:4px
+}
+html[data-app-nav-width="left"] .bottom-nav{
+ left:max(11px,env(safe-area-inset-left, 0px));right:auto;margin-left:0;margin-right:auto
+}
+html[data-app-nav-width="right"] .bottom-nav{
+ right:max(11px,env(safe-area-inset-right, 0px));left:auto;margin-left:auto;margin-right:0
+}
+html[data-app-nav-width]:not([data-app-nav-width="full"]) .bottom-nav .tabs{gap:3px!important}
+html[data-app-nav-width]:not([data-app-nav-width="full"]) .bottom-nav .tabs button.tab-switch{
+ font-size:clamp(10px,3.3vw,13px);padding-inline:2px!important
+}
+html[data-app-nav-width]:not([data-app-nav-width="full"]) .bottom-nav .tab-icon{display:none}
 #runningTabApp[data-sections-count="0"],#runningTabApp[data-sections-count="1"]{--app-dock-clearance:calc(28px + env(safe-area-inset-bottom, 0px))}
 #sectionDock[hidden],#sectionDock .tab-switch[hidden],#viewViewport[hidden],#entry[hidden],#sectionsOff[hidden]{display:none!important}
 .bottom-nav .tabs{
@@ -1191,6 +1201,7 @@ html[data-theme][data-palette] #runningTabApp .bottom-nav .tabs .tab-switch.acti
 #googleSettingsDetail:not(:has(.admin-panel-section:not([hidden]))){display:none!important}
 
 
+.nav-placement-options{border:0;padding:0;margin:0 0 8px;min-width:0}
 .nav-placement-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .nav-placement-row label{margin:0}
 .nav-placement-row select{width:auto;min-width:132px;min-height:40px;padding:6px 10px}
