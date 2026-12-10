@@ -75,7 +75,7 @@
 <script src="./web-auth-config.js"></script>
 <script>if(!window.RunningTabWebAuthConfig?.clientId||window.RunningTabAndroid)document.documentElement.classList.remove('web-auth-pending');</script>
 <script src="./web-auth.js" defer></script>
-<script src="./web-drive-sync.js?v=99" defer></script>
+<script src="./web-drive-sync.js?v=117" defer></script>
 <script src="./install.js" defer></script>
 <script src="./backup.js" defer></script>
 <script src="./repeat.js?v=54" defer></script>
@@ -121,7 +121,7 @@
   <div class="web-auth-mark"><img src="./icon-192.png?v=46" alt="" width="52" height="52"></div>
   <h1>MyDay</h1>
   <h2>Sign in with Google</h2>
-  <p>Only Google accounts you've authorized for MyDay can connect. Your existing records stay on this device.</p>
+  <p>Signing in and granting Drive access syncs your MyDay lists to your own Google Drive. <a href="./privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a></p>
   <button type="button" class="primary" id="webGoogleSignIn" disabled>Continue with Google</button>
   <button type="button" class="secondary" id="webOfflineContinue" hidden>Continue offline on this device</button>
   <p class="hint">Offline access is available after you sign in successfully on this browser. Use only devices you trust.</p>
@@ -385,6 +385,7 @@
      <div class="settings-group-content">
      <section class="admin-panel-section" id="adminCloudSection" aria-label="Google Drive synchronization">
      <h2 class="admin-heading">Google Drive</h2>
+     <p class="info">Connect only if you want your MyDay lists to sync to your own Google Drive. While connected, changes sync automatically.</p>
 <div class="web-sync-bar" aria-live="polite">
  <span id="webSyncStatus">Google Drive not synchronized yet</span>
  <button type="button" class="secondary small" id="webSyncNow">Sync now</button>
@@ -427,6 +428,13 @@
     </div>
    </div>
     </details>
+    <details name="myday-settings" class="admin-subsection" id="privacyDetail">
+     <summary>Privacy</summary>
+     <div class="data-content">
+      <p>MyDay saves your lists here and syncs them only if you connect Google Drive. The full policy explains dictation, calendar sharing and backups.</p>
+      <p><a href="./privacy.html" target="_blank" rel="noopener noreferrer">Read the MyDay Privacy Policy</a></p>
+     </div>
+    </details>
     <details name="myday-settings" class="admin-subsection" id="helpDetail">
      <summary>Help &amp; dictation</summary>
      <div class="data-content myday-help">
@@ -456,7 +464,7 @@
        <li><strong>Money:</strong> Add a due date and optional alert on the review screen. Outstanding dated entries also show in To-Do when both sections are on. Mark them settled in Money when paid.</li>
        <li><strong>Calendar in To-Do (Android):</strong> On the To-Do tab, tap the calendar icon beside Settings to show or hide your phone’s calendar events in the list. The crossed-out icon means they’re hidden. Allow calendar access when asked. To choose which calendars to show, go to <strong>Settings → Reminders &amp; calendar</strong>. Hiding events here, or checking off an individual calendar row, leaves the original events on your calendar.</li>
        <li><strong>Home-screen widget:</strong> The widget’s calendar button switches between the lists and the calendar view, independently of the app’s To-Do switch.</li>
-       <li><strong>Sync:</strong> Connect the same Google Drive account on each device to sync. Or keep your lists on this device and export a backup from Settings.</li>
+       <li><strong>Sync:</strong> On Android, leave Google disconnected for device-only lists, or connect the same Google Drive account on each device to sync automatically. Open Settings → Privacy for details.</li>
       </ul>
       <p class="help-dictation-tip">If Dictate can’t pick up your voice, try your keyboard’s microphone or type the request. The device’s speech service may need internet access.</p>
      </div>
@@ -1865,7 +1873,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   ['To-Do & notes','Keep tasks and notes together. Add an optional deadline or phone alert, and repeat tasks you do regularly.'+(window.MyDayDeviceCalendar?' Tap the calendar icon beside Settings to show or hide phone calendar events in this list.':''),'Example task','Call the supplier · Tomorrow, 8 AM'],
   ['Shopping','Add several items at once. Give them store tags to filter your list, then check things off as you shop.','Example shopping list','Bread · Milk · Eggs'],
   ['Money','Track who owes what. Add a due date or reminder if you need one, and mark the entry settled when it’s paid. MyDay doesn’t make payments.','Example entry','I owe Alex $45 for groceries'],
-  ['Widget & sync','On Android, the home-screen widget shows your lists and calendar. Its calendar button switches the widget view. Your entries save on this device. To sync across devices, connect your own Google Drive in Settings.','Make it yours','Use the gear to change your theme, navigation, or which sections are on.']
+  ['Widget & sync','On Android, the home-screen widget shows your lists and calendar. Its calendar button switches the widget view. Your entries save on this device. To sync across devices, connect your own Google Drive in Settings. See Settings → Privacy for how your data is handled.','Make it yours','Use the gear to change your theme, navigation, or which sections are on.']
  ];
  const title=document.getElementById('mydayTourTitle');
  const message=document.getElementById('mydayTourText');

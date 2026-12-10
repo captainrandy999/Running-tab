@@ -250,6 +250,7 @@
    if(!setsEqual(remote,selected.output)||!file){
     if(!await unchanged(access,file))throw Error('Google Drive changed; tap Check again.');
     if(!setsEqual(local,readLocal()))throw Error('Local records changed; tap Check again.');
+    if(token()!==access||account()?.sub!==s.owner)throw Error('Google account changed.');
     await upload(access,file,selected.output);
    }
    if(!token()||account()?.sub!==s.owner||!setsEqual(local,readLocal()))
@@ -374,6 +375,7 @@
    if(!setsEqual(remote,output)||!file){
     if(!await unchanged(access,file))throw Error('Drive changed during sync. Retrying.');
     if(revision!==changed)throw Error('Local entries changed during sync.');
+    if(token()!==access||account()?.sub!==owner.sub)throw Error('Google connection changed before upload.');
     await upload(access,file,output);
    }
    if(revision!==changed||!token()||account()?.sub!==owner.sub)

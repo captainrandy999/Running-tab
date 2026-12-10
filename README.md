@@ -35,6 +35,8 @@ The web interface is cached for offline use, but voice transcription may need co
 
 ## Privacy and local backup
 
+[MyDay Privacy Policy](https://captainrandy999.github.io/Running-tab/privacy.html) is also available from Settings → Privacy. Android 3.31 disables the app’s automatic system backup; manual exports and opt-in Google Drive sync remain available.
+
 Money uses local storage key `running-tab-simple-v1`, To-Do uses `running-tab-todo-v1`, and Shopping uses `running-tab-shopping-v1`. This preserves the existing Money and To-Do data and keeps all three categories separate. Entries stay in the browser's site storage on this phone, not GitHub. Browser dictation may use an online speech service.
 
 Expand **Data & backup** to export a single JSON file containing all three lists. Restoring a current backup replaces all three lists after confirmation. Older v1 backups are still accepted: they replace Money and To-Do while leaving the current Shopping list untouched.
