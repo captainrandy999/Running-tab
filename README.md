@@ -45,6 +45,8 @@ The browser/PWA reminder list behaves as a checklist. The native MyDay Android A
 
 ## Relative reminder dates and calendar
 
+**Tomorrow in To-Do:** Tasks and dated Money entries due tomorrow get their own section between **Today & overdue** and **Upcoming**. Calendar events follow the same grouping when shown in To-Do. Empty date sections stay hidden.
+
 **Calendar events in To-Do (Android app):** Tap the calendar icon next to Settings on To-Do to show or hide calendar rows. A crossed-out icon means they’re hidden. You can flip the same switch or pick individual calendars under **Settings → Reminders & calendar**. Phone calendar access is required to show events. Hiding rows doesn't change the calendar or the widget’s separate calendar view.
 
 You can dictate **“Add a reminder tomorrow”**, **“Remind me to call the supplier in 7 days”**, **“Remind me to renew insurance a week from now”**, or **“Remind me to return equipment for 7 days”**. The app calculates the calendar date on your phone and asks you to review it before saving. A generic request such as “Add a reminder tomorrow” creates an editable reminder titled “Reminder”.

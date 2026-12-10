@@ -19,8 +19,8 @@ function taskOrder(day,time) {
  return order(day,m?1+m[0]*60+m[1]:1441);
 }
 function group(events,now,ack={},links=new Set(),daysAhead=21) {
- const today=dateKey(now),cutoff=dateKey(addDays(now,21)),last=dateKey(addDays(now,daysAhead));
- const result={today:[],upcoming:[],later:[]},seen=new Set();
+ const today=dateKey(now),tomorrow=dateKey(addDays(now,1)),cutoff=dateKey(addDays(now,21)),last=dateKey(addDays(now,daysAhead));
+ const result={today:[],tomorrow:[],upcoming:[],later:[]},seen=new Set();
  for(const e of events) {
   if(!e || !/^\d{1,19}$/.test(e.id) || !Number.isFinite(e.start) || !Number.isFinite(e.end))continue;
   const id=e.id+'@'+e.start;
@@ -29,7 +29,7 @@ function group(events,now,ack={},links=new Set(),daysAhead=21) {
   if(seen.has(id)||ack[id]||links.has(e.link)||first>last||lastDay<today)continue;
   seen.add(id);
   const day=first<today?today:first;
-  result[day===today?'today':day>cutoff?'later':'upcoming'].push({...e,day,key:id});
+  result[day===today?'today':day===tomorrow?'tomorrow':day>cutoff?'later':'upcoming'].push({...e,day,key:id});
  }
  for(const list of Object.values(result)) list.sort((a,b)=>sortEvent(a).localeCompare(sortEvent(b))||a.start-b.start||a.key.localeCompare(b.key));
  return result;
@@ -153,7 +153,7 @@ function eventRow(e,today) {
 function render(taskLinks) {
  if(taskLinks)links=taskLinks;
  const groups=group(calendarRows,new Date(),ack,links,daysAhead);
- for(const [name,events,isToday] of [['Urgent',groups.today,true],['Upcoming',groups.upcoming,false],['Later',groups.later,false]]) {
+ for(const [name,events,isToday] of [['Urgent',groups.today,true],['Tomorrow',groups.tomorrow,false],['Upcoming',groups.upcoming,false],['Later',groups.later,false]]) {
   const list=get('todo'+name+'Rows'),heading=get(name==='Later'?'todoLater':'todo'+name+'Heading');
   if(!list||!heading)continue;
   const tasks=[...list.children].filter(el=>!el.dataset.calendarRow);

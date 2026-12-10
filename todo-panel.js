@@ -62,7 +62,7 @@ function pruneCompleted(){
 function notifyChange(){window.dispatchEvent(new Event('runningtab:todo-changed'));}
 function sortKey(t,reference=new Date()){return t.dueType==='none'?'9999-12-31':t.dueType==='month'?t.due+'-32':repeat().currentOrNext(t,reference)||'9999-12-31';}
 function localDay(reference=new Date()){return [reference.getFullYear(),String(reference.getMonth()+1).padStart(2,'0'),String(reference.getDate()).padStart(2,'0')].join('-');}
-function dueGroup(t,today,cutoff,key){
+function dueGroup(t,today,tomorrow,cutoff,key){
  if(t.kind==='note')return 'notes';
  if(t.dueType==='none'||key==='9999-12-31')return 'undated';
  if(t.dueType==='month'){
@@ -71,18 +71,21 @@ function dueGroup(t,today,cutoff,key){
   return month+'-01'>cutoff?'later':'upcoming';
  }
  if((t.repeat?.type==='minutes'&&!t.repeatPaused)||key<=today)return 'urgent';
+ if(key===tomorrow)return 'tomorrow';
  return key>cutoff?'later':'upcoming';
 }
 function groupedRows(items,expandedNoteId,reference,keepLaterOpen=false){
- const today=localDay(reference),ahead=new Date(reference);
+ const today=localDay(reference),nextDay=new Date(reference),ahead=new Date(reference);
+ nextDay.setDate(nextDay.getDate()+1);
+ const tomorrow=localDay(nextDay);
  ahead.setDate(ahead.getDate()+21);
- const cutoff=localDay(ahead),groups={urgent:[],upcoming:[],undated:[],notes:[],later:[]};
- for(const t of items)groups[dueGroup(t,today,cutoff,sortKey(t,reference))].push(t);
+ const cutoff=localDay(ahead),groups={urgent:[],tomorrow:[],upcoming:[],undated:[],notes:[],later:[]};
+ for(const t of items)groups[dueGroup(t,today,tomorrow,cutoff,sortKey(t,reference))].push(t);
  const cal=window.MyDayCalendarTodo;
  const tie=t=>cal.taskOrder(sortKey(t,reference),t.dueType==='day'&&t.notify&&!t.repeatPaused?(t.remindTime||'08:00'):null);
  const content=group=>cal?rows([...group].sort((a,b)=>tie(a).localeCompare(tie(b))),false,expandedNoteId,tie):
   rows(group,false,expandedNoteId);
- const main=[['urgent','Today & overdue','Urgent'],['upcoming','Upcoming','Upcoming'],['undated','Undated',null],['notes','Notes',null]].map(([key,heading,id])=>{
+ const main=[['urgent','Today & overdue','Urgent'],['tomorrow','Tomorrow','Tomorrow'],['upcoming','Upcoming','Upcoming'],['undated','Undated',null],['notes','Notes',null]].map(([key,heading,id])=>{
   const hasTasks=!!groups[key].length;
   if(cal&&id)return '<h3 class="todo-date-heading todo-date-heading--'+key+'" id="todo'+id+'Heading"'+
    (hasTasks?'':' hidden')+'>'+heading+'</h3><div id="todo'+id+'Rows">'+content(groups[key])+'</div>';

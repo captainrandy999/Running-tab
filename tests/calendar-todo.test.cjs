@@ -50,3 +50,16 @@ test('calendar times interleave with timed tasks; untimed tasks stay on the same
  const order=[sortEvent(rows[0]),taskOrder(day,'11:00'),sortEvent(rows[1]),taskOrder(day,null)];
  assert.deepEqual([...order].sort(),order);
 });
+
+test('the next local day has its own group across month boundaries',()=>{
+ const today=new Date(2026,11,31,13);
+ const event=(id,delta)=>{
+  const start=new Date(2026,11,31+delta,9);
+  return {id:String(id),start:+start,end:+start+3600000,allDay:false};
+ };
+ const result=group([event(1,0),event(2,1),event(3,2),event(4,22)],today,{},new Set(),90);
+ assert.equal(result.today[0].day,'2026-12-31');
+ assert.deepEqual(result.tomorrow.map(e=>e.day),['2027-01-01']);
+ assert.deepEqual(result.upcoming.map(e=>e.day),['2027-01-02']);
+ assert.equal(result.later.length,1);
+});

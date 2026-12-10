@@ -977,6 +977,7 @@ html[data-theme="dark"] .myday-tag-footer{border-color:#456377}
  content:"";flex:1;height:1px;background:currentColor;opacity:.4;
 }
 #todoPanel #pending .todo-date-heading--urgent{color:var(--rt-amber-text)}
+#todoPanel #pending .todo-date-heading--tomorrow,
 #todoPanel #pending .todo-date-heading--upcoming{color:var(--rt-blue-text)}
 html[data-theme="dark"] #todoPanel #pending .todo-date-heading--undated{color:#aebdca}
 
@@ -1070,7 +1071,7 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 #todoCalendarNotice:not([hidden]){position:fixed;z-index:30;inset-inline:12px;bottom:var(--app-dock-clearance);max-width:38rem;margin:auto;background:#163b59;color:#fff;border-radius:.65rem;padding:.55rem .7rem;display:flex;justify-content:space-between;align-items:center;gap:.65rem;box-shadow:0 3px 12px #0004}
 #runningTabApp:has(#todoPanel[aria-hidden="true"]) #todoCalendarNotice{display:none}
 #todoCalendarNotice button{flex-shrink:0}
-#todoUpcomingHeading[hidden],#todoUrgentHeading[hidden],#todoLater[hidden],#todoNothingOutstanding[hidden],#todoCalendarNotice [hidden],#todoCalendarSettings [hidden],#todoCalendarSettings[hidden]{display:none!important}
+#todoTomorrowHeading[hidden],#todoUpcomingHeading[hidden],#todoUrgentHeading[hidden],#todoLater[hidden],#todoNothingOutstanding[hidden],#todoCalendarNotice [hidden],#todoCalendarSettings [hidden],#todoCalendarSettings[hidden]{display:none!important}
 
 /* Compact To-Do list: fit more rows without scaling the app or shrinking editors. */
 #todoPanel > .card{padding:9px!important}
