@@ -1310,3 +1310,18 @@ html[data-theme="dark"] .myday-app-header{background:var(--look-page,#101d29);co
 .help-phrases dt{font-weight:700}
 .help-phrases dd{margin:1px 0 0}
 .myday-help .help-dictation-tip{font-size:12px}
+
+/* The short tour uses the same colors as the Settings pickers. */
+#replayMyDayTour{margin:0 0 7px}
+.myday-tour > p{margin:0 0 12px}
+.myday-tour .tour-step-number{font-size:12px;font-weight:700;margin-bottom:6px}
+.tour-example{
+ display:grid;gap:3px;background:var(--settings-menu-control);color:var(--settings-menu-text);
+ border:1px solid var(--settings-menu-border);border-radius:12px;padding:10px 12px
+}
+.tour-example span{font-size:12px;font-weight:650}
+.tour-example strong{font-size:14px}
+.tour-actions{display:flex;align-items:center;gap:7px;margin-top:14px}
+.tour-actions button{min-height:44px;margin:0;padding:8px 12px}
+.tour-actions button:disabled{opacity:.45}
+#mydayTourSkip{margin-right:auto}
