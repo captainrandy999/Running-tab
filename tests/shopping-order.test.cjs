@@ -23,3 +23,12 @@ test('an invalid or stale drag does not save',()=>{
  assert.equal(reorder(rows,['a','b'],0,0),null);
  assert.equal(reorder(rows,['a','b'],0,2),null);
 });
+test('drag targets use resting centres and shift only the rows crossed',()=>{
+ const {dropIndex,shiftFor}=require('../shopping-panel.js');
+ assert.equal(dropIndex([20,72,135,195],1,111),1);
+ assert.equal(dropIndex([20,72,135,195],1,160),2);
+ assert.equal(dropIndex([20,72,135,195],1,200),3);
+ assert.equal(dropIndex([20,72,135,195],1,18),0);
+ assert.deepEqual([0,1,2,3].map(i=>shiftFor(i,1,3,54)),[0,0,-54,-54]);
+ assert.deepEqual([0,1,2,3].map(i=>shiftFor(i,3,1,60)),[0,60,60,0]);
+});

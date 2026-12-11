@@ -25,7 +25,16 @@ function reorder(items,visibleIds,from,to){
   return next.shopOrder===shopOrder?next:{...next,shopOrder};
  });
 }
-if(typeof module==='object'&&module.exports){module.exports={arrange,reorder};return;}
+// Use resting row centres so animation never feeds back into the drop calculation.
+function dropIndex(centres,from,center){
+ return centres.filter((y,index)=>index!==from&&center>=y).length;
+}
+function shiftFor(index,from,to,slot){
+ if(index>from&&index<=to)return -slot;
+ if(index<from&&index>=to)return slot;
+ return 0;
+}
+if(typeof module==='object'&&module.exports){module.exports={arrange,reorder,dropIndex,shiftFor};return;}
 window.MyDayShoppingOrder={arrange};
 const $=id=>document.getElementById(id),api=()=>window.MyDayStores;
 const KEY='running-tab-shopping-v1';
@@ -134,7 +143,29 @@ const pendingElements=()=>[...list.querySelectorAll(':scope > [data-shop-entry-i
 function focusGrip(id){
  pendingElements().find(el=>el.dataset.shopEntryId===id)?.querySelector('[data-shop-grip]')?.focus({preventScroll:true});
 }
-function commitMove(ids,from,to){
+const settlingAnimations=new WeakMap();
+const motionOff=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const capturePositions=()=>new Map(pendingElements().map(el=>[el.dataset.shopEntryId,el.getBoundingClientRect().top]));
+function settleRows(previous,lifted){
+ if(motionOff())return;
+ for(const el of pendingElements()){
+  const y=previous.get(el.dataset.shopEntryId);
+  if(y===undefined||!el.animate)continue;
+  const delta=y-el.getBoundingClientRect().top;
+  if(Math.abs(delta)<.75)continue;
+  const lift=el.dataset.shopEntryId===lifted;
+  if(lift)el.classList.add('shop-settling');
+  const motion=el.animate([{transform:'translateY('+delta+'px)'},{transform:'translateY(0px)'}],
+   {duration:lift?210:165,easing:'cubic-bezier(.2,.75,.25,1)'});
+  settlingAnimations.set(el,motion);
+  if(lift){
+   const done=()=>el.classList.remove('shop-settling');
+   motion.addEventListener('finish',done,{once:true});
+   motion.addEventListener('cancel',done,{once:true});
+  }
+ }
+}
+function commitMove(ids,from,to,previous=capturePositions()){
  if(from===to)return false;
  const current=read(),visible=arrange(current).filter(item=>!item.done&&matches(item)).map(item=>item.id);
  if(visible.length!==ids.length||visible.some((id,i)=>id!==ids[i])){
@@ -142,6 +173,7 @@ function commitMove(ids,from,to){
  }
  const next=reorder(current,ids,from,to);
  if(!next||!save(next))return false;
+ settleRows(previous,ids[from]);
  status('Moved to position '+(to+1)+' of '+ids.length+'.');
  focusGrip(ids[from]);
  return true;
@@ -151,23 +183,36 @@ function cancelDrag(){
  const current=drag;
  drag=null;
  cancelAnimationFrame(current.frame);
+ list.classList.remove('shop-sorting');
  current.source.classList.remove('shop-being-moved');
- current.target?.classList.remove('shop-drop-before','shop-drop-after');
+ for(const el of current.elements)el.style.removeProperty('--shop-row-offset');
  if(current.grip.hasPointerCapture(current.pointer))current.grip.releasePointerCapture(current.pointer);
+}
+function startPreview(){
+ for(const el of drag.elements)settlingAnimations.get(el)?.cancel();
+ const bounds=list.getBoundingClientRect();
+ const boxes=drag.elements.map(el=>{const b=el.getBoundingClientRect();return {top:b.top-bounds.top,height:b.height};});
+ const own=boxes[drag.from],next=boxes[drag.from+1],previous=boxes[drag.from-1];
+ const gap=next?next.top-own.top-own.height:own.top-previous.top-previous.height;
+ drag.active=true;
+ drag.origin=bounds.top;
+ drag.centres=boxes.map(b=>b.top+b.height/2);
+ drag.slot=own.height+Math.max(0,gap);
+ drag.source.classList.add('shop-being-moved');
+ list.classList.add('shop-sorting');
+ drag.frame=requestAnimationFrame(autoscroll);
 }
 function previewDrop(){
  if(!drag?.active)return;
- const others=drag.elements.filter(el=>el!==drag.source);
- let to=others.findIndex(el=>{const box=el.getBoundingClientRect();return drag.y<box.top+box.height/2;});
- if(to<0)to=others.length;
- const target=others[to]||others.at(-1),after=to===others.length;
- if(target!==drag.target||after!==drag.after){
-  drag.target?.classList.remove('shop-drop-before','shop-drop-after');
-  drag.target=target;drag.after=after;
+ const delta=drag.y-drag.startY+drag.origin-list.getBoundingClientRect().top;
+ drag.source.style.setProperty('--shop-row-offset',delta+'px');
+ const to=dropIndex(drag.centres,drag.from,drag.centres[drag.from]+delta);
+ if(to!==drag.to){
+  drag.to=to;
+  drag.elements.forEach((el,i)=>{
+   if(el!==drag.source)el.style.setProperty('--shop-row-offset',shiftFor(i,drag.from,to,drag.slot)+'px');
+  });
  }
- drag.to=to;
- if(to===drag.from)target?.classList.remove('shop-drop-before','shop-drop-after');
- else target?.classList.add(after?'shop-drop-after':'shop-drop-before');
 }
 function autoscroll(){
  if(!drag?.active)return;
@@ -175,8 +220,9 @@ function autoscroll(){
  const top=drag.y<edge&&bounds.top<edge,bottom=drag.y>innerHeight-edge&&bounds.bottom>innerHeight-edge;
  if(top||bottom){
   const delta=top?-Math.min(15,(edge-drag.y)/5):Math.min(15,(drag.y-innerHeight+edge)/5);
-  window.scrollBy(0,delta);previewDrop();
+  window.scrollBy(0,delta);
  }
+ previewDrop();
  drag.frame=requestAnimationFrame(autoscroll);
 }
 list.addEventListener('pointerdown',e=>{
@@ -190,19 +236,20 @@ list.addEventListener('pointerdown',e=>{
 list.addEventListener('pointermove',e=>{
  if(!drag||e.pointerId!==drag.pointer)return;
  drag.y=e.clientY;
- if(!drag.active&&Math.abs(drag.y-drag.startY)>=6){
-  drag.active=true;drag.source.classList.add('shop-being-moved');drag.frame=requestAnimationFrame(autoscroll);
- }
+ if(!drag.active&&Math.abs(drag.y-drag.startY)>=6)startPreview();
  previewDrop();
 });
 list.addEventListener('pointerup',e=>{
  if(!drag||e.pointerId!==drag.pointer)return;
+ drag.y=e.clientY;previewDrop();
  const {active,elements,from,to}=drag;
+ const previous=active?capturePositions():null;
  cancelDrag();
  if(!active)return;
  ignoreClickUntil=Date.now()+350;
  openOrder='';
- commitMove(elements.map(el=>el.dataset.shopEntryId),from,to);
+ const ids=elements.map(el=>el.dataset.shopEntryId);
+ if(!commitMove(ids,from,to,previous)&&from===to)settleRows(previous,ids[from]);
 });
 list.addEventListener('pointercancel',e=>{if(drag?.pointer===e.pointerId)cancelDrag();});
 list.addEventListener('lostpointercapture',e=>{if(drag?.pointer===e.pointerId)cancelDrag();});

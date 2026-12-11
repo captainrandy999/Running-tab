@@ -1373,13 +1373,20 @@ html[data-theme] #todoPanel .task.todo-item[data-todo-group] > input[type="check
 }
 #shoppingPanel .shop-drag-handle span{font-size:22px;line-height:1;pointer-events:none}
 #shoppingPanel .shop-master-item{position:relative}
-#shoppingPanel .shop-being-moved .shop-item{opacity:.48}
-#shoppingPanel .shop-being-moved .shop-drag-handle{cursor:grabbing}
-#shoppingPanel :is(.shop-drop-before,.shop-drop-after)::after{
- content:"";position:absolute;inset-inline:6px;height:3px;border-radius:2px;
- background:var(--look-edge,var(--rt-blue-edge));pointer-events:none;
+#shoppingPanel #shopPending.shop-sorting > .shop-master-item{
+ transform:translate3d(0,var(--shop-row-offset,0px),0);
+ transition:transform 165ms cubic-bezier(.2,.75,.25,1);
 }
-#shoppingPanel .shop-drop-before::after{top:-3px}
-#shoppingPanel .shop-drop-after::after{bottom:-2px}
+#shoppingPanel #shopPending.shop-sorting > .shop-being-moved{
+ z-index:3;transition:none;will-change:transform;
+}
+#shoppingPanel :is(.shop-being-moved,.shop-settling) .shop-item{
+ box-shadow:0 6px 15px #1118;outline:1px solid var(--look-edge,var(--rt-blue-edge));
+}
+#shoppingPanel .shop-settling{z-index:2}
+#shoppingPanel .shop-being-moved .shop-drag-handle{cursor:grabbing}
+@media(prefers-reduced-motion:reduce){
+ #shoppingPanel #shopPending.shop-sorting > .shop-master-item{transition:none}
+}
 #shoppingPanel .shop-order-actions{display:flex;gap:6px;justify-content:flex-end;padding-bottom:5px}
 #shoppingPanel .shop-order-actions button:disabled{opacity:.5}
