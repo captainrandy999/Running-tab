@@ -544,6 +544,14 @@ public final class ReminderManager {
         if (manager != null) manager.notify(id.hashCode(), options);
     }
 
+    static String notificationBody(JSONObject task) {
+        Object raw = task.opt("body");
+        if (!(raw instanceof String)) return "";
+        String body = ((String) raw).trim();
+        if (body.equals(task.optString("title", "").trim())) return "";
+        return body;
+    }
+
     private static void postNotification(Context context, JSONObject task) {
         createChannel(context);
         String id = task.optString("id", "");
@@ -562,10 +570,13 @@ public final class ReminderManager {
         Notification.Builder builder = new Notification.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title)
-            .setContentText(bill ? "Open in Money or snooze this reminder" : "Mark done or choose when to remind you again")
             .setContentIntent(tap)
             .setCategory(Notification.CATEGORY_REMINDER)
             .setAutoCancel(true);
+        String body = notificationBody(task);
+        if (!body.isEmpty()) {
+            builder.setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body));
+        }
         if (!bill) builder.addAction(android.R.drawable.checkbox_on_background, "Done",
                 completePending(context, id, source));
         Notification notification = builder.addAction(android.R.drawable.ic_popup_reminder, "Remind me again",

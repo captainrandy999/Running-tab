@@ -41,7 +41,7 @@ Money uses local storage key `running-tab-simple-v1`, To-Do uses `running-tab-to
 
 Expand **Data & backup** to export a single JSON file containing all three lists. Restoring a current backup replaces all three lists after confirmation. Older v1 backups are still accepted: they replace Money and To-Do while leaving the current Shopping list untouched.
 
-The browser/PWA reminder list behaves as a checklist. The native MyDay Android APK can also schedule phone notifications and snooze actions when notifications are enabled. Clearing browser site data may erase local records, so download backups if you start relying on the app.
+The browser/PWA reminder list behaves as a checklist. The native MyDay Android APK can also schedule phone notifications and snooze actions when notifications are enabled. Starting in 3.39, reminder notifications use the item’s extra details as the body, or leave it blank; the existing action buttons remain. Clearing browser site data may erase local records, so download backups if you start relying on the app.
 
 ## Relative reminder dates and calendar
 
