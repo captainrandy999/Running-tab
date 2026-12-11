@@ -9,6 +9,14 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 public final class WidgetAgendaTest {
+    @Test public void widgetCalendarOpensToMonthUnlessConfigured() {
+        assertEquals(WidgetAgenda.MONTH, WidgetAgenda.openingMode(null));
+        assertEquals(WidgetAgenda.MONTH, WidgetAgenda.openingMode("invalid"));
+        assertEquals(WidgetAgenda.TODAY, WidgetAgenda.openingMode("today"));
+        assertEquals(WidgetAgenda.WEEK, WidgetAgenda.openingMode("week"));
+        assertEquals(WidgetAgenda.MONTH, WidgetAgenda.openingMode("month"));
+    }
+
     private final LocalDate now = LocalDate.parse("2026-12-09");
     private final ZoneId zone = ZoneId.of("America/Edmonton");
 

@@ -48,6 +48,10 @@ final class WidgetAgenda {
         return TODAY.equals(mode) || WEEK.equals(mode) || MONTH.equals(mode);
     }
 
+    static String openingMode(String preference) {
+        return isMode(preference) ? preference : MONTH;
+    }
+
     static LocalDate parse(String s, LocalDate fallback) {
         try { return LocalDate.parse(s); } catch (Exception e) { return fallback; }
     }

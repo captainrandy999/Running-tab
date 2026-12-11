@@ -40,22 +40,24 @@ const bridge=root.MyDayDeviceCalendar,doc=root.document;
 const get=id=>doc.getElementById(id);
 const shortcut=get('toggleTodoCalendar');
 if(!bridge || !get('todoCalendarSettings'))return;
-let enabled=false,visibilityPending=false;
-const weekLayout=get('widgetWeekColumns'), rollingWeek=get('widgetRollingWeek');
-let weekLayoutSaved=false, rollingWeekSaved=false, weekLayoutWait;
-function requestWeekLayout(columns,rolling) {
+let enabled=false,visibilityPending=false,hasSeparateDefault=false;
+const weekLayout=get('widgetWeekColumns'), rollingWeek=get('widgetRollingWeek'), openingMode=get('widgetCalendarDefault');
+let weekLayoutSaved=false, rollingWeekSaved=false, openingModeSaved='', weekLayoutWait;
+function requestWeekLayout(columns,rolling,mode) {
  if(!weekLayout)return;
  const setting=get('widgetSettingsDetail');
  weekLayout.disabled=true;
  if(rollingWeek)rollingWeek.disabled=true;
+ if(openingMode)openingMode.disabled=true;
  clearTimeout(weekLayoutWait);
  weekLayoutWait=setTimeout(()=>{
   weekLayout.checked=weekLayoutSaved;
   if(rollingWeek){rollingWeek.checked=rollingWeekSaved;rollingWeek.disabled=get('widgetRollingWeekRow').hidden;}
   weekLayout.disabled=false;
+  if(openingMode&&openingModeSaved){openingMode.value=openingModeSaved;openingMode.disabled=false;openingMode.dispatchEvent(new Event('myday:setting-render'));}
   if(!setting.hidden)notice('Could not change the widget layout. Try again.');
  },2500);
- try{bridge.postMessage(JSON.stringify({action:'widgetWeekLayout',columns,rolling}));}catch(e){}
+ try{bridge.postMessage(JSON.stringify({action:'widgetWeekLayout',columns,rolling,openingMode:mode}));}catch(e){}
 }
 let requestId=0,pending=false,calendarRows=[],lastUndo=null,undoTimer=null,links=new Set(),calendarDay='',daysAhead=21;
 let ack={};
@@ -76,7 +78,6 @@ function notice(message,canUndo=false) {
 }
 function paintVisibility() {
  const toggle=get('todoCalendarEnabled');
- toggle.checked=enabled;
  toggle.disabled=visibilityPending;
  if(!shortcut)return;
  shortcut.hidden=root.RunningTabView?.current?.()!=='todo';
@@ -87,7 +88,7 @@ function paintVisibility() {
 function request(action='read',selection,force=false) {
  if(action==='read' && pending&&!force)return;
  const now=new Date(),[start,end]=windowFor(now,daysAhead);
- if(action==='enable'||action==='disable') {visibilityPending=true;paintVisibility();}
+ if(['enable','disable','showForSession','hideForSession','allow'].includes(action)) {visibilityPending=true;paintVisibility();}
  if(action==='select') get('todoCalendarChoices').disabled=true;
  pending=true;
  try {bridge.postMessage(JSON.stringify({action,selection,id:++requestId,start,end}));}
@@ -95,12 +96,19 @@ function request(action='read',selection,force=false) {
 }
 function updateSettings(payload) {
  const choices=get('todoCalendarChoices'),status=get('todoCalendarStatus');
- enabled=payload.enabled===true;visibilityPending=false;paintVisibility();choices.disabled=false;
+ enabled=payload.enabled===true;visibilityPending=false;
+ hasSeparateDefault=typeof payload.defaultEnabled==='boolean';
+ get('todoCalendarEnabled').checked=hasSeparateDefault?payload.defaultEnabled:enabled;
+ get('todoCalendarDefaultSuffix').hidden=!hasSeparateDefault;
+ get('todoCalendarHelp').textContent=hasSeparateDefault
+  ?'The top calendar button changes this for this app session. This setting does not change the widget.'
+  :'This changes the To-Do list in the app, not the widget. The calendar button beside Settings is the same switch.';
+ paintVisibility();choices.disabled=false;
 
  choices.hidden=!payload.enabled||!Array.isArray(payload.calendars)||!payload.calendars.length;
  get('todoCalendarAllow').hidden=!payload.enabled||payload.allowed!==false;
  status.hidden=false;
- if(!payload.enabled)status.textContent='Off';
+ if(!payload.enabled)status.textContent=hasSeparateDefault?'Hidden in To-Do right now.':'Off';
  else if(payload.status==='error')status.textContent='Could not read your calendar. Try reopening MyDay.';
  else if(!payload.allowed)status.textContent='Allow calendar access to see events here.';
  else if(!payload.calendars?.length)status.textContent='No visible calendars found on this phone.';
@@ -196,6 +204,11 @@ bridge.onmessage=event=>{
    rollingWeek.disabled=false;
    get('widgetRollingWeekRow').hidden=false;
   }
+  if(openingMode&&[...openingMode.options].some(option=>option.value===data.widgetCalendarDefault)){
+   openingMode.value=openingModeSaved=data.widgetCalendarDefault;
+   openingMode.disabled=false;get('widgetCalendarDefaultRow').hidden=false;
+   openingMode.dispatchEvent(new Event('myday:setting-render'));
+  }
   get('widgetSettingsDetail').hidden=false;
   return;
  }
@@ -209,6 +222,7 @@ bridge.onmessage=event=>{
 get('todoCalendarSettings').hidden=false;
 weekLayout?.addEventListener('change',()=>requestWeekLayout(weekLayout.checked));
 rollingWeek?.addEventListener('change',()=>requestWeekLayout(undefined,rollingWeek.checked));
+openingMode?.addEventListener('change',()=>requestWeekLayout(undefined,undefined,openingMode.value));
 requestWeekLayout();
 function setVisible(next) {
  if(visibilityPending)return;
@@ -216,10 +230,14 @@ function setVisible(next) {
 }
 visibilityPending=true;
 paintVisibility();
-shortcut?.addEventListener('click',()=>setVisible(!enabled));
+shortcut?.addEventListener('click',()=>{
+ if(visibilityPending)return;
+ if(hasSeparateDefault)request(enabled?'hideForSession':'showForSession');
+ else setVisible(!enabled);
+});
 root.addEventListener('runningtab:view-changed',paintVisibility);
 get('todoCalendarEnabled').addEventListener('change',e=>setVisible(e.target.checked));
-get('todoCalendarAllow').addEventListener('click',()=>setVisible(true));
+get('todoCalendarAllow').addEventListener('click',()=>hasSeparateDefault?request('allow'):setVisible(true));
 get('todoCalendarChoices').addEventListener('change',()=>{
  request('select',[...get('todoCalendarChoices').querySelectorAll('input:checked')].map(el=>el.dataset.calendarChoice));
 });

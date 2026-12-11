@@ -71,11 +71,12 @@ public class MainActivity extends Activity {
         new Scope("https://www.googleapis.com/auth/drive.appdata")
     );
     private static final int MAX_BACKUP_BYTES = 15000000;
-    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=127";
+    private static final String APP_URL = "https://captainrandy999.github.io/Running-tab/index.html?v=130";
 
     private WebView web;
     private final ExecutorService calendarQueries = Executors.newSingleThreadExecutor();
     private boolean todoCalendarPermissionPending;
+    private Boolean todoCalendarSessionVisibility;
     private ValueCallback<Uri[]> fileCallback;
     private boolean loaded = false;
     private boolean dictateOnLoad = false;
@@ -315,21 +316,24 @@ public class MainActivity extends Activity {
                     SnapshotStore.setWeekColumns(this, req.optBoolean("columns"));
                 if (req.opt("rolling") instanceof Boolean)
                     SnapshotStore.setRollingWeek(this, req.optBoolean("rolling"));
+                if (req.opt("openingMode") instanceof String)
+                    SnapshotStore.setDefaultCalendarMode(this, req.optString("openingMode"));
                 reply.postMessage(new JSONObject()
+                        .put("widgetCalendarDefault", SnapshotStore.defaultCalendarMode(this))
                         .put("widgetWeekColumns", SnapshotStore.weekColumns(this))
                         .put("widgetRollingWeek", SnapshotStore.rollingWeek(this)).toString());
                 return;
             }
             var prefs = getPreferences(MODE_PRIVATE);
-            switch (req.optString("action")) {
-                case "enable" -> {
-                    prefs.edit().putBoolean(TODO_CALENDAR_ENABLED, true).apply();
-                    if (!DeviceCalendar.allowed(this) && !todoCalendarPermissionPending) {
-                        todoCalendarPermissionPending = true;
-                        requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, TODO_CALENDAR_PERMISSION);
-                    }
+            String action = req.optString("action");
+            switch (action) {
+                case "enable", "disable" -> {
+                    prefs.edit().putBoolean(TODO_CALENDAR_ENABLED, "enable".equals(action)).apply();
+                    todoCalendarSessionVisibility = null;
                 }
-                case "disable" -> prefs.edit().putBoolean(TODO_CALENDAR_ENABLED, false).apply();
+                case "showForSession", "hideForSession" ->
+                    todoCalendarSessionVisibility = "showForSession".equals(action);
+                case "allow" -> {}
                 case "select" -> {
                     JSONArray ids = req.getJSONArray("selection");
                     Set<String> clean = new HashSet<>();
@@ -342,7 +346,14 @@ public class MainActivity extends Activity {
                 case "read" -> {}
                 default -> { return; }
             }
-            boolean enabled = prefs.getBoolean(TODO_CALENDAR_ENABLED, false);
+            boolean defaultEnabled = prefs.getBoolean(TODO_CALENDAR_ENABLED, false);
+            boolean enabled = todoCalendarSessionVisibility == null
+                    ? defaultEnabled : todoCalendarSessionVisibility;
+            if (enabled && ("enable".equals(action) || "showForSession".equals(action) || "allow".equals(action))
+                    && !DeviceCalendar.allowed(this) && !todoCalendarPermissionPending) {
+                todoCalendarPermissionPending = true;
+                requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, TODO_CALENDAR_PERMISSION);
+            }
             Set<String> chosen = prefs.getStringSet(TODO_CALENDAR_SELECTION, null);
             int requestId = req.optInt("id");
             long start = req.optLong("start"), end = req.optLong("end");
@@ -354,7 +365,7 @@ public class MainActivity extends Activity {
                 try {
                     boolean allowed = DeviceCalendar.allowed(this);
                     JSONObject result = new JSONObject().put("id", requestId).put("enabled", enabled)
-                            .put("allowed", allowed).put("daysAhead", 90);
+                            .put("defaultEnabled", defaultEnabled).put("allowed", allowed).put("daysAhead", 90);
                     if (enabled && allowed) {
                         JSONArray available = DeviceCalendar.calendars(this);
                         Set<String> selected = new HashSet<>();
@@ -373,7 +384,7 @@ public class MainActivity extends Activity {
                     }
                     payload = result.toString();
                 } catch (Exception ex) {
-                    payload = "{\"id\":" + requestId + ",\"status\":\"error\",\"enabled\":" + enabled + "}";
+                    payload = "{\"id\":" + requestId + ",\"status\":\"error\",\"enabled\":" + enabled + ",\"defaultEnabled\":" + defaultEnabled + "}";
                 }
                 String response = payload;
                 runOnUiThread(() -> {

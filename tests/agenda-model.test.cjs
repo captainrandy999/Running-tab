@@ -90,7 +90,7 @@ test('the bottom switches between calendar and regular tabs and restores brandin
  for(const name of ['widgetBrand','widgetRegularTabs'])
    assert.match(widget,new RegExp('setViewVisibility\\(R.id.'+name+', calendar \\? View.GONE : View.VISIBLE'));
  assert.match(widget,/setViewVisibility\(R.id.widgetCalendarTabs, calendar \? View.VISIBLE : View.GONE/);
- assert.match(widget,/mode = mode == null \? WidgetAgenda.TODAY : null/);
+ assert.match(widget,/mode = mode == null \? SnapshotStore.defaultCalendarMode\(context\) : null/);
  const toggle=widget.slice(widget.indexOf('if ("toggle".equals(action))'),widget.indexOf('} else if (WidgetAgenda.isMode(action)'));
  assert.doesNotMatch(toggle,/setTab/);
  assert.match(widget,/String selected = SnapshotStore.tab\(context, widgetId\)/);

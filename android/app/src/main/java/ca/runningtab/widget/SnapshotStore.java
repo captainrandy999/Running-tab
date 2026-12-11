@@ -98,6 +98,15 @@ final class SnapshotStore {
         return WidgetAgenda.isMode(mode) ? mode : null;
     }
 
+    static String defaultCalendarMode(Context context) {
+        return WidgetAgenda.openingMode(prefs(context).getString("widget_calendar_default", null));
+    }
+
+    static void setDefaultCalendarMode(Context context, String mode) {
+        if (WidgetAgenda.isMode(mode))
+            prefs(context).edit().putString("widget_calendar_default", mode).apply();
+    }
+
     static String calendarDay(Context context, int id) {
         return prefs(context).getString("calendar_day_" + id, null);
     }

@@ -1314,6 +1314,10 @@ html[data-theme="dark"] .myday-app-header{background:var(--look-page,#101d29);co
  background:transparent;color:inherit;border:0
 }
 .myday-settings-gear[aria-expanded="true"],.myday-calendar-toggle[aria-pressed="true"]{background:var(--settings-menu-control)}
+#toggleTodoCalendar[aria-pressed="false"]{background:transparent;box-shadow:none}
+.myday-calendar-slash-gap{stroke:var(--look-page,#edf4f7);stroke-width:4.6}
+html[data-theme="dark"] .myday-calendar-slash-gap{stroke:var(--look-page,#101d29)}
+#widgetCalendarDefault{max-width:260px;font-size:14px}
 .myday-calendar-toggle[hidden]{display:none}
 .myday-calendar-toggle[aria-pressed="true"] .myday-calendar-off-mark{display:none}
 .myday-calendar-toggle[aria-disabled="true"]{opacity:.55;cursor:wait}

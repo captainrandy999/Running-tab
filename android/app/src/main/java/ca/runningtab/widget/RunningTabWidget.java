@@ -55,7 +55,7 @@ public class RunningTabWidget extends AppWidgetProvider {
                 return;
             }
             if ("toggle".equals(action)) {
-                mode = mode == null ? WidgetAgenda.TODAY : null;
+                mode = mode == null ? SnapshotStore.defaultCalendarMode(context) : null;
                 date = null;
             } else if (WidgetAgenda.isMode(action) && mode != null) {
                 mode = action;
