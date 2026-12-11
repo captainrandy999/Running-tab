@@ -59,3 +59,10 @@ test('name lookup excludes archived (completed) notes before exact and partial m
  assert.deepEqual(N.matchNotes([archived,related],'Chin'),[related]);
  assert.deepEqual(N.matchNotes([archived],'Chin'),[]);
 });
+
+test('generic note voice command opens the active-note picker',()=>{
+ assert.deepEqual(N.command('Edit a note.'),{mode:'browse'});
+ assert.deepEqual(N.command('Open a note'),{mode:'browse'});
+ assert.deepEqual(N.command('Edit my Chin note'),{mode:'edit',title:'Chin'});
+ assert.deepEqual(N.activeNotes([{kind:'note',done:true},{kind:'note',done:false},{kind:'todo'}]),[{kind:'note',done:false}]);
+});

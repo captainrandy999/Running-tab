@@ -16,6 +16,7 @@ const checks=record=>{
 const key=value=>String(value??'').trim().replace(/[“”"]/g,'').replace(/\s+/g,' ').toLocaleLowerCase();
 function command(value){
  const text=String(value??'').trim().replace(/[.!?]+$/,'').trim();
+ if(/^(?:please\s+)?(?:edit|open)\s+(?:a\s+)?(?:long\s+)?note$/i.test(text))return {mode:'browse'};
  const create=text.match(/^(?:please\s+)?(?:start|create|open|make)\s+(?:a\s+)?(?:new\s+note|long\s+note|new\s+long\s+note)(?:\s+(?:about|called|titled|named)\s+(.+))?$/i);
  if(create)return {mode:'new',title:unquote(create[1]||'')};
  let edit=text.match(/^(?:please\s+)?edit\s+(?:(?:my|the)\s+)?(.+?)\s+(?:long\s+)?note$/i);
@@ -23,9 +24,10 @@ function command(value){
  return edit?{mode:'edit',title:unquote(edit[1])}:null;
 }
 function unquote(s){return s.trim().replace(/^[“"]|[”"]$/g,'').trim();}
+const activeNotes=items=>items.filter(t=>!t.done&&!t.bill&&t.kind==='note');
 function matchNotes(items,title){
  const normalized=key(title);
- const notes=items.filter(t=>!t.done&&!t.bill&&t.kind==='note');
+ const notes=activeNotes(items);
  const exact=notes.filter(t=>key(t.title)===normalized);
  return exact.length?exact:notes.filter(t=>normalized&&key(t.title).includes(normalized));
 }
@@ -35,7 +37,7 @@ function projections(items){
   created:parent.created,check,parent
  })));
 }
-const api={day,checks,command,matchNotes,projections};
+const api={day,checks,command,activeNotes,matchNotes,projections};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 const doc=root.document;
 const uid=()=>root.crypto?.randomUUID?.()||Date.now()+'-'+Math.random();
@@ -51,7 +53,7 @@ dialog.innerHTML='<form class="entry-note-form"><header><h2 id="entryNoteHeading
  '<details class="entry-note-options"><summary>More options</summary><label>Show as<select name="kind"><option value="note">Note</option><option value="todo">To-Do</option></select></label></details>'+
  '<p data-editor-status role="status" hidden></p>'+
  '<div class="entry-note-actions"><button type="submit" class="primary">Save</button><button type="button" class="secondary" data-editor-close>Close</button></div></form>'+
- '<section class="entry-note-choices" hidden><h2>Which note?</h2><div data-editor-choices></div><button type="button" class="secondary" data-editor-close>Cancel</button></section>';
+ '<section class="entry-note-choices" hidden><h2 id="entryNoteChoices">Which note?</h2><button type="button" class="primary" data-create-from-picker hidden>+ New note</button><div data-editor-choices></div><button type="button" class="secondary" data-editor-close>Cancel</button></section>';
 doc.body.append(dialog);
 const $=s=>dialog.querySelector(s), form=$('form'), list=$('[data-editor-checks]'), title=$('[name=title]'), body=$('[name=body]'), kind=$('[name=kind]');
 const drafts=root.MyDayReliability.journal(localStorage,'myday-entry-editor-v1:');
@@ -104,9 +106,13 @@ function open(task,options={}){
  else title.focus();
  return true;
 }
-function choose(matches){
+function choose(matches,{allowNew=false}={}){
  if(dialog.open)return false;
  const box=$('[data-editor-choices]');box.replaceChildren();
+ $('#entryNoteChoices').textContent=allowNew?'Choose a note':'Which note?';
+ $('[data-create-from-picker]').hidden=!allowNew;
+ if(!matches.length){const empty=doc.createElement('p');empty.textContent='No active notes yet.';box.append(empty);}
+
  for(const task of matches){
   const b=doc.createElement('button');b.type='button';b.className='secondary';b.textContent=task.title;
   if(matches.some(x=>x!==task&&x.title===task.title)){
@@ -117,7 +123,7 @@ function choose(matches){
   }
   b.onclick=()=>{dialog.close();root.MyDayEntries.open(task.id);};box.append(b);
  }
- form.hidden=true;$('.entry-note-choices').hidden=false;dialog.setAttribute('aria-labelledby','entryNoteChoices');$('.entry-note-choices h2').id='entryNoteChoices';dialog.showModal();return true;
+ form.hidden=true;$('.entry-note-choices').hidden=false;dialog.setAttribute('aria-labelledby','entryNoteChoices');dialog.showModal();return true;
 }
 
 function close(){
@@ -127,6 +133,7 @@ function close(){
 }
 dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
 dialog.querySelectorAll('[data-editor-close]').forEach(b=>b.onclick=close);
+$('[data-create-from-picker]').onclick=()=>{dialog.close();root.MyDayEntries.open(null);};
 form.addEventListener('input',keep);
 $('[data-editor-check]').onclick=()=>{addRow({},true);keep();};
 $('[data-editor-bullet]').onclick=()=>{

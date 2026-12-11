@@ -84,8 +84,8 @@
 <script src="./long-note.js?v=90" defer></script>
 <script src="./calendar-todo.js?v=130" defer></script>
 <script src="./bills.js?v=99" defer></script>
-<script src="./note-editor.js?v=2" defer></script>
-<script src="./todo-panel.js?v=127" defer></script>
+<script src="./note-editor.js?v=3" defer></script>
+<script src="./todo-panel.js?v=128" defer></script>
 <script src="./stores.js?v=103" defer></script>
 <script src="./tag-picker.js?v=73" defer></script>
 <script src="./shopping-panel.js?v=129" defer></script>
@@ -479,6 +479,7 @@
        <div><dt>Repeating reminder</dt><dd><q>Remind me every Friday at 4 PM to submit my hours</q></dd></div>
        <div><dt>Note with a title</dt><dd><q>Make a note called Cabin ideas saying bring a flashlight</q></dd></div>
        <div><dt>Start a note in the editor</dt><dd><q>Start a long note about the roof inspection</q></dd></div>
+       <div><dt>Pick or start a note</dt><dd><q>Edit a note</q></dd></div>
        <div><dt>Reopen a note by name</dt><dd><q>Edit my Cabin ideas note</q></dd></div>
        <div><dt>Shopping list</dt><dd><q>Buy bread, milk and eggs</q></dd></div>
        <div><dt>Shopping with a store tag</dt><dd><q>Add bread to the Costco shopping list</q></dd></div>
@@ -1925,7 +1926,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(typeof dialog?.showModal!=='function'){replay.hidden=true;return;}
  const steps=[
   ['Quick entry','Type or tap Dictate to say what you want to add. Check the review before you save. Cancel clears a dictated entry.','Try saying','Remind me tomorrow at 8 AM to call the supplier'],
-   ['Notes and checklists','Tap New note in To-Do, or open any note or To-Do and tap Edit. Checklist items with dates appear in the dated To-Do list.','Try saying','Start a long note about the roof inspection'],
+   ['Notes and checklists','Tap New note in To-Do, or open any note or To-Do and tap Edit. Say “Edit a note” to pick a saved note or start a new one. Dated checklist items appear in To-Do.','Try saying','Edit a note'],
   ['To-Do & notes','Keep tasks and notes together. Dated items are grouped into Today & overdue, Tomorrow, Upcoming and Later. To-Do cards match the colour of their section heading. You can add a phone alert or repeat tasks you do regularly. Android alerts can show the details you save on the task.'+(window.MyDayDeviceCalendar?' Tap the calendar icon beside Settings to show or hide phone calendar events. In 3.40+, set their starting visibility under Reminders & calendar.':''),'Example task','Call the supplier · Tomorrow, 8 AM'],
   ['Shopping','Add several items at once. Tag items by store and see the chosen stores before saving. Drag their grips to put them in shopping order, then check them off as you shop.','Example shopping list','Bread · Milk · Eggs'],
   ['Money','Track who owes what. Add a due date or reminder if you need one, and mark the entry settled when it’s paid. MyDay doesn’t make payments.','Example entry','I owe Alex $45 for groceries'],

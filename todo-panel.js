@@ -439,7 +439,14 @@ window.MyDayEntries={open:openEntry,save:saveEntry,reveal,runCommand(raw){
  if(window.RunningTabView?.requireSection('todo')===false)return true;
  if(command.mode==='new'){openEntry(null,{title:command.title});return true;}
  try{
-  const matches=window.MyDayNoteEditor.matchNotes(latestEntries(),command.title);
+  const entries=latestEntries(),editor=window.MyDayNoteEditor;
+  if(command.mode==='browse'){
+   window.RunningTabView?.show('todo');
+   const recent=t=>Date.parse(t.updatedAt||t.created)||0;
+   editor.choose(editor.activeNotes(entries).sort((a,b)=>recent(b)-recent(a)||a.title.localeCompare(b.title)),{allowNew:true});
+   return true;
+  }
+  const matches=editor.matchNotes(entries,command.title);
   if(matches.length===1)openEntry(matches[0].id);
   else if(matches.length)window.MyDayNoteEditor.choose(matches);
   else return 'No note matched "'+command.title+'".';
