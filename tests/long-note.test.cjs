@@ -14,21 +14,17 @@ test('native widget microphone is below the list and read-only message removed',
  assert.match(layout,/widgetMic"[^>]*android:layout_gravity="start\|bottom"/);
  assert.doesNotMatch(layout,/Read only|widgetFooter/);
 });
-test('long note is connected to existing To-Do and note records',()=>{
+test('notes and To-Dos share one editor while legacy long-note drafts can be restored',()=>{
  const todo=fs.readFileSync(path.join(__dirname,'../todo-panel.js'),'utf8');
- assert.match(todo,/data-long-note/);
- assert.match(todo,/MyDayLongNote\?\.open\(task,saveLongNote,\{autoStart:true\}\)/);
- assert.match(todo,/MyDayLongNote\.append\(merged\.result\.body,thoughts\)/);
+ const editor=fs.readFileSync(path.join(__dirname,'../note-editor.js'),'utf8');
+ assert.match(todo,/MyDayNoteEditor\.open\(task/);
+ assert.match(todo,/long\.thoughts/);
+ assert.match(todo,/data-edit-note/);
+ assert.doesNotMatch(todo,/data-long-note/);
+ assert.match(editor,/atCursor:true/);
+ assert.match(editor,/session\.base,data/);
 });
 
-test('editor microphone launches Long Note directly and preserves unsaved edits',()=>{
- const todo=fs.readFileSync(path.join(__dirname,'../todo-panel.js'),'utf8');
- const long=fs.readFileSync(path.join(__dirname,'../long-note.js'),'utf8');
- assert.match(todo,/autoStart:true,edit:\{original:base\.body,body:field\.value,originalTitle:base\.title,title\}/);
- assert.match(long,/if\(options\.autoStart!==false\)start\('continue'\)/);
- assert.match(long,/session\.onSave\(session\.id,session\.thoughts,session\.edit\)/);
- assert.match(todo,/reliability\.mergeFields\(base,proposed,current\)/);
-});
 test('microphone state follows recognizer events rather than a button press',()=>{
  const long=fs.readFileSync(path.join(__dirname,'../long-note.js'),'utf8');
  assert.match(long,/Mic off/);
@@ -111,13 +107,11 @@ test('generic widget launch opens To-Do independently of its selected tab',()=>{
  assert.match(receiver,/if\(Intent\.ACTION_MY_PACKAGE_REPLACED\.equals\(action\)\) \{[\s\S]*?RunningTabWidget\.refreshAll\(context\)/);
 });
 
-test('existing note and task editor supports title changes and cancel',()=>{
+test('existing note and task editor supports title changes and retains drafts on close',()=>{
  const todo=fs.readFileSync(path.join(__dirname,'../todo-panel.js'),'utf8');
- const long=fs.readFileSync(path.join(__dirname,'../long-note.js'),'utf8');
- assert.match(todo,/data-note-title maxlength="300" required/);
- assert.match(todo,/querySelector\('\[data-note-title\]'\)\.value=values\.title/);
- assert.match(todo,/latest\.map\(t=>t\.id===id\?\{\.\.\.t,title,body,updatedAt:/);
+ const editor=fs.readFileSync(path.join(__dirname,'../note-editor.js'),'utf8');
+ assert.match(editor,/name="title" maxlength="300" required/);
+ assert.match(editor,/title\.value=initial\.title/);
  assert.match(todo,/editorConflict\(merged\.conflicts\)/);
- assert.match(long,/currentEdit\.title!==currentEdit\.originalTitle/);
- assert.match(long,/textContent=edit\?\.title\?\?task\.title/);
+ assert.match(editor,/if\(session\)\{keep\(\);session=null;\}/);
 });

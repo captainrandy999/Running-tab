@@ -1389,3 +1389,31 @@ html[data-theme] #todoPanel .task.todo-item[data-todo-group] > input[type="check
 }
 #shoppingPanel .shop-order-actions{display:flex;gap:6px;justify-content:flex-end;padding-bottom:5px}
 #shoppingPanel .shop-order-actions button:disabled{opacity:.5}
+
+/* Entry editor: one short form, checklists and deadlines only when requested. */
+.entry-note-shortcuts,.entry-note-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.entry-note-shortcuts{margin-bottom:10px}
+.entry-note-dialog{width:min(530px,calc(100% - 20px));max-height:calc(100dvh - 24px);overflow:auto;padding:16px;border:1px solid var(--border,#b9ccd9);border-radius:16px;background:var(--surface,#fff);color:inherit}
+.entry-note-dialog::backdrop{background:#0d182788}
+:root[data-theme=dark] .entry-note-dialog{background:var(--surface,#182733);color:var(--text,#eff4f9)}
+.entry-note-form>*+*,.entry-note-choices>*+*{margin-top:12px}
+.entry-note-form header,.entry-check-main{display:flex;gap:8px;align-items:center}
+.entry-note-form header{justify-content:space-between}
+.entry-note-form h2,.entry-note-choices h2{margin:0}
+.entry-note-form textarea{height:auto;min-height:110px}
+.entry-note-form [data-editor-checks]:empty{display:none}
+.entry-note-form [data-editor-status]{font-size:.875rem}
+.entry-note-options summary,.entry-check-date summary{cursor:pointer;width:fit-content;font-size:.875rem}
+.entry-note-options label,.entry-check-date input{margin-top:6px}
+.entry-check-date input{max-width:200px}
+.entry-check-edit{padding:8px;border:1px solid var(--border,#b9ccd9);border-radius:10px;margin:7px 0}
+.entry-check-focus{outline:2px solid #527ba8;outline-offset:1px}
+.entry-check-main [type=checkbox],.entry-check-line [type=checkbox]{width:20px;height:20px;min-height:0;flex:0 0 auto;margin:0}
+.entry-check-main [type=text]{flex:1;min-width:0}
+.entry-check-line{display:flex;align-items:center;gap:9px;margin:.35em 0;min-width:0}
+.entry-check-projection .entry-check-line{margin:0;width:100%}
+.entry-check-line span,.entry-check-link{overflow-wrap:anywhere;min-width:0;color:inherit}
+.entry-check-line small{display:block;font-size:.75rem;opacity:.8;text-decoration:none}
+.entry-check-line.is-done>span{text-decoration:line-through}
+button.entry-check-link{text-align:left;background:transparent;padding:0;min-height:0}
+.entry-note-choices [data-editor-choices]{display:grid;gap:8px}

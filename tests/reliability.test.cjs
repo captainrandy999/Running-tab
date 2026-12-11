@@ -37,8 +37,9 @@ test('saved multi-paragraph thought remains a single removable bullet',()=>{
 });
 test('sync refresh retains open editors and durable Undo is written before removing a thought',()=>{
  const todo=fs.readFileSync(path.join(__dirname,'../todo-panel.js'),'utf8');
- assert.match(todo,/if\(!force&&document\.querySelector\('\.note-edit-form:not\(\[hidden\]\), \.task-reminder-form:not\(\[hidden\]\)'\)\)return/);
- assert.match(todo,/el\.addEventListener\('input',\(\)=>keepNoteDraft\(el\)\)/);
+ const editor=fs.readFileSync(path.join(__dirname,'../note-editor.js'),'utf8');
+ assert.match(todo,/if\(!force&&\(editorIsOpen\(\)/);
+ assert.match(editor,/form\.addEventListener\('input',keep\)/);
  assert.ok(todo.indexOf('if(!undo&&!subtaskUndo.set')<todo.indexOf('body:after,updatedAt'));
 });
 test('offline navigation uses the cached page, but a missing script never receives HTML',async()=>{

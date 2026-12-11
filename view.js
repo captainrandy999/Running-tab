@@ -96,10 +96,9 @@ function openItem(name,itemKey){
    if(item)item.open=true;
    }
   }else if(name==='todo'){
-   const checkbox=[...document.querySelectorAll('#todoPanel input[data-toggle]')]
-    .find(el=>el.dataset.toggle===key);
-   if(checkbox){
-    item=checkbox.closest('.todo-item');
+   item=[...document.querySelectorAll('#todoPanel [data-entry-id]')]
+    .find(el=>el.dataset.entryId===key);
+   if(item){
     const details=item?.querySelector('details.note-details');
     if(details)details.open=true;
     const later=item?.closest('#todoLater');

@@ -127,11 +127,12 @@
  const fieldNames={
   stores:{name:'Store tag'},
   money:{person:'Person',direction:'Who owes whom',cents:'Amount',reason:'Description',date:'Entry date',dueDate:'Due date',billAlertTime:'Phone reminder time',settled:'Settled',body:'Notes'},
-  todos:{title:'Task',due:'Date',remindTime:'Time',notify:'Phone alert',repeat:'Repeat',repeatPaused:'Paused',done:'Completed',body:'Notes'},
+  todos:{title:'Title',kind:'Show as',checks:'Checklist',due:'Date',remindTime:'Time',notify:'Phone alert',repeat:'Repeat',repeatPaused:'Paused',done:'Completed',body:'Notes'},
   shopping:{name:'Item',done:'Purchased'}
  };
  function asText(key,value){
   if(value===undefined||value===null||value==='')return '—';
+  if(key==='checks'&&Array.isArray(value))return value.map(item=>(item.done?'✓ ':'☐ ')+item.text+(item.due?' ('+item.due+')':'')).join(' · ')||'—';
   if(key==='cents')return '$'+(Number(value)/100).toFixed(2);
   if(key==='direction')return value==='to_me'?'They owe me':'I owe them';
   if(typeof value==='boolean')return value?'Yes':'No';

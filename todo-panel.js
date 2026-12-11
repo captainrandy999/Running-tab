@@ -89,7 +89,7 @@ function groupedRows(items,expandedNoteId,reference,keepLaterOpen=false){
   const hasTasks=!!groups[key].length;
   if(cal&&id)return '<h3 class="todo-date-heading todo-date-heading--'+key+'" id="todo'+id+'Heading"'+
    (hasTasks?'':' hidden')+'>'+heading+'</h3><div id="todo'+id+'Rows">'+content(groups[key],key)+'</div>';
-  return hasTasks?'<h3 class="todo-date-heading todo-date-heading--'+key+'">'+heading+'</h3>'+content(groups[key],key):'';
+  return hasTasks?'<h3 class="todo-date-heading todo-date-heading--'+key+'"'+(key==='notes'?' id="myDayNotesHeading" tabindex="-1"':'')+'>'+heading+'</h3>'+content(groups[key],key):'';
  }).join('');
  const later=groups.later;
  if(!cal&&!later.length)return main;
@@ -116,35 +116,9 @@ function taskAppearance(t){
 const reliability=window.MyDayReliability;
 const subtaskUndo=reliability.journal(localStorage,'myday-subtask-undo-v1:');
 const noteDrafts=reliability.journal(localStorage,'myday-note-edit-v1:');
-const editorBase=new WeakMap();
-function openNoteEditor(form,task,focus=true){
- if(!form||!task)return;
- const saved=noteDrafts.get(task.id);
- const base=saved?.base||reliability.noteFields(task);
- const values=saved?.values||base;
- editorBase.set(form,base);
- form.querySelector('[data-note-title]').value=values.title;
- form.querySelector('[data-note-editor]').value=values.body;
- const detail=form.closest('.note-details');
- detail.open=true;
- detail.querySelector('[data-note-body]').hidden=true;
- detail.querySelector('[data-edit-note]').hidden=true;
- form.hidden=false;
- if(focus)form.querySelector('[data-note-title]').focus();
-}
-function keepNoteDraft(form){
- const base=editorBase.get(form);
- if(!base)return;
- const values={title:form.querySelector('[data-note-title]').value,body:form.querySelector('[data-note-editor]').value};
- const id=form.dataset.noteEditForm;
- if(values.title===base.title&&values.body===base.body){noteDrafts.delete(id);return;}
- if(!noteDrafts.set(id,{base,values}))status('Draft could not be stored permanently. Save before closing.',true);
-}
-function activeEditors(){return [...document.querySelectorAll('.note-edit-form:not([hidden])')];}
-function finishNoteEditor(id){
- noteDrafts.delete(id);
- for(const form of activeEditors())if(form.dataset.noteEditForm===id)form.hidden=true;
-}
+function editorIsOpen(){return !!document.querySelector('.entry-note-dialog[open]');}
+const longDrafts=reliability.journal(localStorage,'myday-long-note-draft-v1:');
+function finishNoteEditor(id){noteDrafts.delete(id);longDrafts.delete(id);}
 function editorConflict(conflicts){
  return !conflicts.length||confirm('This item changed on another device. Save your edited '+conflicts.join(' and ')+' over the newer version? Other changes will be preserved.');
 }
@@ -186,9 +160,88 @@ function changeSubtask(id,expected,index,undo=false){
   return true;
  }catch(e){status('Could not update this thought.',true);return false;}
 }
+function checkMarkup(task,check,linked=false){
+ const attrs=' data-parent-check="'+esc(task.id)+'" data-check-id="'+esc(check.id)+'"';
+ return '<div class="entry-check-line'+(check.done?' is-done':'')+'"><input type="checkbox"'+attrs+
+  (check.done?' checked':'')+' aria-label="'+(check.done?'Uncheck ':'Complete ')+esc(check.text)+'">'+
+  (linked?'<button type="button" class="entry-check-link" data-jump-check="'+esc(check.id)+'" data-parent-id="'+esc(task.id)+'">'+esc(check.text)+'<small>From: '+esc(task.title)+'</small></button>':
+   '<span>'+esc(check.text)+(check.due?'<small>'+esc(label({due:check.due,dueType:'day'}))+'</small>':'')+'</span>')+'</div>';
+}
+function latestEntries(){
+ const fresh=JSON.parse(localStorage.getItem(STORE)||'[]');
+ if(!Array.isArray(fresh))throw Error('Invalid To-Do records');
+ return fresh;
+}
+function changeCheck(parentId,checkId,done){
+ try{
+  const latest=latestEntries(),task=latest.find(t=>t.id===parentId);
+  const entries=window.MyDayNoteEditor.checks(task);
+  if(!entries.some(c=>c.id===checkId)){status('This checklist item no longer exists.',true);return false;}
+  const checks=entries.map(c=>c.id===checkId?{...c,done}:c);
+  if(!persist(latest.map(t=>t.id===parentId?{...t,checks,updatedAt:new Date().toISOString()}:t)))return false;
+  notifyChange();render(parentId);status(done?'Checklist item completed.':'Checklist item reopened.');return true;
+ }catch(e){status('Could not update the checklist item.',true);return false;}
+}
+function reveal(id){
+ if(window.RunningTabView?.requireSection('todo')===false)return;
+ window.RunningTabView?.show('todo');render(id);
+ const row=[...document.querySelectorAll('[data-entry-id]')].find(el=>el.dataset.entryId===id);
+ if(row){
+  const outer=row.closest('#todoCompletedDetails');if(outer)outer.open=true;
+  row.scrollIntoView({block:'nearest'});
+ }
+}
+function openEntry(id,options={}){
+ if(window.RunningTabView?.requireSection('todo')===false)return false;
+ window.RunningTabView?.show('todo');
+ try{
+  const task=id?latestEntries().find(t=>t.id===id):null;
+  if(id&&!task){status('That item is no longer available.',true);return false;}
+  const prior=id?noteDrafts.get(id):null;
+  const long=id?longDrafts.get(id):null;
+  const kind=id&&task.kind!=='note'?'todo':'note', checks=window.MyDayNoteEditor.checks(task);
+  let legacy;
+  if(prior||long){
+   const base={title:prior?.base?.title??task.title,body:prior?.base?.body??task.body??'',kind,checks};
+   const title=long?.edit?.title??prior?.values?.title??task.title;
+   const text=long?.edit?.body??prior?.values?.body??task.body??'';
+   const body=long?.thoughts?.length?window.MyDayLongNote.append(text,long.thoughts):text;
+   legacy={base,values:{title,body,kind,checks}};
+  }
+  return window.MyDayNoteEditor.open(task,{...options,legacy});
+ }catch(e){status('Could not open this item.',true);return false;}
+}
+function saveEntry(id,base,values){
+ try{
+  const latest=latestEntries(),now=new Date().toISOString();
+  const kind=values.kind==='note'?'note':'todo';
+  if(!values.title||values.title.length>300||values.body.length>12000)return {ok:false,message:'Use a title under 300 characters and details under 12,000.'};
+  if(!id){
+   id=crypto.randomUUID?.()||Date.now()+'-'+Math.random();
+   const task={id,...values,kind,dueType:'none',due:'',done:false,notify:false,created:now};
+   if(!persist([...latest,task]))return {ok:false,message:'Could not save. Your draft is still here.'};
+  }else{
+   const current=latest.find(t=>t.id===id);
+   if(!current)return {ok:false,message:'This item was removed elsewhere. Your draft is still here.'};
+   const compare={...reliability.noteFields(current),kind:current.kind==='note'?'note':'todo',checks:JSON.stringify(window.MyDayNoteEditor.checks(current))};
+   const merged=reliability.mergeFields({...base,checks:JSON.stringify(base.checks)},{...values,kind,checks:JSON.stringify(values.checks)},compare);
+   if(!editorConflict(merged.conflicts))return {ok:false,message:'Not saved. Your draft is still here.'};
+   const next={...current,...merged.result,updatedAt:now};
+   if(values.kind===base.kind){
+    if(current.kind===undefined)delete next.kind;else next.kind=current.kind;
+   }
+   if(current.checks!==undefined||values.checks.length||base.checks.length)next.checks=JSON.parse(next.checks);
+   else delete next.checks;
+   if(!persist(latest.map(t=>t.id===id?next:t)))return {ok:false,message:'Could not save. Your draft is still here.'};
+  }
+  finishNoteEditor(id);notifyChange();status('Saved.');return {ok:true,id};
+ }catch(e){return {ok:false,message:'Could not save. Your draft is still here.'};}
+}
 function rows(items,completed=false,expandedNoteId=null,sortOrder=null,group=completed?'completed':null){
  const groupAttr=group?' data-todo-group="'+esc(group)+'"':'';
  return items.map(t=>{
+  if(t.check)return '<div class="task todo-item todo-item--'+taskAppearance(t).tone+' entry-check-projection"'+groupAttr+
+   (sortOrder?' data-todo-order="'+esc(sortOrder(t))+'"':'')+'>'+checkMarkup(t.parent,t.check,true)+'</div>';
   const isNote=t.kind==='note';
   const hasBody=typeof t.body==='string'&&t.body.trim().length>0;
   const body=hasBody?t.body:'';
@@ -212,16 +265,9 @@ function rows(items,completed=false,expandedNoteId=null,sortOrder=null,group=com
    '<details class="note-details todo-details"'+(expandedNoteId===t.id?' open':'')+'>'
    +'<summary class="task-name">'+title+'</summary>'
    +bodyMarkup(t,body)
-   +'<div class="todo-item-edit-actions"><button type="button" class="secondary small note-edit-trigger" data-edit-note="'+esc(t.id)+'">'+'Edit'+'</button>'
-   +'<button type="button" class="secondary small" data-long-note="'+esc(t.id)+'">Long Note</button>'
+   +window.MyDayNoteEditor.checks(t).map(c=>checkMarkup(t,c)).join('')
+   +'<div class="todo-item-edit-actions"><button type="button" class="secondary small note-edit-trigger" data-edit-note="'+esc(t.id)+'">Edit</button>'
    +'<button type="button" class="danger small" data-remove="'+esc(t.id)+'">Delete</button></div>'
-   +'<form class="note-edit-form" data-note-edit-form="'+esc(t.id)+'" hidden>'
-   +'<label class="note-title-field">Title<input type="text" data-note-title maxlength="300" required value="'+title+'"></label>'
-   +'<label>Note details<textarea maxlength="12000" data-note-editor aria-label="Edit note for '+title+'" placeholder="Add details, follow-up information, or updates…">'+esc(body)+'</textarea></label>'
-   +'<div class="note-edit-actions"><button type="button" class="secondary small" data-note-dictate>🎤 Dictate</button>'
-   +'<button type="submit" class="primary small">Save changes</button>'
-   +'<button type="button" class="secondary small" data-cancel-note="'+esc(t.id)+'">Cancel</button></div>'
-   +'<div class="edit-dictation-status" data-edit-dictation-status role="status" aria-live="polite" hidden></div></form>'
    +'</details>'+meta
    +(!t.done?'<div class="task-reminder-actions task-quick-actions'+(t.dueType==='day'?' has-calendar':'')+'">'
      +'<button type="button" class="secondary small" data-reminder-edit="'+esc(t.id)+'">🔔 Date & alert</button>'
@@ -237,15 +283,17 @@ function rows(items,completed=false,expandedNoteId=null,sortOrder=null,group=com
      +'<div class="task-reminder-actions"><button type="submit" class="primary small">Save date & alert</button>'
      +'<button type="button" class="secondary small" data-reminder-cancel="'+esc(t.id)+'">Cancel</button></div></form>':'');
   
-  return '<div class="task todo-item todo-item--'+appearance.tone+(t.done?' done':'')+' note-task'+(isNote?' saved-note':'')+'"'+groupAttr+(sortOrder?' data-todo-order="'+esc(sortOrder(t))+'"':'')+'><input type="checkbox" data-toggle="'+esc(t.id)+'" '+(t.done?'checked':'')+' aria-label="Mark '+title+(t.done?' not done':' complete')+'"><div class="task-main">'+content+'</div>'+'</div>';
+  return '<div data-entry-id="'+esc(t.id)+'" class="task todo-item todo-item--'+appearance.tone+(t.done?' done':'')+' note-task'+(isNote?' saved-note':'')+'"'+groupAttr+(sortOrder?' data-todo-order="'+esc(sortOrder(t))+'"':'')+'>'
+   +(isNote&&!t.done?'':'<input type="checkbox" data-toggle="'+esc(t.id)+'" '+(t.done?'checked':'')+' aria-label="Mark '+title+(t.done?' not done':' complete')+'">')
+   +'<div class="task-main">'+content+'</div></div>';
  }).join('');
 }
 function render(expandedNoteId=null){
- const editingIds=activeEditors().map(form=>{keepNoteDraft(form);return form.dataset.noteEditForm;});
  const reference=new Date();
  lastRenderedDay=localDay(reference);
  const bills=window.RunningTabView?.isEnabled?.('money')===false?[]:(window.MyDayBills?.read(localStorage)||[]);
- const open=[...tasks.filter(t=>!t.done),...bills].sort((a,b)=>sortKey(a,reference).localeCompare(sortKey(b,reference))||String(a.created).localeCompare(String(b.created)));
+ const open=[...tasks.filter(t=>!t.done),...bills,...window.MyDayNoteEditor.projections(tasks)].sort((a,b)=>sortKey(a,reference).localeCompare(sortKey(b,reference))||String(a.created).localeCompare(String(b.created)));
+ $('myDayNotesJump').hidden=!open.some(t=>t.kind==='note');
  const done=tasks.filter(t=>t.done).sort((a,b)=>String(b.completedAt||'').localeCompare(String(a.completedAt||'')));
  $('count').textContent=open.length+' remaining';
  $('doneCount').textContent='Completed ('+done.length+')';
@@ -279,70 +327,13 @@ function render(expandedNoteId=null){
     const expected=String(tasks.find(t=>t.id===id)?.body??'');
     el.addEventListener('click',()=>changeSubtask(id,expected,0,true));
   });
-  $(root).querySelectorAll('[data-edit-note]').forEach(el=>el.addEventListener('click',()=>{
-    const detail=el.closest('.note-details');
-    if(!detail)return;
-    const form=detail.querySelector('[data-note-edit-form]');
-    openNoteEditor(form,tasks.find(t=>t.id===el.dataset.editNote));
+  $(root).querySelectorAll('[data-edit-note]').forEach(el=>el.addEventListener('click',()=>openEntry(el.dataset.editNote)));
+  $(root).querySelectorAll('[data-parent-check]').forEach(el=>el.addEventListener('change',()=>{
+   if(!changeCheck(el.dataset.parentCheck,el.dataset.checkId,el.checked))el.checked=!el.checked;
   }));
-  $(root).querySelectorAll('[data-long-note]').forEach(el=>el.addEventListener('click',()=>{
-    const task=tasks.find(t=>t.id===el.dataset.longNote);
-    if(!task)return;
-    const form=el.closest('.note-details')?.querySelector('[data-note-edit-form]');
-    if(form&&!form.hidden){form.querySelector('[data-note-dictate]').click();return;}
-    const saved=noteDrafts.get(task.id);
-    if(saved){
-     openNoteEditor(form,task,false);
-     form.querySelector('[data-note-dictate]').click();
-     return;
-    }
-    window.MyDayLongNote?.open(task,saveLongNote,{autoStart:true});
+  $(root).querySelectorAll('[data-jump-check]').forEach(el=>el.addEventListener('click',()=>{
+   openEntry(el.dataset.parentId,{checkId:el.dataset.jumpCheck});
   }));
-  $(root).querySelectorAll('[data-note-dictate]').forEach(el=>el.addEventListener('click',()=>{
-    const form=el.closest('[data-note-edit-form]');
-    const field=form?.querySelector('[data-note-editor]');
-    const task=tasks.find(t=>t.id===form?.dataset.noteEditForm);
-    const title=form?.querySelector('[data-note-title]')?.value.trim();
-    if(!task||!field)return;
-    if(!title||title.length>300){status('Enter a title (300 characters maximum).',true);return;}
-    keepNoteDraft(form);
-    const base=editorBase.get(form)||reliability.noteFields(task);
-    window.MyDayLongNote?.open(task,saveLongNote,{
-      autoStart:true,edit:{original:base.body,body:field.value,originalTitle:base.title,title}
-    });
-  }));
-  $(root).querySelectorAll('[data-cancel-note]').forEach(el=>el.addEventListener('click',()=>{
-    const detail=el.closest('.note-details');
-    if(!detail)return;
-    finishNoteEditor(el.dataset.cancelNote);
-    refreshFromStorage(true,el.dataset.cancelNote);
-    status('Changes discarded.');
-  }));
-  $(root).querySelectorAll('[data-note-edit-form]').forEach(el=>{
-   el.addEventListener('input',()=>keepNoteDraft(el));
-   if(editingIds.includes(el.dataset.noteEditForm))openNoteEditor(el,tasks.find(t=>t.id===el.dataset.noteEditForm),false);
-   el.addEventListener('submit',event=>{
-    event.preventDefault();
-    const id=el.dataset.noteEditForm;
-    const base=editorBase.get(el);
-    if(!base){status('Reopen this item before saving.',true);return;}
-    keepNoteDraft(el);
-    const title=el.querySelector('[data-note-title]').value.trim();
-    const body=el.querySelector('[data-note-editor]').value.trim();
-    if(!title||title.length>300){status('Enter a title (300 characters maximum).',true);return;}
-    if(body.length>12000){status('Keep the note under 12,000 characters.',true);return;}
-    try{
-      const latest=JSON.parse(localStorage.getItem(STORE)||'[]');
-      const current=Array.isArray(latest)?latest.find(t=>t.id===id):null;
-      if(!current){status('This item was removed on another device. Your draft is still here; copy it before closing or cancelling.',true);return;}
-      const merged=reliability.mergeFields(base,{title,body},reliability.noteFields(current));
-      if(!editorConflict(merged.conflicts))return;
-      if(persist(latest.map(t=>t.id===id?{...t,...merged.result,updatedAt:new Date().toISOString()}:t))){
-        finishNoteEditor(id);notifyChange();render(id);status('Changes saved.');
-      }
-    }catch(e){status('Could not save changes.',true);}
-   });
-  });
   $(root).querySelectorAll('[data-toggle]').forEach(el=>el.addEventListener('change',()=>{
     const original=tasks.find(t=>t.id===el.dataset.toggle);
     const next=tasks.map(t=>t.id===el.dataset.toggle?(el.checked?repeat().complete(t):{...t,done:false,completedAt:null}):t);
@@ -355,25 +346,6 @@ function render(expandedNoteId=null){
     if(persist(tasks.filter(t=>t.id!==task.id))){finishNoteEditor(task.id);subtaskUndo.delete(task.id);render();status(task.kind==='note'?'Note deleted.':'To-Do deleted.');notifyChange();}
   }));
  }
-}
-function saveLongNote(id,thoughts,edit){
- try{
-  const latest=JSON.parse(localStorage.getItem(STORE)||'[]');
-  if(!Array.isArray(latest))throw Error('Invalid tasks');
-  const task=latest.find(t=>t.id===id);
-  if(!task){status('This item no longer exists.',true);return false;}
-  const current=reliability.noteFields(task);
-  const base=edit?{title:edit.originalTitle??current.title,body:edit.original}:current;
-  const proposed=edit?{title:edit.title??base.title,body:edit.body}:current;
-  const merged=reliability.mergeFields(base,proposed,current);
-  const title=merged.result.title.trim();
-  if(!title||title.length>300){status('Enter a title (300 characters maximum).',true);return false;}
-  const body=window.MyDayLongNote.append(merged.result.body,thoughts);
-  if(body.length>12000){status('Keep the combined note under 12,000 characters.',true);return false;}
-  if(!editorConflict(merged.conflicts))return false;
-  if(!persist(latest.map(t=>t.id===id?{...t,title,body,updatedAt:new Date().toISOString()}:t)))return false;
-  finishNoteEditor(id);notifyChange();render(id);status('Thoughts saved.');return true;
- }catch(e){status('Could not save the note.',true);return false;}
 }
 function deleteEverything(){
  if(!tasks.length){status('There is nothing to delete.');return;}
@@ -407,7 +379,7 @@ $('pending').addEventListener('click',e=>{
  if(bill)window.RunningTabView?.openItem('todo',bill.dataset.openBill);
 });
 const refreshBills=()=>{
- if(!document.querySelector('.note-edit-form:not([hidden]), .task-reminder-form:not([hidden])')){
+ if(!(editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])'))){
   const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
   render(expanded?.dataset.editNote||null);
  }
@@ -426,7 +398,7 @@ function refreshFromStorage(force=false,expandedId=null){
    tasks=found.filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&['day','month','none'].includes(x.dueType));
    // Refresh the data model, but never replace a live editor during a sync.
    // Its original values are retained separately for conflict detection.
-   if(!force&&document.querySelector('.note-edit-form:not([hidden]), .task-reminder-form:not([hidden])'))return;
+   if(!force&&(editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])')))return;
    const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
    pruneCompleted();
    render(expandedId||expanded?.dataset.editNote||null);
@@ -435,13 +407,13 @@ function refreshFromStorage(force=false,expandedId=null){
 }
 window.addEventListener('runningtab:todo-changed',()=>refreshFromStorage());
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden || document.querySelector('.note-edit-form:not([hidden]), .task-reminder-form:not([hidden])'))return;
+ if(document.hidden || (editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])')))return;
  const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
  pruneCompleted();
  render(expanded?.dataset.editNote||null);
 });
 window.addEventListener('focus',()=>{
- if(document.querySelector('.note-edit-form:not([hidden]), .task-reminder-form:not([hidden])'))return;
+ if((editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])')))return;
  const removed=pruneCompleted();
  if(removed||lastRenderedDay!==localDay()){
   const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
@@ -449,13 +421,31 @@ window.addEventListener('focus',()=>{
  }
 });
 setInterval(()=>{
- if(document.hidden||document.querySelector('.note-edit-form:not([hidden]), .task-reminder-form:not([hidden])'))return;
+ if(document.hidden||(editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])')))return;
  if(lastRenderedDay!==localDay()){
   const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
   render(expanded?.dataset.editNote||null);
  }
 },60*1000);
-setInterval(()=>{if(!document.hidden&&!document.querySelector('.note-edit-form:not([hidden]), .task-reminder-form:not([hidden])')&&pruneCompleted())render();},60*60*1000);
+setInterval(()=>{if(!document.hidden&&!(editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])'))&&pruneCompleted())render();},60*60*1000);
+$('myDayNewNote').onclick=()=>openEntry(null);
+$('myDayNotesJump').onclick=()=>{
+ const section=$('myDayNotesHeading');
+ section?.focus({preventScroll:true});section?.scrollIntoView({block:'center'});
+};
+window.MyDayEntries={open:openEntry,save:saveEntry,reveal,runCommand(raw){
+ const command=window.MyDayNoteEditor.command(raw);
+ if(!command)return false;
+ if(window.RunningTabView?.requireSection('todo')===false)return true;
+ if(command.mode==='new'){openEntry(null,{title:command.title});return true;}
+ try{
+  const matches=window.MyDayNoteEditor.matchNotes(latestEntries(),command.title);
+  if(matches.length===1)openEntry(matches[0].id);
+  else if(matches.length)window.MyDayNoteEditor.choose(matches);
+  else return 'No note matched "'+command.title+'".';
+ }catch(e){return 'Could not look up that note.';}
+ return true;
+}};
 pruneCompleted();
 render();
 })();

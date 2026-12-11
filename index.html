@@ -75,7 +75,7 @@
 <script src="./web-auth-config.js"></script>
 <script>if(!window.RunningTabWebAuthConfig?.clientId||window.RunningTabAndroid)document.documentElement.classList.remove('web-auth-pending');</script>
 <script src="./web-auth.js" defer></script>
-<script src="./web-drive-sync.js?v=128" defer></script>
+<script src="./web-drive-sync.js?v=129" defer></script>
 <script src="./install.js" defer></script>
 <script src="./backup.js" defer></script>
 <script src="./repeat.js?v=54" defer></script>
@@ -84,11 +84,12 @@
 <script src="./long-note.js?v=90" defer></script>
 <script src="./calendar-todo.js?v=130" defer></script>
 <script src="./bills.js?v=99" defer></script>
-<script src="./todo-panel.js?v=126" defer></script>
+<script src="./note-editor.js?v=1" defer></script>
+<script src="./todo-panel.js?v=127" defer></script>
 <script src="./stores.js?v=103" defer></script>
 <script src="./tag-picker.js?v=73" defer></script>
 <script src="./shopping-panel.js?v=129" defer></script>
-<script src="./view.js?v=104" defer></script>
+<script src="./view.js?v=105" defer></script>
 <script src="./calendar.js?v=95" defer></script>
 <script src="./reminders.js?v=95" defer></script>
 <style>
@@ -97,7 +98,7 @@
 .head{display:flex;align-items:center;gap:11px;margin:3px 0 17px}.mark{background:#163b59;color:white;border-radius:13px;display:grid;place-items:center;width:46px;height:46px;font-weight:900;font-size:26px}.muted{color:#607386}.hint{font-size:13px;color:#607386;margin:7px 0}.card{background:#fff;border:1px solid #dde6ec;border-radius:17px;padding:17px;margin-bottom:14px;box-shadow:0 1px 3px #163b5908}.label{display:block;font-size:13px;color:#41586a;font-weight:700;margin:0 0 6px}.actions{display:flex;gap:9px;align-items:center;margin-top:11px;flex-wrap:wrap}.actions .primary{flex:1}.callout{background:#eef5f9;border:1px solid #cadae5;border-radius:11px;padding:12px;margin:13px 0 9px;font-size:14px;white-space:pre-line}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{margin-top:11px}.field.wide{grid-column:1/-1}.hide{display:none!important}.totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.stat{background:#fff;border:1px solid #dce5eb;border-radius:15px;padding:14px}.stat .label{color:#62778a;font-weight:600}.number{font-size:clamp(21px,5vw,29px);font-weight:800;letter-spacing:-.5px}.pos{color:#0b765d}.neg{color:#a33b43}.info{font-size:13px;color:#5b7081}.person{border:1px solid #dce5ec;border-radius:12px;margin-bottom:9px;background:#fcfdfe;overflow:hidden}.person summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px}.person summary::-webkit-details-marker{display:none}.person .who{font-weight:800;overflow-wrap:anywhere}.person .right{text-align:right;flex-shrink:0}.person .amount{font-size:17px;font-weight:800}.person .detail{padding:0 13px 12px}.person .meta{border-top:1px solid #e8eef2;padding-top:10px;font-size:13px;color:#607486}.entry{padding:11px 0;display:flex;align-items:flex-start;justify-content:space-between;border-top:1px solid #e7edf2;gap:9px}.entry:nth-child(1){border-top:0}.entry-name{font-weight:700}.entry-notes{font-size:13px;color:#597085;overflow-wrap:anywhere}.entry-right{min-width:90px;text-align:right}.entry-right strong{display:block;white-space:nowrap}.small{font-size:12px;min-height:32px;padding:5px 8px;margin-top:4px}.tag{background:#fff2e4;color:#8d511d;font-size:12px;padding:3px 6px;border-radius:6px;font-weight:700}.notice{margin-top:12px;padding:9px 11px;border-radius:9px;background:#eff8f1;color:#216b44;font-size:14px}.notice.bad{background:#fff0ef;color:#932a31}.bottom{margin-top:25px;text-align:center}.bottom button{font-size:12px}.foot{font-size:12px;text-align:center;color:#718494;margin-top:8px}@media(max-width:430px){main{padding:12px 10px 32px}.card{padding:14px}.grid{grid-template-columns:1fr}.field.wide{grid-column:auto}.stat{padding:12px 10px}.person summary{padding:12px}}
 .tabs{display:flex;gap:8px;margin-bottom:15px}.tabs a{flex:1;background:white;border:1px solid #cbdbe4;border-radius:12px;padding:11px;text-align:center;text-decoration:none;color:#163b59;font-weight:800}.tabs a.active{background:#163b59;border-color:#163b59;color:white}
 </style>
-<link rel="stylesheet" href="./app.css?v=133">
+<link rel="stylesheet" href="./app.css?v=134">
 </head>
 <body>
 <div id="mydayErrorToast" class="myday-error-toast" hidden>
@@ -256,6 +257,7 @@
    <section id="todoPanel" class="view-panel" role="tabpanel" aria-labelledby="tabTodo">
     <section class="card">
      <span id="count" hidden>0 remaining</span>
+     <div class="entry-note-shortcuts"><button type="button" class="secondary small" id="myDayNewNote">+ New note</button><button type="button" class="secondary small" id="myDayNotesJump" hidden>Notes ↓</button></div>
      <div id="pending"><p class="task-empty">No tasks yet.</p></div>
      <details id="todoCompletedDetails">
       <summary id="doneCount">Completed (0)</summary>
@@ -476,6 +478,8 @@
        <div><dt>One-time reminder</dt><dd><q>Remind me tomorrow at 8 AM to call the supplier</q></dd></div>
        <div><dt>Repeating reminder</dt><dd><q>Remind me every Friday at 4 PM to submit my hours</q></dd></div>
        <div><dt>Note with a title</dt><dd><q>Make a note called Cabin ideas saying bring a flashlight</q></dd></div>
+       <div><dt>Start a note in the editor</dt><dd><q>Start a long note about the roof inspection</q></dd></div>
+       <div><dt>Reopen a note by name</dt><dd><q>Edit my Cabin ideas note</q></dd></div>
        <div><dt>Shopping list</dt><dd><q>Buy bread, milk and eggs</q></dd></div>
        <div><dt>Shopping with a store tag</dt><dd><q>Add bread to the Costco shopping list</q></dd></div>
        <div><dt>Money you owe</dt><dd><q>I owe Alex forty-five dollars for groceries</q></dd></div>
@@ -485,6 +489,7 @@
       <h2 class="admin-heading">Good to know</h2>
       <ul>
        <li><strong>To-Do:</strong> Leave a task undated, set a deadline, or turn on a phone reminder. Marking a repeating reminder done advances it to the next occurrence. On Android 3.39+, a reminder alert shows the item’s title and any extra details; if there are no details, it shows only the title.</li>
+       <li><strong>Notes:</strong> Use New note or tap Edit on an existing note or To-Do. Dictate at the cursor, add a plain bullet or a checklist item, and tap Save. Closing keeps your draft on this device. A checklist item with a due date also appears under that date in the app’s To-Do list. Tick it off there or inside the note. Cancel on a dictated quick-entry review clears the entry box.</li>
        <li><strong>Shopping:</strong> When typing or pasting a list, put one item per line. Store tags let you filter one list rather than maintain separate copies. The shopping review shows your selected store names before you save. Drag the grip on an unpurchased item to reorder it, or tap the grip for Move up and Move down.</li>
        <li><strong>Money:</strong> Add a due date and optional alert on the review screen. Outstanding dated entries also show in To-Do when both sections are on. Mark them settled in Money when paid.</li>
        <li><strong>Calendar in To-Do (Android):</strong> On the To-Do tab, tap the calendar icon beside Settings to show or hide your phone’s calendar events in the list. The crossed-out icon means they’re hidden. Allow calendar access when asked. On Android 3.40+, the icon changes visibility for this app session. To set whether events show when the app opens, or to choose calendars, go to <strong>Settings → Reminders &amp; calendar</strong>. Hiding events here, or checking off an individual calendar row, leaves the original events on your calendar.</li>
@@ -851,6 +856,11 @@ function billSavedMessage(record,fallback){
  return fallback;
 }
 function showForm(parsed){$('reviewForm').reset();updateBillFields($('reviewForm'));$('direction').value=parsed.direction;$('person').value=parsed.person;$('amount').value=parsed.cents===null?'':(parsed.cents/100).toFixed(2);$('reason').value=parsed.reason;$('date').value=parsed.date;$('reviewForm').classList.remove('hide');fillSummary();}
+function cancelReview(){
+ const words=$('words');
+ if(words.dataset.entrySource==='speech'){words.value='';words.dataset.entrySource='';}
+ hideForm();feedback('');words.focus();
+}
 function hideForm(){window.MyDayErrors.clear('date-help');$('reviewForm').classList.add('hide');$('todoReviewForm').classList.add('hide');$('shoppingReviewForm').classList.add('hide');window.RunningTabCalendar?.close();$('entryType').textContent='';updateNextAction();}
 function updateNextAction(){
  const forms=['reviewForm','todoReviewForm','shoppingReviewForm'];
@@ -875,19 +885,23 @@ function editorDictationStatus(element,message,bad=false){
  element.classList.toggle('error',bad);
  if(bad&&message)window.MyDayErrors.show('dictation',message);else window.MyDayErrors.clear('dictation');
 }
-function appendEditorDictation(field,statusElement,transcript){
+function appendEditorDictation(field,statusElement,transcript,selection=null){
  if(!field?.isConnected)return false;
  const words=String(transcript||'').trim();
  if(!words)return false;
  const previous=field.value.replace(/\s+$/,'');
- const combined=previous+(previous?'\n':'')+words;
+ const leading=selection?field.value.slice(0,selection.start):'';
+ const trailing=selection?field.value.slice(selection.end):'';
+ const insert=selection?(leading&&!/\s$/.test(leading)?' ':'')+words+(trailing&&!/^\s|^[,.!?;:]/.test(trailing)?' ':''):'';
+ const combined=selection?leading+insert+trailing:previous+(previous?'\n':'')+words;
  if(field.maxLength>0&&combined.length>field.maxLength){
   editorDictationStatus(statusElement,'That addition would exceed the note length limit.',true);
   return false;
  }
  field.value=combined;
+ if(selection)field.setSelectionRange(leading.length+insert.length,leading.length+insert.length);
  field.dispatchEvent(new Event('input',{bubbles:true}));
- editorDictationStatus(statusElement,'Dictation added. Tap Save changes to keep it.');
+ editorDictationStatus(statusElement,selection?'Dictation added.':'Dictation added. Tap Save changes to keep it.');
  return true;
 }
 function cancelEditorDictation(){
@@ -895,19 +909,21 @@ function cancelEditorDictation(){
   editorDictationStatus(pendingEditorDictation.status,'Dictation cancelled. Existing changes were kept.');
   pendingEditorDictation=null;
  }
+ if(editorWebRecognition){const rec=editorWebRecognition;editorWebRecognition=null;try{rec.abort();}catch(e){}}
 }
-function dictateInto(field,statusElement){
+function dictateInto(field,statusElement,options={}){
  if(!field?.isConnected)return false;
  if(editorWebRecognition){
   editorWebRecognition.stop();
   return false;
  }
+ const selection=options.atCursor?{start:field.selectionStart,end:field.selectionEnd}:null;
  // Blurring first closes the Samsung keyboard before the speech picker opens.
  document.activeElement?.blur?.();
  field.blur();
  editorDictationStatus(statusElement,'Opening dictation…');
  if(typeof window.RunningTabAndroid?.dictate==='function'){
-  pendingEditorDictation={field,status:statusElement};
+  pendingEditorDictation={field,status:statusElement,selection};
   try{window.RunningTabAndroid.dictate();return true;}
   catch(e){pendingEditorDictation=null;editorDictationStatus(statusElement,'Could not open phone dictation.',true);return false;}
  }
@@ -931,9 +947,10 @@ function dictateInto(field,statusElement){
    editorDictationStatus(statusElement,event.error==='not-allowed'?'Allow microphone access and try again.':'Dictation failed: '+event.error,true);
   };
   rec.onend=()=>{
+   if(editorWebRecognition!==rec)return;
    editorWebRecognition=null;
    if(!failed){
-    if(spoken)appendEditorDictation(field,statusElement,spoken);
+    if(spoken)appendEditorDictation(field,statusElement,spoken,selection);
     else editorDictationStatus(statusElement,'No speech detected. Tap Dictate to try again.');
    }
   };
@@ -950,10 +967,10 @@ function acceptDictation(transcript){
  if(pendingEditorDictation){
   const editor=pendingEditorDictation;
   pendingEditorDictation=null;
-  return appendEditorDictation(editor.field,editor.status,words);
+  return appendEditorDictation(editor.field,editor.status,words,editor.selection);
  }
  if(!words)return false;
- $('words').value=parseNavigation(words)?words:[$('words').value.trim(),words].filter(Boolean).join(' ');
+ $('words').value=(parseNavigation(words)||window.MyDayNoteEditor?.command(words))?words:[$('words').value.trim(),words].filter(Boolean).join(' ');
  $('words').dispatchEvent(new Event('input',{bubbles:true}));
  $('words').dataset.entrySource='speech';
  $('review').click();
@@ -1164,7 +1181,7 @@ $('shoppingChooseTags').addEventListener('click',()=>{
   }
  });
 });
-$('shoppingCancel').addEventListener('click',()=>{hideForm();feedback('');$('words').focus();});
+$('shoppingCancel').addEventListener('click',cancelReview);
 $('shoppingReviewForm').addEventListener('submit',event=>{
  event.preventDefault();
  if(window.RunningTabView?.requireSection('shopping')===false)return;
@@ -1299,6 +1316,13 @@ function applyReminderVoiceCommand(raw){
 }
 $('review').addEventListener('click',()=>{
  const raw=$('words').value.trim();
+ const notes=window.MyDayEntries?.runCommand(raw);
+ if(notes){
+  hideForm();
+  if(notes===true){$('words').value='';$('words').dataset.entrySource='';feedback('');updateNextAction();}
+  else feedback(notes,'bad');
+  return;
+ }
  if(applyReminderVoiceCommand(raw))return;
  const navigation=parseNavigation(raw);
  if(navigation){
@@ -1367,7 +1391,7 @@ $('review').addEventListener('click',()=>{
  if(existing)result.person=existing.person;
  hideForm();showForm(result);$('entryType').textContent='💰 Money entry';feedback('');bringReviewIntoView('reviewForm');
 });
-$('todoCancel').addEventListener('click',()=>{hideForm();feedback('');$('words').focus();});
+$('todoCancel').addEventListener('click',cancelReview);
 $('todoDueType').addEventListener('change',todoDueChange);
 for(const id of ['todoTitle','todoDueDay','todoDueMonth','noteBody','todoRemindTime','todoNotify'])$(id).addEventListener('input',todoSummary);
  $('todoNotify').addEventListener('change',todoDueChange);
@@ -1415,7 +1439,7 @@ $('clear').addEventListener('click',()=>{
  if(focused&&typeof focused.blur==='function')focused.blur();
  updateNextAction();
 });
-$('cancel').addEventListener('click',()=>{hideForm();feedback('');$('words').focus();});
+$('cancel').addEventListener('click',cancelReview);
 $('words').addEventListener('input',()=>{$('words').dataset.entrySource='keyboard';hideForm();feedback('');updateNextAction();});
 for(const n of ['direction','person','amount','reason'])$(n).addEventListener('input',fillSummary);
 for(const root of [$('reviewForm'),$('personList')])root.addEventListener('change',e=>{
@@ -1684,9 +1708,10 @@ if(!API){
      if(shouldReview){
        // A navigation command is self-contained; don't append earlier typed
        // text, which could turn a valid directions request into a saved entry.
-       if(parseNavigation(recognized)){
+       if(parseNavigation(recognized)||window.MyDayNoteEditor?.command(recognized)){
          input.value=recognized;
          input.dispatchEvent(new Event('input',{bubbles:true}));
+         input.dataset.entrySource='speech';
        }
        tell(parseNavigation(recognized)?'Opening Google Maps…':'Dictation complete. Review the details and confirm to save.');
        document.getElementById('review').click();
@@ -1899,7 +1924,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  const replay=document.getElementById('replayMyDayTour');
  if(typeof dialog?.showModal!=='function'){replay.hidden=true;return;}
  const steps=[
-  ['Quick entry','Type or tap Dictate to say what you want to add. Check the review screen, make corrections, then confirm and save at the bottom.','Try saying','Remind me tomorrow at 8 AM to call the supplier'],
+  ['Quick entry','Type or tap Dictate to say what you want to add. Check the review before you save. Cancel clears a dictated entry.','Try saying','Remind me tomorrow at 8 AM to call the supplier'],
+   ['Notes and checklists','Tap New note in To-Do, or open any note or To-Do and tap Edit. Checklist items with dates appear in the dated To-Do list.','Try saying','Start a long note about the roof inspection'],
   ['To-Do & notes','Keep tasks and notes together. Dated items are grouped into Today & overdue, Tomorrow, Upcoming and Later. To-Do cards match the colour of their section heading. You can add a phone alert or repeat tasks you do regularly. Android alerts can show the details you save on the task.'+(window.MyDayDeviceCalendar?' Tap the calendar icon beside Settings to show or hide phone calendar events. In 3.40+, set their starting visibility under Reminders & calendar.':''),'Example task','Call the supplier · Tomorrow, 8 AM'],
   ['Shopping','Add several items at once. Tag items by store and see the chosen stores before saving. Drag their grips to put them in shopping order, then check them off as you shop.','Example shopping list','Bread · Milk · Eggs'],
   ['Money','Track who owes what. Add a due date or reminder if you need one, and mark the entry settled when it’s paid. MyDay doesn’t make payments.','Example entry','I owe Alex $45 for groceries'],

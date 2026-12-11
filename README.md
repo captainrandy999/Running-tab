@@ -67,6 +67,11 @@ A native Android wrapper and **read-only, scrollable home-screen widget** are in
 
 **Important:** The existing Chrome PWA and native Android app use separate browser storage. Export a backup from the old web app and restore it in the new Android app once. Afterward, use the new native app for edits so its widget automatically reflects changes.
 
+## Notes and checklists
+Use **New note** in To-Do, or expand any Note or To-Do and tap **Edit** to use the same editor. Say “Start a long note about the roof inspection” to open a new draft, or “Edit my roof inspection note” to open a saved note. The microphone stays off until you tap Dictate in the editor. For a quick one-line note, continue to say “Take a note that…”.
+Use **Bullet** for plain text or **+ Checklist item** for a checkbox. A dated checklist item appears in the app’s dated To-Do list with its parent title; open it to jump to that checkbox. Checking it off in either place changes the same entry. Existing text and legacy To-Do bullets are not converted. A due date on a checklist item does not schedule a phone alert.
+**Close** keeps editor drafts on this device; **Save** makes the changes part of the note. Cancelling a dictated quick-entry review clears the dictated entry box.
+
 ## Dictated notes
 
 Say `take a note that …`, `make a note that …`, or `note …`. Day2Day recognizes a Note instead of a reminder, suggests a short topic from the dictated content, then opens the existing editable review. Only **Confirm & save note** saves the entry. In To-Do, a note uses the same completion checkbox as a reminder, and its topic expands to show the full note. An optional date can be chosen. Notes share the existing To-Do storage and backup, keeping older records intact.

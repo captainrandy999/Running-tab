@@ -76,7 +76,8 @@ test('compact interface removes redundant labels without removing actions',()=>{
  assert.match(todo,/const statusTone=!isNote&&/);
  assert.match(todo,/data-reminder-edit/);
  assert.match(todo,/data-calendar/);
- assert.match(todo,/data-long-note/);
+ assert.match(todo,/data-edit-note/);
+ assert.match(html,/id="myDayNewNote"/);
  assert.match(css,/\.todo-details:not\(\[open\]\) ~ \.task-quick-actions/);
  assert.match(shop,/tagText\?'<div class="shop-tag-summary">/);
  assert.match(shop,/data-shop-edit-tags/);

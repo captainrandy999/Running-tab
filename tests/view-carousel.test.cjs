@@ -30,8 +30,7 @@ function makePage() {
   const person = Object.assign(element(), { dataset: { personKey: 'randy' } });
   const todo = element(), todoDetails = element();
   todo.querySelector = selector => selector === 'details.note-details' ? todoDetails : null;
-  const todoToggle = Object.assign(element(), { dataset: { toggle: 'task-1' } });
-  todoToggle.closest = selector => selector === '.todo-item' ? todo : null;
+  todo.dataset.entryId = 'task-1';
   todo.closest = () => null;
   const shopping = element();
   shopping.closest = () => null;
@@ -43,7 +42,7 @@ function makePage() {
     getElementById: id => elements[id] || null,
     querySelectorAll: selector => ({ '.tab-switch': tabs,
       '#personList > details.person': [person],
-      '#todoPanel input[data-toggle]': [todoToggle],
+      '#todoPanel [data-entry-id]': [todo],
       '#shoppingPanel input[data-shop-toggle]': [shopToggle] }[selector] || []),
     querySelector: () => null
   };
