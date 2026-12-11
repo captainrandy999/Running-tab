@@ -1363,3 +1363,23 @@ html[data-theme] #todoPanel .task.todo-item[data-todo-group]{
 html[data-theme] #todoPanel .task.todo-item[data-todo-group] > input[type="checkbox"]{
  accent-color:var(--todo-card-ink);
 }
+
+
+/* Touch only the shopping grip to drag; swipes elsewhere keep scrolling normally. */
+#shoppingPanel .shop-master-item .shop-item .shop-drag-handle{
+ flex:none;width:36px;min-height:38px;padding:0;margin:0;border-radius:7px;
+ color:var(--look-muted,var(--rt-blue-text));background:transparent;
+ cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+}
+#shoppingPanel .shop-drag-handle span{font-size:22px;line-height:1;pointer-events:none}
+#shoppingPanel .shop-master-item{position:relative}
+#shoppingPanel .shop-being-moved .shop-item{opacity:.48}
+#shoppingPanel .shop-being-moved .shop-drag-handle{cursor:grabbing}
+#shoppingPanel :is(.shop-drop-before,.shop-drop-after)::after{
+ content:"";position:absolute;inset-inline:6px;height:3px;border-radius:2px;
+ background:var(--look-edge,var(--rt-blue-edge));pointer-events:none;
+}
+#shoppingPanel .shop-drop-before::after{top:-3px}
+#shoppingPanel .shop-drop-after::after{bottom:-2px}
+#shoppingPanel .shop-order-actions{display:flex;gap:6px;justify-content:flex-end;padding-bottom:5px}
+#shoppingPanel .shop-order-actions button:disabled{opacity:.5}

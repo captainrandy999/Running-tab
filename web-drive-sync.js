@@ -329,7 +329,8 @@
   silent=true;
   try{
    for(const name of NAMES){
-    const next=JSON.stringify(value[name]);
+    const entries=name==='shopping'?(window.MyDayShoppingOrder?.arrange(value[name])??value[name]):value[name];
+    const next=JSON.stringify(entries);
     // Avoid rerendering an open note or entry editor when Drive reports no
     // actual change for that list (e.g., a sync of the Shopping list).
     if(localStorage.getItem(KEYS[name])!==next){

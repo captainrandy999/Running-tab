@@ -43,6 +43,8 @@ Expand **Data & backup** to export a single JSON file containing all three lists
 
 The browser/PWA reminder list behaves as a checklist. The native MyDay Android APK can also schedule phone notifications and snooze actions when notifications are enabled. Starting in 3.39, reminder notifications use the item’s extra details as the body, or leave it blank; the existing action buttons remain. Clearing browser site data may erase local records, so download backups if you start relying on the app.
 
+**Reorder Shopping:** Drag the grip on an unpurchased item, or tap it and choose **Move up** or **Move down**. A store filter moves only the items shown, leaving other items in their existing slots. The order is saved on-device and included in backups and optional Google Drive sync.
+
 ## Relative reminder dates and calendar
 
 **Tomorrow in To-Do:** Tasks and dated Money entries due tomorrow get their own section between **Today & overdue** and **Upcoming**. Calendar events follow the same grouping when shown in To-Do. Empty date sections stay hidden. In the app, cards are tinted to match their section headings in light and dark themes. The Android widget keeps its simpler styling. The Android widget’s To-Do tab (3.36+) also has Tomorrow for tasks and dated Money entries; device calendar events still open in its separate calendar view.
