@@ -917,7 +917,8 @@ html[data-theme="dark"] #shoppingPanel .shop-tag-management-row{border-color:#45
 .myday-tag-danger[hidden]{display:none!important}
 body.myday-tag-sheet-open{overflow:hidden}
 .myday-review-tag-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;min-height:44px;font-size:14px;padding:9px 12px}
-#shoppingSelectedTags{font-size:12px;font-weight:600;opacity:.8}
+.myday-review-tag-trigger.has-store-tags{flex-direction:column;align-items:flex-start;gap:3px}
+#shoppingSelectedTags{min-width:0;max-width:100%;overflow-wrap:anywhere;font-size:12px;font-weight:600;opacity:.8}
 #shoppingTagOptions[hidden]{display:none!important}
 html[data-theme="dark"] .myday-tag-drawer{background:#192f3e;color:#edf6f9;border-color:#42677c}
 html[data-theme="dark"] .myday-tag-pill{background:#294657;border-color:#4b7385;color:#e9f3f9}
