@@ -50,3 +50,12 @@ test('existing backup validation and Drive merge retain additive fields',()=>{
  assert.equal(conflict.conflicts.length,1);
  assert.deepEqual(JSON.parse(JSON.stringify(conflict.conflicts[0].theirs)),updated);
 });
+
+test('name lookup excludes archived (completed) notes before exact and partial matching',()=>{
+ const archived={id:'a',title:'Chin',kind:'note',done:true};
+ const active={id:'b',title:'Chin',kind:'note',done:false};
+ const related={id:'c',title:'Chin follow-up',kind:'note',done:false};
+ assert.deepEqual(N.matchNotes([archived,active,related],'Chin'),[active]);
+ assert.deepEqual(N.matchNotes([archived,related],'Chin'),[related]);
+ assert.deepEqual(N.matchNotes([archived],'Chin'),[]);
+});

@@ -25,7 +25,7 @@ function command(value){
 function unquote(s){return s.trim().replace(/^[“"]|[”"]$/g,'').trim();}
 function matchNotes(items,title){
  const normalized=key(title);
- const notes=items.filter(t=>!t.bill&&t.kind==='note');
+ const notes=items.filter(t=>!t.done&&!t.bill&&t.kind==='note');
  const exact=notes.filter(t=>key(t.title)===normalized);
  return exact.length?exact:notes.filter(t=>normalized&&key(t.title).includes(normalized));
 }
