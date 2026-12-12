@@ -1417,3 +1417,6 @@ html[data-theme] #todoPanel .task.todo-item[data-todo-group] > input[type="check
 .entry-check-line.is-done>span{text-decoration:line-through}
 button.entry-check-link{text-align:left;background:transparent;padding:0;min-height:0}
 .entry-note-choices [data-editor-choices]{display:grid;gap:8px}
+
+button.note-create{background:#a62c3c;color:#fff}
+button.note-create:hover{background:#8b2432}

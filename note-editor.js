@@ -44,7 +44,7 @@ const uid=()=>root.crypto?.randomUUID?.()||Date.now()+'-'+Math.random();
 const dialog=doc.createElement('dialog');
 dialog.className='entry-note-dialog';
 dialog.setAttribute('aria-labelledby','entryNoteHeading');
-dialog.innerHTML='<form class="entry-note-form"><header><h2 id="entryNoteHeading">Note</h2><button type="button" class="secondary small" data-editor-close aria-label="Close and keep draft">×</button></header>'+
+dialog.innerHTML='<form class="entry-note-form"><header><h2 id="entryNoteHeading" tabindex="-1">Note</h2><button type="button" class="secondary small" data-editor-close aria-label="Close and keep draft">×</button></header>'+
  '<label>Title<input name="title" maxlength="300" required></label>'+
  '<label>Details<textarea name="body" rows="6" maxlength="12000"></textarea></label>'+
  '<div class="entry-note-actions"><button type="button" class="secondary small" data-editor-dictate>🎤 Dictate</button><button type="button" class="secondary small" data-editor-bullet>Bullet</button><button type="button" class="secondary small" data-editor-check>+ Checklist item</button></div>'+
@@ -53,7 +53,7 @@ dialog.innerHTML='<form class="entry-note-form"><header><h2 id="entryNoteHeading
  '<details class="entry-note-options"><summary>More options</summary><label>Show as<select name="kind"><option value="note">Note</option><option value="todo">To-Do</option></select></label></details>'+
  '<p data-editor-status role="status" hidden></p>'+
  '<div class="entry-note-actions"><button type="submit" class="primary">Save</button><button type="button" class="secondary" data-editor-close>Close</button></div></form>'+
- '<section class="entry-note-choices" hidden><h2 id="entryNoteChoices">Which note?</h2><button type="button" class="primary" data-create-from-picker hidden>+ New note</button><div data-editor-choices></div><button type="button" class="secondary" data-editor-close>Cancel</button></section>';
+ '<section class="entry-note-choices" hidden><h2 id="entryNoteChoices">Which note?</h2><button type="button" class="note-create" data-create-from-picker hidden>+ New note</button><div data-editor-choices></div><button type="button" class="secondary" data-editor-close>Cancel</button></section>';
 doc.body.append(dialog);
 const $=s=>dialog.querySelector(s), form=$('form'), list=$('[data-editor-checks]'), title=$('[name=title]'), body=$('[name=body]'), kind=$('[name=kind]');
 const drafts=root.MyDayReliability.journal(localStorage,'myday-entry-editor-v1:');
@@ -96,14 +96,16 @@ function open(task,options={}){
  list.replaceChildren();for(const c of initial.checks||[])addRow(c);
  $('.entry-note-options').open=false;
  $('[data-editor-dictate-status]').hidden=true;
- $('#entryNoteHeading').textContent=id?(base.kind==='note'?'Edit note':'Edit To-Do'):'New note';
+ const heading=$('#entryNoteHeading');
+ heading.textContent=id?(base.kind==='note'?'Edit note':'Edit To-Do'):'New note';
+ // Let the dialog land on its heading rather than summoning the mobile keyboard.
+ heading.toggleAttribute('autofocus',!id);
  status(saved?'Draft restored.':'');
  dialog.showModal();
  if(options.checkId){
   const row=[...list.children].find(x=>x.dataset.checkId===options.checkId);
   if(row){row.classList.add('entry-check-focus');row.querySelector('[type=checkbox]').focus({preventScroll:true});row.scrollIntoView({block:'center'});}
- }else if(id||options.title){body.focus({preventScroll:true});body.setSelectionRange(body.value.length,body.value.length);}
- else title.focus();
+ }else if(id){body.focus({preventScroll:true});body.setSelectionRange(body.value.length,body.value.length);}
  return true;
 }
 function choose(matches,{allowNew=false}={}){
