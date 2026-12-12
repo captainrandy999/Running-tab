@@ -1421,3 +1421,23 @@ button.entry-check-link{text-align:left;background:transparent;padding:0;min-hei
 
 button.note-create{background:#a62c3c;color:#fff}
 button.note-create:hover{background:#8b2432}
+
+/* Keep navigation out of the way while an entry is being reviewed or edited. */
+html:has(
+ #entry :is(#todoReviewForm,#shoppingReviewForm,#reviewForm):not(.hide),
+ .entry-note-dialog[open],
+ .long-note-overlay:not([hidden]),
+ #mydayTagSheet:not([hidden]),
+ #todoPanel:not([inert]) .todo-details[open] ~ .task-reminder-form:not([hidden]),
+ #moneyPanel:not([inert]) .money-person[open] .money-record[open] .money-record-edit:not([hidden])
+){
+ --app-dock-clearance:calc(28px + env(safe-area-inset-bottom, 0px));
+}
+html:has(
+ #entry :is(#todoReviewForm,#shoppingReviewForm,#reviewForm):not(.hide),
+ .entry-note-dialog[open],
+ .long-note-overlay:not([hidden]),
+ #mydayTagSheet:not([hidden]),
+ #todoPanel:not([inert]) .todo-details[open] ~ .task-reminder-form:not([hidden]),
+ #moneyPanel:not([inert]) .money-person[open] .money-record[open] .money-record-edit:not([hidden])
+) #sectionDock{display:none}

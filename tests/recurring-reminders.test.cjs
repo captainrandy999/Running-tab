@@ -181,3 +181,27 @@ test('Android reminder puts Tomorrow directly on the notification and keeps the 
  assert.match(snooze,/writeSnoozes\(context, snoozes\)/);
  assert.doesNotMatch(snooze,/task\.put\(/);
 });
+
+test('time-only spoken reminders use the current local date without rolling over',()=>{
+ const instant=new Date(2026,11,12,12,15).getTime();
+ const p=parser(class extends Date{
+  constructor(...args){super(...(args.length?args:[instant]));}
+  static now(){return instant;}
+ });
+ for(const [phrase,date,time] of [
+  ['Remind me to call the supplier at 10:00','2026-12-12','10:00'],
+  ['Remind me at 10 PM to call the supplier','2026-12-12','22:00'],
+  ['Remind me to call the supplier tomorrow at 10:00','2026-12-13','10:00'],
+  ['Remind me at 10:00 on Monday to call the supplier','2026-12-14','10:00']
+ ]){
+  const result=p.interpret(phrase);
+  assert.equal(result.title,'Call the supplier',phrase);
+  assert.equal(result.dueType,'day',phrase);
+  assert.equal(result.due,date,phrase);
+  assert.equal(result.remindTime,time,phrase);
+ }
+ assert.equal(p.interpret('Remind me to call the supplier').dueType,'none');
+ const unknown=p.interpret('Remind me to call the supplier on 2026-02-30 at 10:00');
+ assert.equal(unknown.unrecognized,true);
+ assert.equal(unknown.dueType,'none');
+});
