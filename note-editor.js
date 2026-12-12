@@ -37,7 +37,53 @@ function projections(items){
   created:parent.created,check,parent
  })));
 }
-const api={day,checks,command,activeNotes,matchNotes,projections};
+const bullet=/^ ?(?:•|-|\*)[ \t]+(\S.*)$/;
+function compactBullets(value){
+ const lines=String(value??'').split('\n'), out=[];
+ let inBullet=false, blank=[];
+ for(const line of lines){
+  if(!line.trim()){blank.push(line);continue;}
+  const isBullet=bullet.test(line);
+  if(!(isBullet&&inBullet))out.push(...blank);
+  blank=[];out.push(line);
+  inBullet=isBullet||(inBullet&&/^[ \t]+\S/.test(line));
+ }
+ return out.concat(blank).join('\n');
+}
+function splitBullets(value){
+ const lines=String(value??'').split('\n'), kept=[], items=[];
+ for(let n=0;n<lines.length;n++){
+  const match=lines[n].match(bullet);
+  if(!match){kept.push(lines[n]);continue;}
+  let item=match[1];
+  while(n+1<lines.length){
+   let k=n+1;
+   while(k<lines.length&&!lines[k].trim())k++;
+   if(k===lines.length||!/^(?: {2,}|\t)\S/.test(lines[k]))break;
+   item+='\n'.repeat(k-n)+lines[k].replace(/^(?: {2}|\t)/,'');
+   n=k;
+  }
+  items.push(item);kept.push(null);
+ }
+ const prose=[];
+ for(let i=0;i<kept.length;){
+  if(kept[i]?.trim()){prose.push(kept[i++]);continue;}
+  const gap=[];
+  while(i<kept.length&&!kept[i]?.trim())gap.push(kept[i++]);
+  if(!gap.includes(null))prose.push(...gap);
+  else if(gap.some(x=>x!==null)&&prose.length&&i<kept.length)prose.push('');
+ }
+ return {body:prose.join('\n'),items};
+}
+function bulletInsertion(text,cursor){
+ const end=text.indexOf('\n',cursor), at=end<0?text.length:end;
+ const start=at===0?0:text.lastIndexOf('\n',at-1)+1;
+ const line=text.slice(start,at);
+ if(/^\s*(?:-|\*|•)\s*$/.test(line))return {start:at,end:at,text:'',cursor:at};
+ if(!line.trim())return {start,end:at,text:'- ',cursor:start+2};
+ return {start:at,end:at,text:'\n- ',cursor:at+3};
+}
+const api={day,checks,command,activeNotes,matchNotes,projections,compactBullets,splitBullets,bulletInsertion};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 const doc=root.document;
 const uid=()=>root.crypto?.randomUUID?.()||Date.now()+'-'+Math.random();
@@ -47,7 +93,7 @@ dialog.setAttribute('aria-labelledby','entryNoteHeading');
 dialog.innerHTML='<form class="entry-note-form"><header><h2 id="entryNoteHeading" tabindex="-1">Note</h2><button type="button" class="secondary small" data-editor-close aria-label="Close and keep draft">×</button></header>'+
  '<label>Title<input name="title" maxlength="300" required></label>'+
  '<label>Details<textarea name="body" rows="6" maxlength="12000"></textarea></label>'+
- '<div class="entry-note-actions"><button type="button" class="secondary small" data-editor-dictate>🎤 Dictate</button><button type="button" class="secondary small" data-editor-bullet>Bullet</button><button type="button" class="secondary small" data-editor-check>+ Checklist item</button></div>'+
+ '<div class="entry-note-actions"><button type="button" class="secondary small" data-editor-dictate>🎤 Dictate</button><button type="button" class="secondary small" data-editor-bullet>Bullet</button><button type="button" class="secondary small" data-editor-check>+ Checklist item</button><button type="button" class="secondary small" data-convert-bullets hidden>Make bullets checkable</button></div>'+
  '<p data-editor-dictate-status role="status" hidden></p>'+
  '<div data-editor-checks></div>'+
  '<details class="entry-note-options"><summary>More options</summary><label>Show as<select name="kind"><option value="note">Note</option><option value="todo">To-Do</option></select></label></details>'+
@@ -77,7 +123,13 @@ function addRow(item={},focus=false){
  const row=doc.createElement('div');row.className='entry-check-edit';row.dataset.checkId=item.id||uid();
  row.innerHTML='<div class="entry-check-main"><input type="checkbox" aria-label="Mark checklist item done"><input class="entry-check-text" maxlength="500" placeholder="Checklist item" aria-label="Checklist item"><button type="button" class="secondary small" aria-label="Remove checklist item">×</button></div>'+
  '<details class="entry-check-date"><summary>Due date</summary><input type="date" aria-label="Checklist item due date"></details>';
- const field=row.querySelector('.entry-check-text'),date=row.querySelector('[type=date]'),summary=row.querySelector('summary');
+ let field=row.querySelector('.entry-check-text');
+ if(item.text?.includes('\n')){
+  const multiline=doc.createElement('textarea');multiline.className=field.className;
+  multiline.rows=3;multiline.setAttribute('aria-label','Checklist item');field.replaceWith(multiline);field=multiline;
+ }
+ field.maxLength=Math.max(500,item.text?.length||0);
+ const date=row.querySelector('[type=date]'),summary=row.querySelector('summary');
  field.value=item.text||'';row.querySelector('[type=checkbox]').checked=!!item.done;date.value=item.due||'';
  const display=()=>summary.textContent=date.value?'Due '+new Date(date.value+'T12:00:00').toLocaleDateString('en-CA',{month:'short',day:'numeric'}):'+ Due date';
  display(); date.addEventListener('input',display);
@@ -92,7 +144,7 @@ function open(task,options={}){
  const initial=saved?.values||old?.values||{...base,title:id?base.title:options.title||''};
  session={id,key:draftKey,base:saved?.base||old?.base||base,legacy:saved?.legacy||!!old};
  dialog.setAttribute('aria-labelledby','entryNoteHeading');form.hidden=false;$('.entry-note-choices').hidden=true;
- title.value=initial.title;body.value=initial.body;kind.value=initial.kind;
+ title.value=initial.title;body.value=initial.body;kind.value=initial.kind;updateBullets();
  list.replaceChildren();for(const c of initial.checks||[])addRow(c);
  $('.entry-note-options').open=false;
  $('[data-editor-dictate-status]').hidden=true;
@@ -136,12 +188,23 @@ function close(){
 dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
 dialog.querySelectorAll('[data-editor-close]').forEach(b=>b.onclick=close);
 $('[data-create-from-picker]').onclick=()=>{dialog.close();root.MyDayEntries.open(null);};
-form.addEventListener('input',keep);
+function updateBullets(){
+ $('[data-convert-bullets]').hidden=!body.value.split('\n').some(line=>bullet.test(line));
+}
+form.addEventListener('input',event=>{if(event.target===body)updateBullets();keep();});
 $('[data-editor-check]').onclick=()=>{addRow({},true);keep();};
 $('[data-editor-bullet]').onclick=()=>{
- const s=body.selectionStart, start=body.value.lastIndexOf('\n',s-1)+1;
- if(!/^- /.test(body.value.slice(start)))body.setRangeText('- ',start,start,'preserve');
- body.focus();keep();
+ const edit=bulletInsertion(body.value,body.selectionEnd);
+ body.setRangeText(edit.text,edit.start,edit.end,'end');
+ body.focus();body.setSelectionRange(edit.cursor,edit.cursor);updateBullets();keep();
+};
+$('[data-convert-bullets]').onclick=()=>{
+ const converted=splitBullets(body.value);
+ if(!converted.items.length)return;
+ body.value=converted.body;
+ for(const text of converted.items)addRow({text});
+ updateBullets();keep();
+ list.lastElementChild?.querySelector('.entry-check-text')?.scrollIntoView({block:'nearest'});
 };
 $('[data-editor-dictate]').onclick=()=>{
  body.focus({preventScroll:true});

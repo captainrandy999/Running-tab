@@ -66,3 +66,18 @@ test('generic note voice command opens the active-note picker',()=>{
  assert.deepEqual(N.command('Edit my Chin note'),{mode:'edit',title:'Chin'});
  assert.deepEqual(N.activeNotes([{kind:'note',done:true},{kind:'note',done:false},{kind:'todo'}]),[{kind:'note',done:false}]);
 });
+
+test('tighten bullet spacing at display only and keep prose paragraph breaks',()=>{
+ const body='Intro\n\n• First\n\n• Second\n\n  More detail\n\n• Third\n\nEnd';
+ assert.equal(N.compactBullets(body),'Intro\n\n• First\n• Second\n\n  More detail\n• Third\n\nEnd');
+ assert.deepEqual(N.splitBullets(body),{body:'Intro\n\nEnd',items:['First','Second\n\nMore detail','Third']});
+ assert.deepEqual(N.splitBullets('Keep here\n- Action\nAnother paragraph\n* Second action'),{body:'Keep here\nAnother paragraph',items:['Action','Second action']});
+});
+test('Bullet inserts a fresh line without modifying earlier text',()=>{
+ const add=(text,pos)=>{const x=N.bulletInsertion(text,pos);return [text.slice(0,x.start)+x.text+text.slice(x.end),x.cursor];};
+ assert.deepEqual(add('First',2),['First\n- ',8]);
+ assert.deepEqual(add('First\nSecond',2),['First\n- \nSecond',8]);
+ assert.deepEqual(add('First\n',6),['First\n- ',8]);
+ assert.deepEqual(add('\nSecond',0),['- \nSecond',2]);
+ assert.deepEqual(add('First\n- ',8),['First\n- ',8]);
+});

@@ -1409,7 +1409,8 @@ html[data-theme] #todoPanel .task.todo-item[data-todo-group] > input[type="check
 .entry-check-edit{padding:8px;border:1px solid var(--border,#b9ccd9);border-radius:10px;margin:7px 0}
 .entry-check-focus{outline:2px solid #527ba8;outline-offset:1px}
 .entry-check-main [type=checkbox],.entry-check-line [type=checkbox]{width:20px;height:20px;min-height:0;flex:0 0 auto;margin:0}
-.entry-check-main [type=text]{flex:1;min-width:0}
+.entry-check-main .entry-check-text{flex:1;min-width:0}
+.entry-check-line>span{white-space:pre-wrap}
 .entry-check-line{display:flex;align-items:center;gap:9px;margin:.35em 0;min-width:0}
 .entry-check-projection .entry-check-line{margin:0;width:100%}
 .entry-check-line span,.entry-check-link{overflow-wrap:anywhere;min-width:0;color:inherit}

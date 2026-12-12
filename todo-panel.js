@@ -130,7 +130,7 @@ function bodyMarkup(t,body){
  const content=hasChecklist?parts.map(p=>p.bullet
   ?'<label class="todo-subtask"><input type="checkbox" data-subtask="'+p.index+'"><span>'+esc(p.text)+'</span></label>'
   :'<div class="todo-subtask-prose">'+esc(p.text)+'</div>').join('')
-  :esc(body);
+  :esc(window.MyDayNoteEditor.compactBullets(body));
  return '<div class="'+(body?'note-body':'note-empty')+(hasChecklist?' todo-subtasks':'')+'" data-note-body>'+content
   +(canUndo?'<button type="button" class="secondary small todo-subtask-undo" data-subtask-undo>↶ Undo last thought</button>':'')+'</div>';
 }

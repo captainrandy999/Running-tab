@@ -22,7 +22,7 @@ const format=thoughts=>thoughts.map(clean).filter(Boolean).map(s=>'• '+s.repla
 const append=(body,thoughts)=>[clean(body),format(thoughts)].filter(Boolean).join('\n\n');
 // Existing Long Note bullets are stored as text, so they work on older
 // clients and through the existing backups/sync. Never convert plain prose.
-const paragraphParts=body=>String(body??'').split(/(\r?\n[ \t]*\r?\n(?:[ \t]*\r?\n)*)/);
+const paragraphParts=body=>String(body??'').split(/(\r?\n[ \t]*\r?\n(?:[ \t]*\r?\n)*|\r?\n(?= ?•[ \t]+\S))/);
 const thoughtParagraphs=body=>{
  const parts=paragraphParts(body),out=[];
  for(let i=0;i<parts.length;i+=2){

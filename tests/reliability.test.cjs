@@ -39,7 +39,7 @@ test('sync refresh retains open editors and durable Undo is written before remov
  const todo=fs.readFileSync(path.join(__dirname,'../todo-panel.js'),'utf8');
  const editor=fs.readFileSync(path.join(__dirname,'../note-editor.js'),'utf8');
  assert.match(todo,/if\(!force&&\(editorIsOpen\(\)/);
- assert.match(editor,/form\.addEventListener\('input',keep\)/);
+ assert.match(editor,/form\.addEventListener\('input',event=>[^\n]*keep\(\)/);
  assert.ok(todo.indexOf('if(!undo&&!subtaskUndo.set')<todo.indexOf('body:after,updatedAt'));
 });
 test('offline navigation uses the cached page, but a missing script never receives HTML',async()=>{
@@ -51,7 +51,7 @@ test('offline navigation uses the cached page, but a missing script never receiv
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../service-worker.js'),'utf8'),context);
  const run=(url,mode)=>{let p;listeners.fetch({request:{url,mode,method:'GET'},respondWith:v=>p=v});return p;};
  assert.equal(await run(scope+'index.html?v=91','navigate'),page);
- assert.equal((await run(scope+'long-note.js?v=90','cors')).error,true);
+ assert.equal((await run(scope+'long-note.js?v=91','cors')).error,true);
 });
 test('all regression suites are required for Android publishing',()=>{
  const wf=fs.readFileSync(path.join(__dirname,'../.github/workflows/android-widget.yml'),'utf8');

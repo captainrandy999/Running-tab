@@ -115,3 +115,12 @@ test('existing note and task editor supports title changes and retains drafts on
  assert.match(todo,/editorConflict\(merged\.conflicts\)/);
  assert.match(editor,/if\(session\)\{keep\(\);session=null;\}/);
 });
+
+
+test('legacy To-Do bullets on consecutive lines remain separately checkable',()=>{
+ const body='• First.\n• Second.\n • Third.';
+ const rows=Long.thoughtParagraphs(body);
+ assert.deepEqual(rows.map(x=>[x.text,x.bullet]),[['First.',true],['Second.',true],['Third.',true]]);
+ assert.equal(Long.removeThought(body,rows[0].index),'• Second.\n • Third.');
+ assert.equal(Long.removeThought(body,rows[1].index),'• First.\n • Third.');
+});
