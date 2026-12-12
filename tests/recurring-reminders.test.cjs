@@ -20,6 +20,10 @@ test('actual To-Do parser turns spoken recurrence into a dated task',()=>{
  assert.equal(friday.remindTime,'16:00');
  assert.equal(friday.repeat.type,'weekly');
  assert.equal(friday.repeat.weekday,5);
+ const fridayEvening=p.interpret('Remind me every Friday evening at 10 to call the supplier');
+ assert.equal(fridayEvening.remindTime,'22:00');
+ assert.equal(fridayEvening.repeat.weekday,5);
+ assert.equal(fridayEvening.title,'Call the supplier');
  assert.equal(friday.dueType,'day');
  const monthly=p.interpret('Remind me on the first Monday of every month about the firefighters meeting');
  assert.equal(monthly.repeat.type,'monthly-weekday');
@@ -204,4 +208,38 @@ test('time-only spoken reminders use the current local date without rolling over
  const unknown=p.interpret('Remind me to call the supplier on 2026-02-30 at 10:00');
  assert.equal(unknown.unrecognized,true);
  assert.equal(unknown.dueType,'none');
+});
+
+test('timed reminders distinguish everyday wording, spoken dayparts, and explicit days',()=>{
+ const instant=new Date(2026,11,12,9,15).getTime();
+ const p=parser(class extends Date{
+  constructor(...args){super(...(args.length?args:[instant]));}
+  static now(){return instant;}
+ });
+ for(const [phrase,title,date,time] of [
+  ['Please remind me to call the supplier at 10:00','Call the supplier','2026-12-12','10:00'],
+  ['Remind me to check on the delivery at 10:00','Check on the delivery','2026-12-12','10:00'],
+  ['Remind me to check in with Bonnie at 10:00','Check in with Bonnie','2026-12-12','10:00'],
+  ['Remind me to call Bonnie about the evening shift at 10:00','Call Bonnie about the evening shift','2026-12-12','10:00'],
+  ['Remind me to call Bonnie at 10:00 in the evening','Call Bonnie','2026-12-12','22:00'],
+  ['Remind me tomorrow afternoon at 4 to call Bonnie','Call Bonnie','2026-12-13','16:00'],
+  ['Remind me at 10:00 tomorrow evening to call Bonnie','Call Bonnie','2026-12-13','22:00'],
+  ['Remind me Monday evening at 10 to call Bonnie','Call Bonnie','2026-12-14','22:00'],
+  ['Remind me to call Bonnie at 10:00 Monday evening','Call Bonnie','2026-12-14','22:00'],
+  ['Remind me to call Bonnie at 10:00 Friday','Call Bonnie','2026-12-18','10:00'],
+  ['Remind me to call Bonnie at 10:00 December 14','Call Bonnie','2026-12-14','10:00'],
+  ['Remind me to call Bonnie at 10:00 on December 14','Call Bonnie','2026-12-14','10:00']
+ ]){
+  const result=p.interpret(phrase);
+  assert.equal(result.title,title,phrase);
+  assert.equal(result.dueType,'day',phrase);
+  assert.equal(result.due,date,phrase);
+  assert.equal(result.remindTime,time,phrase);
+  assert.equal(result.unrecognized,false,phrase);
+ }
+ for(const phrase of ['Remind me to call at 10 on February 30','Remind me to call at 10 February 30','Remind me to call at 10 on 2027-02-30']){
+  const result=p.interpret(phrase);
+  assert.equal(result.unrecognized,true,phrase);
+  assert.equal(result.dueType,'none',phrase);
+ }
 });

@@ -592,6 +592,8 @@ function isPrefixedReminder(input){
 }
 function interpret(input){
  let s=String(input||'').trim().replace(/\s+/g,' ').replace(/[.!?]+$/,'').trim();
+ // Repeat extraction removes the weekday. Keep any attached daypart with it.
+ const repeatDaypart=s.match(/\b(?:every|each)\s+(?:day|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\s+((?:in\s+the\s+)?(morning|afternoon|evening|night))\s+at\b/i);
  const recurrence=window.MyDayRepeat?.extract(s)||{text:s,repeat:null};
  s=recurrence.text;
  let remindTime=null,relativeAlarm=null,spokenToday=false;
@@ -617,7 +619,14 @@ function interpret(input){
  const spokenTime=!relativeAlarm&&s.match(/(?:^|\s+)at\s+((?:1[0-2]|0?[1-9])(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)|(?:[01]?\d|2[0-3]):[0-5]\d|(?:1[0-2]|0?[1-9])|noon|midnight)(?:\s+o['’]?clock)?(?:\s+(?:in\s+the\s+)?(morning|afternoon|evening|night))?(?=$|[\s,;.!?])/i);
  if(spokenTime){
   const value=spokenTime[1].toLowerCase().replace(/\./g,'').replace(/\s+/g,'');
-  const period=(spokenTime[2]||s.match(/\b(morning|afternoon|evening|night)\b/i)?.[1]||'').toLowerCase();
+  // A daypart modifies the clock only next to it or tied to a neighboring date.
+  // “Call about the evening shift at 10” is not a 10 PM reminder.
+  const dateDaypart='(?:'+relativeDateWords+'|(?:(?:next|this)\\s+)?(?:'+days.join('|')+'))\\s+(?:in\\s+the\\s+)?(morning|afternoon|evening|night)';
+  const left=s.slice(0,spokenTime.index),right=s.slice(spokenTime.index+spokenTime[0].length);
+  const repeatQualifier=recurrence.repeat&&repeatDaypart&&left.toLowerCase().endsWith(' '+repeatDaypart[1].toLowerCase())?repeatDaypart:null;
+  const period=(spokenTime[2]||repeatQualifier?.[2]
+   ||left.match(new RegExp('\\b'+dateDaypart+'$','i'))?.[1]
+   ||right.match(new RegExp('^\\s+(?:on\\s+)?'+dateDaypart+'(?=$|[\\s,;])','i'))?.[1]||'').toLowerCase();
   let hours=0,minutes=0;
   if(value==='noon')hours=12;
   else if(value==='midnight')hours=0;
@@ -634,7 +643,7 @@ function interpret(input){
    }
   }
   remindTime=pad(hours)+':'+pad(minutes);
-  s=(s.slice(0,spokenTime.index)+' '+s.slice(spokenTime.index+spokenTime[0].length))
+  s=((repeatQualifier?left.slice(0,-repeatQualifier[1].length):left)+' '+right)
     .replace(/\s+/g,' ').trim().replace(/\s+[,;:]\s*/g,' ').trim();
  }
  // Remove a daypart when it qualifies the due date, not the task itself.
@@ -650,7 +659,7 @@ function interpret(input){
   // E.g. "in 3 days that I need to check..." -> "Check..."
   s=s.replace(/^that\s+/i,'').replace(/^(?:i|we)\s+(?:(?:need|have|want)\s+to|should)\s+/i,'').replace(/^to\s+/i,'').trim();
  }
- const isGenericReminder=/^(?:(?:add|set|make|create)\s+(?:(?:a|the)\s+)?reminder\b|remind\s+me\b)/i.test(s);
+ const isGenericReminder=/^(?:please\s+)?(?:(?:add|set|make|create)\s+(?:(?:a|the)\s+)?reminder\b|remind\s+me\b)/i.test(s);
  if(!s)return {error:'Type or say a reminder first.'};
  s=s.replace(/^(?:please\s+)?(?:remind\s+me(?:\s+to\b)?|i\s+need\s+to|i\s+have\s+to|don'?t\s+forget\s+to|(?:add|set|make|create)\s+(?:(?:a|the)\s+)?reminder(?:\s+to\b)?)\s*/i,'').replace(/^[,;:]\s*/,'').trim();
  let dueType='none',due='',unrecognized=false;
@@ -671,7 +680,7 @@ function interpret(input){
  // Dates at the front: "remind me next Tuesday that I need to call..." or
  // "next Tuesday remind me to call...". "Next" means the next occurrence.
  if(dueType==='none'){
-  const weekdayHead=s.match(/^(?:(?:on|by)\s+)?(?:(next|this)\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?=$|[\s,;:])/i);
+  const weekdayHead=s.match(/^(?:(?:on|by)\s+)?(?:(next|this)\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?:\s+(?:in\s+the\s+)?(?:morning|afternoon|evening|night))?(?=$|[\s,;:])/i);
   if(weekdayHead){
    const wanted=days.findIndex(x=>x.toLowerCase()===weekdayHead[2].toLowerCase());
    const day=now(),distance=(wanted-day.getDay()+7)%7;
@@ -729,7 +738,27 @@ function interpret(input){
  if(m){const wk=days.findIndex(d=>d.toLowerCase()===m[2].toLowerCase());const d=now();let diff=(wk-d.getDay()+7)%7;if(m[1]&&m[1].toLowerCase()==='next'&&diff===0)diff=7;d.setDate(d.getDate()+diff);use(m,{type:'day',value:iso(d)});}}
  if(dueType==='none'){m=s.match(/\s+(?:by|on|before)\s+(today|tomorrow)$/i);if(m){const d=now();if(m[1].toLowerCase()==='tomorrow')d.setDate(d.getDate()+1);use(m,{type:'day',value:iso(d)});}}
  if(dueType==='none'){m=s.match(/\s+(?:by|on)\s+(\d{4}-\d{2}-\d{2})$/);if(m){const parts=m[1].split('-').map(Number);if(valid(parts[0],parts[1]-1,parts[2]))use(m,{type:'day',value:m[1]});}}
- if(dueType==='none'&&/\s+(?:by|on|before|in|during)\s+\S+(?:\s+\S+){0,2}$/i.test(s))unrecognized=true;
+ if(dueType==='none'&&isGenericReminder&&spokenTime){
+  // A clock time makes a trailing bare weekday a natural explicit date.
+  m=s.match(/\s+(?:(?:on|by|before)\s+)?(?:(next|this)\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?:\s+(?:in\s+the\s+)?(?:morning|afternoon|evening|night))?$/i);
+  if(m){const wanted=days.findIndex(d=>d.toLowerCase()===m[2].toLowerCase());const d=now();const offset=(wanted-d.getDay()+7)%7;
+   d.setDate(d.getDate()+(m[1]?.toLowerCase()==='next'&&offset===0?7:offset));use(m,{type:'day',value:iso(d)});}
+  if(dueType==='none'){
+   const named=s.match(/\s+([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?$/i);
+   if(named&&midx(named[1])>=0){
+    const month=midx(named[1]),day=Number(named[2]),year=futureYear(month,day,named[3]);
+    if(valid(year,month,day))use(named,{type:'day',value:iso(new Date(year,month,day))});
+    else unrecognized=true;
+   }
+  }
+ }
+ if(dueType==='none'){
+  const trailing=s.match(/\s+(?:by|on|before|in|during)\s+(\S+(?:\s+\S+){0,2})$/i)?.[1];
+  // For time-only reminders, keep ordinary title phrases such as “check on
+  // the delivery”. Still flag calendar-like text that did not parse as a date.
+  const dateLike=trailing&&trailing.split(/\s+/).some(word=>/^\d/.test(word)||midx(word)>=0||/^(?:next|this|today|tomorrow|weeks?|days?)$/i.test(word));
+  if(trailing&&(!(isGenericReminder&&spokenTime)||dateLike))unrecognized=true;
+ }
  if(recurrence.repeat){
   if(recurrence.repeat.type==='months'&&!recurrence.repeat.day)recurrence.repeat.day=now().getDate();
   if(dueType==='none'){
