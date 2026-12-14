@@ -7,6 +7,10 @@ An Android-installable web app for **Money**, **To-Do**, **Shopping**, and remin
 
 [Open MyDay](https://captainrandy999.github.io/Running-tab/)
 
+## Add a store with the keyboard
+
+In Shopping, tap **+ Add store**, type the name and tap **Add** or the keyboard Enter key. You can also create and select a store directly in the **Choose stores** or item **Tags** popup. Stores remain tags on one master shopping list; matching store names are reused rather than duplicated.
+
 ## One box, three lists
 
 Tap a tab or swipe over the list to choose where ordinary typed text goes. Explicit voice commands work from any tab. Use the gear at the top to customize tab placement.

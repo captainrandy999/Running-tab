@@ -87,7 +87,7 @@
 <script src="./note-editor.js?v=5" defer></script>
 <script src="./todo-panel.js?v=129" defer></script>
 <script src="./stores.js?v=103" defer></script>
-<script src="./tag-picker.js?v=73" defer></script>
+<script src="./tag-picker.js?v=74" defer></script>
 <script src="./shopping-panel.js?v=129" defer></script>
 <script src="./view.js?v=105" defer></script>
 <script src="./calendar.js?v=95" defer></script>
@@ -273,7 +273,8 @@
     <section class="card">
      <span id="shopCount" hidden>0 to buy</span>
      <div id="shopFilters" class="shop-filters" role="group" aria-label="Filter shopping by store" data-no-page-swipe></div>
-     <div id="shopPending"><p class="task-empty">No shopping items yet.</p></div>
+     <button type="button" class="secondary small" id="shopQuickAddStore" style="margin:6px 0">+ Add store</button>
+      <div id="shopPending"><p class="task-empty">No shopping items yet.</p></div>
      <details id="shopPurchasedDetails"><summary id="shopDoneCount">Purchased (0)</summary>
       <div id="shopCompleted"></div>
       <button type="button" id="shopClearChecked" class="secondary small" hidden>Clear purchased</button>
@@ -281,7 +282,7 @@
      <details class="shop-setup" id="shopSetupDetails">
       <summary>🏷 Manage store tags</summary>
       <div class="shop-setup-inner">
-       <div class="shop-store-new"><input id="shopNewStore" maxlength="100" placeholder="New store name" aria-label="New store tag"><button type="button" class="secondary small" id="shopCreateStore">+ Add</button></div>
+       <div class="shop-store-new"><input id="shopNewStore" type="text" enterkeyhint="done" maxlength="100" placeholder="New store name" aria-label="New store tag"><button type="button" class="secondary small" id="shopCreateStore">+ Add</button></div>
        <div id="shopStoreSettings" class="shop-store-settings"></div>
       </div>
      </details>
@@ -1204,6 +1205,12 @@ function shoppingSummary(){
 }
 $('shoppingItems').addEventListener('input',shoppingSummary);
 $('shoppingTagOptions').addEventListener('change',shoppingSummary);
+$('shopQuickAddStore').addEventListener('click',()=>{
+ $('shopSetupDetails').open=true;$('shopNewStore').focus();
+});
+$('shopNewStore').addEventListener('keydown',event=>{
+ if(event.key==='Enter'&&!event.isComposing){event.preventDefault();$('shopCreateStore').click();}
+});
 $('shoppingChooseTags').addEventListener('click',()=>{
  const inputs=[...document.querySelectorAll('#shoppingTagOptions input[type="checkbox"]')];
  window.MyDayTagPicker?.open({
@@ -1211,7 +1218,20 @@ $('shoppingChooseTags').addEventListener('click',()=>{
   choices:inputs.map(x=>({value:x.value,label:x.parentElement?.textContent?.trim()||x.value})),
   selected:inputs.filter(x=>x.checked).map(x=>x.value),
   onToggle:(value,on)=>{
-   const el=inputs.find(x=>x.value===value);if(!el)return false;
+   let el=inputs.find(x=>x.value===value);
+   if(!el&&on){
+    const store=window.MyDayStores?.read().find(s=>s.id===value);if(!store)return false;
+    for(let i=inputs.length-1;i>=0;i--){
+     const old=inputs[i];
+     if(old.value.startsWith('new:')&&old.value.slice(4).trim().toLowerCase()===store.name.toLowerCase()){
+      old.parentElement.remove();inputs.splice(i,1);
+     }
+    }
+    const label=document.createElement('label');label.className='shop-tag-choice';
+    el=document.createElement('input');el.type='checkbox';el.value=store.id;
+    label.append(el,document.createTextNode(store.name));$('shoppingTagOptions').appendChild(label);inputs.push(el);
+   }
+   if(!el)return false;
    el.checked=on;el.dispatchEvent(new Event('change',{bubbles:true}));return true;
   }
  });
