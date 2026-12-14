@@ -107,7 +107,10 @@ dialog.setAttribute('aria-labelledby','entryNoteHeading');
 dialog.innerHTML='<form class="entry-note-form"><header><h2 id="entryNoteHeading" tabindex="-1">Note</h2><button type="button" class="secondary small" data-editor-close aria-label="Close and keep draft">×</button></header>'+
  '<label>Title<input name="title" maxlength="300" required></label>'+
  '<label>Details<textarea name="body" rows="6" maxlength="12000"></textarea></label>'+
- '<div class="entry-note-actions entry-dictation-controls"><button type="button" class="secondary small" data-editor-dictate>🎤 Dictate</button><select data-editor-dictate-mode aria-label="Quick dictation format"><option value="text">Text</option><option value="check">Checklist</option><option value="bullet">Bullet</option></select></div>'+
+ '<div class="entry-note-actions entry-dictation-controls" role="group" aria-label="Dictation">'+
+ '<button type="button" class="secondary small" data-editor-dictate="text">Dictate Note</button>'+
+ '<button type="button" class="secondary small" data-editor-dictate="bullet">Dictate Bullet</button>'+
+ '<button type="button" class="secondary small" data-editor-dictate="check">Dictate To-Do Item</button></div>'+
  '<div class="entry-note-actions"><button type="button" class="secondary small" data-editor-bullet>Bullet</button><button type="button" class="secondary small" data-editor-check>+ Checklist item</button><button type="button" class="secondary small" data-convert-bullets hidden>Make bullets checkable</button></div>'+
  '<p data-editor-dictate-status role="status" hidden></p>'+
  '<div data-editor-checks></div>'+
@@ -163,7 +166,6 @@ function open(task,options={}){
  list.replaceChildren();for(const c of initial.checks||[])addRow(c);
  $('.entry-note-options').open=false;
  $('[data-editor-dictate-status]').hidden=true;
- $('[data-editor-dictate-mode]').value='text';
  const heading=$('#entryNoteHeading');
  heading.textContent=id?(base.kind==='note'?'Edit note':'Edit To-Do'):'New note';
  // Let the dialog land on its heading rather than summoning the mobile keyboard.
@@ -224,7 +226,8 @@ $('[data-convert-bullets]').onclick=()=>{
 };
 function applyEditorSpeech(words,mode){
  if(!session||!dialog.open)return {error:'The editor is closed.'};
- const action=editorSpeech(words)||(mode==='check'||mode==='bullet'?{mode,items:[words]}:null);
+ const command=editorSpeech(words);
+ const action=mode==='text'?command:command?.mode===mode?command:{mode,items:[words]};
  if(!action)return null; // Leave normal text insertion to the existing flow.
  if(!action.items.length)return {error:action.mode==='check'?'Say “checklist item” followed by the item.':'Say “bullet” followed by the text.'};
  if(action.mode==='check'){
@@ -241,10 +244,12 @@ function applyEditorSpeech(words,mode){
  body.setRangeText(added,edit.start,edit.end,'end');updateBullets();keep();
  return {message:action.items.length===1?'Bullet added.':action.items.length+' bullets added.'};
 }
-$('[data-editor-dictate]').onclick=()=>{
- const mode=$('[data-editor-dictate-mode]').value;
- root.RunningTabFlow?.dictateInto(body,$('[data-editor-dictate-status]'),{atCursor:true,handleWords:words=>applyEditorSpeech(words,mode)});
-};
+dialog.querySelectorAll('[data-editor-dictate]').forEach(button=>{
+ button.onclick=()=>{
+  const mode=button.dataset.editorDictate;
+  root.RunningTabFlow?.dictateInto(body,$('[data-editor-dictate-status]'),{atCursor:true,handleWords:words=>applyEditorSpeech(words,mode)});
+ };
+});
 form.addEventListener('submit',event=>{
  event.preventDefault();if(!session)return;
  const data=values();data.title=data.title.trim();data.checks=checks(data);
