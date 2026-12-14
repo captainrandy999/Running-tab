@@ -3,6 +3,35 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const STORE='running-tab-todo-v1';
+const HIDE_STORE='myday-todo-hidden-until-v1';
+const HIDE_DAY=24*60*60*1000;
+// A private view preference, not a change to the task or its alert schedule.
+function hiddenUntil(now=Date.now()){
+ try{
+  const entries=JSON.parse(localStorage.getItem(HIDE_STORE)||'[]');
+  return new Map(Array.isArray(entries)?entries.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&Number.isFinite(x[1])&&x[1]>now):[]);
+ }catch(e){return new Map();}
+}
+let nextHiddenExpiry=Infinity,hideRefreshPending=false;
+function setHidden(id,days){
+ const task=tasks.find(t=>t.id===id&&!t.done);
+ if(!task||![0,1,7].includes(days))return;
+ const now=Date.now(),hidden=hiddenUntil(now);
+ if(days)hidden.set(id,now+days*HIDE_DAY);else hidden.delete(id);
+ try{localStorage.setItem(HIDE_STORE,JSON.stringify([...hidden]));}
+ catch(e){status('Could not save the visibility change on this device.',true);return;}
+ render();
+ if(days)$('todoHiddenDetails').querySelector('summary').focus({preventScroll:true});
+ else [...$('pending').querySelectorAll('[data-entry-id]')].find(row=>row.dataset.entryId===id)?.querySelector('summary')?.focus({preventScroll:true});
+ status(days?'Hidden for '+(days===1?'1 day.':'1 week.'):'Back on your list.');
+}
+function hiddenRows(items,hidden){
+ return items.sort((a,b)=>hidden.get(a.id)-hidden.get(b.id)).map(t=>{
+  const until=new Date(hidden.get(t.id)).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  return '<div class="todo-hidden-row"><div><strong>'+esc(t.title)+'</strong><small>Returns '+esc(until)+'</small></div>'+
+   '<button type="button" class="secondary small" data-show-hidden="'+esc(t.id)+'">Show now</button></div>';
+ }).join('');
+}
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const repeat=()=>window.MyDayRepeat;
@@ -186,6 +215,10 @@ function reveal(id){
  if(window.RunningTabView?.requireSection('todo')===false)return;
  window.RunningTabView?.show('todo');render(id);
  const row=[...document.querySelectorAll('[data-entry-id]')].find(el=>el.dataset.entryId===id);
+ if(!row&&hiddenUntil().has(id)){
+  const section=$('todoHiddenDetails');section.open=true;
+  [...section.querySelectorAll('[data-show-hidden]')].find(el=>el.dataset.showHidden===id)?.scrollIntoView({block:'nearest'});
+ }
  if(row){
   const outer=row.closest('#todoCompletedDetails');if(outer)outer.open=true;
   row.scrollIntoView({block:'nearest'});
@@ -267,7 +300,11 @@ function rows(items,completed=false,expandedNoteId=null,sortOrder=null,group=com
    +bodyMarkup(t,body)
    +window.MyDayNoteEditor.checks(t).map(c=>checkMarkup(t,c)).join('')
    +'<div class="todo-item-edit-actions"><button type="button" class="secondary small note-edit-trigger" data-edit-note="'+esc(t.id)+'">Edit</button>'
+   +(!t.done?'<button type="button" class="secondary small" data-hide-menu aria-expanded="false" aria-controls="todo-hide-'+esc(t.id)+'">Hide</button>':'')
    +'<button type="button" class="danger small" data-remove="'+esc(t.id)+'">Delete</button></div>'
+   +(!t.done?'<div class="todo-hide-options" id="todo-hide-'+esc(t.id)+'" hidden>'+
+     '<button type="button" class="secondary small" data-hide-days="1">1 day</button>'+
+     '<button type="button" class="secondary small" data-hide-days="7">1 week</button></div>':'')
    +'</details>'+meta
    +(!t.done?'<div class="task-reminder-actions task-quick-actions'+(t.dueType==='day'?' has-calendar':'')+'">'
      +'<button type="button" class="secondary small" data-reminder-edit="'+esc(t.id)+'">🔔 Date & alert</button>'
@@ -292,7 +329,15 @@ function render(expandedNoteId=null){
  const reference=new Date();
  lastRenderedDay=localDay(reference);
  const bills=window.RunningTabView?.isEnabled?.('money')===false?[]:(window.MyDayBills?.read(localStorage)||[]);
- const open=[...tasks.filter(t=>!t.done),...bills,...window.MyDayNoteEditor.projections(tasks)].sort((a,b)=>sortKey(a,reference).localeCompare(sortKey(b,reference))||String(a.created).localeCompare(String(b.created)));
+ const hidden=hiddenUntil(+reference);
+ const hiddenTasks=tasks.filter(t=>!t.done&&hidden.has(t.id));
+ const visibleTasks=tasks.filter(t=>!t.done&&!hidden.has(t.id));
+ nextHiddenExpiry=hiddenTasks.reduce((next,t)=>Math.min(next,hidden.get(t.id)),Infinity);
+ hideRefreshPending=false;
+ $('todoHiddenDetails').hidden=!hiddenTasks.length;
+ $('todoHiddenSummary').textContent='Hidden ('+hiddenTasks.length+')';
+ $('todoHiddenRows').innerHTML=hiddenRows(hiddenTasks,hidden);
+ const open=[...visibleTasks,...bills,...window.MyDayNoteEditor.projections(visibleTasks)].sort((a,b)=>sortKey(a,reference).localeCompare(sortKey(b,reference))||String(a.created).localeCompare(String(b.created)));
  $('myDayNotesJump').hidden=!open.some(t=>t.kind==='note');
  const done=tasks.filter(t=>t.done).sort((a,b)=>String(b.completedAt||'').localeCompare(String(a.completedAt||'')));
  $('count').textContent=open.length+' remaining';
@@ -302,7 +347,7 @@ function render(expandedNoteId=null){
  $('todoClearCompleted').textContent='Clear all ('+done.length+')';
  const cal=window.MyDayCalendarTodo;
  $('pending').innerHTML=(open.length||cal?groupedRows(open,expandedNoteId,reference,$('todoLater')?.open):'')+
-  (open.length?'':'<p id="todoNothingOutstanding" class="empty">Nothing outstanding.</p>');
+  (open.length?'':'<p id="todoNothingOutstanding" class="empty">'+(hiddenTasks.length?'No visible items.':'Nothing outstanding.')+'</p>');
  if(cal){
   const links=new Set();
   for(const task of tasks){
@@ -374,7 +419,20 @@ if(retentionSelect){
    (count?' '+count+' older To-Do'+(count===1?' was':'s were')+' removed.':''));
  });
 }
+$('todoHiddenRows').addEventListener('click',e=>{
+ const b=e.target.closest('[data-show-hidden]');
+ if(b)setHidden(b.dataset.showHidden,0);
+});
 $('pending').addEventListener('click',e=>{
+ const menu=e.target.closest('[data-hide-menu]');
+ if(menu){
+  const options=$(menu.getAttribute('aria-controls'));
+  options.hidden=!options.hidden;
+  menu.setAttribute('aria-expanded',String(!options.hidden));
+  return;
+ }
+ const hide=e.target.closest('[data-hide-days]');
+ if(hide){setHidden(hide.closest('[data-entry-id]')?.dataset.entryId,Number(hide.dataset.hideDays));return;}
  const bill=e.target.closest('[data-open-bill]');
  if(bill)window.RunningTabView?.openItem('todo',bill.dataset.openBill);
 });
@@ -389,6 +447,7 @@ window.addEventListener('runningtab:local-money-changed',refreshBills);
 window.addEventListener('runningtab:money-changed',refreshBills);
 window.addEventListener('storage',e=>{
  if(e.key===STORE)refreshFromStorage();
+ else if(e.key===HIDE_STORE){hideRefreshPending=true;refreshBills();}
  else if(e.key===window.MyDayBills?.STORE)refreshBills();
 });
 function refreshFromStorage(force=false,expandedId=null){
@@ -415,14 +474,14 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('focus',()=>{
  if((editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])')))return;
  const removed=pruneCompleted();
- if(removed||lastRenderedDay!==localDay()){
+ if(removed||hideRefreshPending||Date.now()>=nextHiddenExpiry||lastRenderedDay!==localDay()){
   const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
   render(expanded?.dataset.editNote||null);
  }
 });
 setInterval(()=>{
  if(document.hidden||(editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])')))return;
- if(lastRenderedDay!==localDay()){
+ if(hideRefreshPending||Date.now()>=nextHiddenExpiry||lastRenderedDay!==localDay()){
   const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
   render(expanded?.dataset.editNote||null);
  }
