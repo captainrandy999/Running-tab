@@ -106,7 +106,7 @@ dialog.className='entry-note-dialog';
 dialog.setAttribute('aria-labelledby','entryNoteHeading');
 dialog.innerHTML='<form class="entry-note-form"><header><h2 id="entryNoteHeading" tabindex="-1">Note</h2><button type="button" class="secondary small" data-editor-close aria-label="Close and keep draft">×</button></header>'+
  '<label>Title<input name="title" maxlength="300" required></label>'+
- '<label>Details<textarea name="body" rows="6" maxlength="12000"></textarea></label>'+
+ '<label>Details<textarea name="body" rows="4" maxlength="12000"></textarea></label>'+
  '<div class="entry-note-actions entry-dictation-controls" role="group" aria-label="Dictation">'+
  '<button type="button" class="secondary small" data-editor-dictate="text">Dictate Note</button>'+
  '<button type="button" class="secondary small" data-editor-dictate="bullet">Dictate Bullet</button>'+
@@ -168,14 +168,13 @@ function open(task,options={}){
  $('[data-editor-dictate-status]').hidden=true;
  const heading=$('#entryNoteHeading');
  heading.textContent=id?(base.kind==='note'?'Edit note':'Edit To-Do'):'New note';
- // Let the dialog land on its heading rather than summoning the mobile keyboard.
- heading.toggleAttribute('autofocus',!id);
  status(saved?'Draft restored.':'');
  dialog.showModal();
  if(options.checkId){
   const row=[...list.children].find(x=>x.dataset.checkId===options.checkId);
   if(row){row.classList.add('entry-check-focus');row.querySelector('[type=checkbox]').focus({preventScroll:true});row.scrollIntoView({block:'center'});}
- }else if(id){body.focus({preventScroll:true});body.setSelectionRange(body.value.length,body.value.length);}
+ }else if(!title.value.trim()){title.focus({preventScroll:true});}
+ else{body.focus({preventScroll:true});body.setSelectionRange(body.value.length,body.value.length);}
  return true;
 }
 function choose(matches,{allowNew=false}={}){
