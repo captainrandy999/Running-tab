@@ -107,7 +107,8 @@ dialog.setAttribute('aria-labelledby','entryNoteHeading');
 dialog.innerHTML='<form class="entry-note-form"><header><h2 id="entryNoteHeading" tabindex="-1">Note</h2><button type="button" class="secondary small" data-editor-close aria-label="Close and keep draft">×</button></header>'+
  '<label>Title<input name="title" maxlength="300" required></label>'+
  '<label>Details<textarea name="body" rows="6" maxlength="12000"></textarea></label>'+
- '<div class="entry-note-actions"><button type="button" class="secondary small" data-editor-dictate>🎤 Dictate</button><button type="button" class="secondary small" data-editor-bullet>Bullet</button><button type="button" class="secondary small" data-editor-check>+ Checklist item</button><button type="button" class="secondary small" data-convert-bullets hidden>Make bullets checkable</button></div>'+
+ '<div class="entry-note-actions entry-dictation-controls"><button type="button" class="secondary small" data-editor-dictate>🎤 Dictate</button><select data-editor-dictate-mode aria-label="Quick dictation format"><option value="text">Text</option><option value="check">Checklist</option><option value="bullet">Bullet</option></select></div>'+
+ '<div class="entry-note-actions"><button type="button" class="secondary small" data-editor-bullet>Bullet</button><button type="button" class="secondary small" data-editor-check>+ Checklist item</button><button type="button" class="secondary small" data-convert-bullets hidden>Make bullets checkable</button></div>'+
  '<p data-editor-dictate-status role="status" hidden></p>'+
  '<div data-editor-checks></div>'+
  '<details class="entry-note-options"><summary>More options</summary><label>Show as<select name="kind"><option value="note">Note</option><option value="todo">To-Do</option></select></label></details>'+
@@ -162,6 +163,7 @@ function open(task,options={}){
  list.replaceChildren();for(const c of initial.checks||[])addRow(c);
  $('.entry-note-options').open=false;
  $('[data-editor-dictate-status]').hidden=true;
+ $('[data-editor-dictate-mode]').value='text';
  const heading=$('#entryNoteHeading');
  heading.textContent=id?(base.kind==='note'?'Edit note':'Edit To-Do'):'New note';
  // Let the dialog land on its heading rather than summoning the mobile keyboard.
@@ -220,9 +222,9 @@ $('[data-convert-bullets]').onclick=()=>{
  updateBullets();keep();
  list.lastElementChild?.querySelector('.entry-check-text')?.scrollIntoView({block:'nearest'});
 };
-function applyEditorSpeech(words){
+function applyEditorSpeech(words,mode){
  if(!session||!dialog.open)return {error:'The editor is closed.'};
- const action=editorSpeech(words);
+ const action=editorSpeech(words)||(mode==='check'||mode==='bullet'?{mode,items:[words]}:null);
  if(!action)return null; // Leave normal text insertion to the existing flow.
  if(!action.items.length)return {error:action.mode==='check'?'Say “checklist item” followed by the item.':'Say “bullet” followed by the text.'};
  if(action.mode==='check'){
@@ -240,8 +242,8 @@ function applyEditorSpeech(words){
  return {message:action.items.length===1?'Bullet added.':action.items.length+' bullets added.'};
 }
 $('[data-editor-dictate]').onclick=()=>{
- body.focus({preventScroll:true});
- root.RunningTabFlow?.dictateInto(body,$('[data-editor-dictate-status]'),{atCursor:true,handleWords:applyEditorSpeech});
+ const mode=$('[data-editor-dictate-mode]').value;
+ root.RunningTabFlow?.dictateInto(body,$('[data-editor-dictate-status]'),{atCursor:true,handleWords:words=>applyEditorSpeech(words,mode)});
 };
 form.addEventListener('submit',event=>{
  event.preventDefault();if(!session)return;

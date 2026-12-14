@@ -1441,3 +1441,6 @@ html:has(
  #todoPanel:not([inert]) .todo-details[open] ~ .task-reminder-form:not([hidden]),
  #moneyPanel:not([inert]) .money-person[open] .money-record[open] .money-record-edit:not([hidden])
 ) #sectionDock{display:none}
+
+/* Keep the quick-dictation format beside the microphone. */
+.entry-dictation-controls [data-editor-dictate-mode]{width:auto;max-width:100%;min-height:38px;padding:5px 9px;font:inherit;font-size:.875rem}
