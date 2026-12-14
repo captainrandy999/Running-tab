@@ -83,7 +83,21 @@ function bulletInsertion(text,cursor){
  if(!line.trim())return {start,end:at,text:'- ',cursor:start+2};
  return {start:at,end:at,text:'\n- ',cursor:at+3};
 }
-const api={day,checks,command,activeNotes,matchNotes,projections,compactBullets,splitBullets,bulletInsertion};
+// Only an explicit cue at the start of an editor dictation is a command.
+function editorSpeech(value){
+ const speech=String(value??'').trim();
+ const first=speech.match(/^(?:(?:please\s+)?(?:add\s+(?:a\s+)?)?(check[ -]?list[\s,;:.!?]+item|check[ -]?box|bullet(?:\s+point)?))(?=\s|[,;:.!?]|$)[\s,;:.!?]*/i);
+ if(!first)return null;
+ const mode=/^bullet/i.test(first[1])?'bullet':'check';
+ const content=speech.slice(first[0].length).trim();
+ if(!content)return {mode,items:[]};
+ // Bare “item” can be part of the text. Require a repeatable explicit cue.
+ const breaks=mode==='check'
+  ? /(?:\s+|[,;:.!?]+\s*)(?:next\s+(?:check[ -]?list\s+)?item|check[ -]?list[\s,;:.!?]+item|check[ -]?box)(?=\s|[,;:.!?]|$)[\s,;:.!?]*/gi
+  : /(?:\s+|[,;:.!?]+\s*)(?:next\s+bullet(?:\s+point)?)(?=\s|[,;:.!?]|$)[\s,;:.!?]*/gi;
+ return {mode,items:content.split(breaks).map(item=>item.trim().replace(/[,;:.!?]+$/,'').trim()).filter(Boolean)};
+}
+const api={day,checks,command,activeNotes,matchNotes,projections,compactBullets,splitBullets,bulletInsertion,editorSpeech};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 const doc=root.document;
 const uid=()=>root.crypto?.randomUUID?.()||Date.now()+'-'+Math.random();
@@ -206,9 +220,28 @@ $('[data-convert-bullets]').onclick=()=>{
  updateBullets();keep();
  list.lastElementChild?.querySelector('.entry-check-text')?.scrollIntoView({block:'nearest'});
 };
+function applyEditorSpeech(words){
+ if(!session||!dialog.open)return {error:'The editor is closed.'};
+ const action=editorSpeech(words);
+ if(!action)return null; // Leave normal text insertion to the existing flow.
+ if(!action.items.length)return {error:action.mode==='check'?'Say “checklist item” followed by the item.':'Say “bullet” followed by the text.'};
+ if(action.mode==='check'){
+  if(action.items.some(text=>text.length>500))return {error:'Keep each checklist item under 500 characters.'};
+  for(const text of action.items)addRow({text});
+  keep();
+  list.lastElementChild?.scrollIntoView({block:'nearest'});
+  return {message:action.items.length===1?'Checklist item added.':action.items.length+' checklist items added.'};
+ }
+ const edit=bulletInsertion(body.value,body.selectionEnd);
+ const prefix=edit.text||(/\s$/.test(body.value.slice(0,edit.start))?'':' ');
+ const added=prefix+action.items.join('\n- ');
+ if(body.value.length-(edit.end-edit.start)+added.length>body.maxLength)return {error:'That addition would exceed the note length limit.'};
+ body.setRangeText(added,edit.start,edit.end,'end');updateBullets();keep();
+ return {message:action.items.length===1?'Bullet added.':action.items.length+' bullets added.'};
+}
 $('[data-editor-dictate]').onclick=()=>{
  body.focus({preventScroll:true});
- root.RunningTabFlow?.dictateInto(body,$('[data-editor-dictate-status]'),{atCursor:true});
+ root.RunningTabFlow?.dictateInto(body,$('[data-editor-dictate-status]'),{atCursor:true,handleWords:applyEditorSpeech});
 };
 form.addEventListener('submit',event=>{
  event.preventDefault();if(!session)return;

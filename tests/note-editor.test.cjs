@@ -81,3 +81,14 @@ test('Bullet inserts a fresh line without modifying earlier text',()=>{
  assert.deepEqual(add('\nSecond',0),['- \nSecond',2]);
  assert.deepEqual(add('First\n- ',8),['First\n- ',8]);
 });
+
+test('note editor dictation uses explicit checklist cues, even with recognizer punctuation',()=>{
+ assert.deepEqual(N.editorSpeech('Checklist, item door levers.'),{mode:'check',items:['door levers']});
+ assert.deepEqual(N.editorSpeech('Checklist item door levers, next item hinges. Checklist item deadbolts.'),{mode:'check',items:['door levers','hinges','deadbolts']});
+ assert.deepEqual(N.editorSpeech('Add a checkbox blind corner, with cabinet pull'),{mode:'check',items:['blind corner, with cabinet pull']});
+ assert.deepEqual(N.editorSpeech('Checklist item'),{mode:'check',items:[]});
+ assert.deepEqual(N.editorSpeech('Bullet confirm sizes, next bullet ask supplier.'),{mode:'bullet',items:['confirm sizes','ask supplier']});
+ assert.equal(N.editorSpeech('We need a checklist item for door levers'),null);
+ assert.equal(N.editorSpeech('Checklist items arrived today'),null);
+ assert.equal(N.editorSpeech('Confirm sizes, then ask the supplier.'),null);
+});

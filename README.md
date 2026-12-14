@@ -1,5 +1,7 @@
 # MyDay
 
+In the Note or To-Do editor, tap **Dictate** and say “checklist item door levers, next item hinges” to add separate checkboxes, or “bullet confirm sizes” for a plain bullet. Plain speech still inserts text. Tap **Save** when ready.
+
 **Dated bills and debts:** Give a Money entry an optional due date to see it in To-Do and the Android widget. Turn on a phone reminder to be notified on that date at the chosen time. Tap the To-Do row or alert to open the original Money entry. After paying or collecting, mark it settled in Money; the linked row and alert go away, but the entry stays in history. No payments are sent to a bank or payee. The entry date and due date are independent.
 
 

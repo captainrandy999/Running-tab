@@ -84,7 +84,7 @@
 <script src="./long-note.js?v=91" defer></script>
 <script src="./calendar-todo.js?v=130" defer></script>
 <script src="./bills.js?v=99" defer></script>
-<script src="./note-editor.js?v=5" defer></script>
+<script src="./note-editor.js?v=6" defer></script>
 <script src="./todo-panel.js?v=129" defer></script>
 <script src="./stores.js?v=103" defer></script>
 <script src="./tag-picker.js?v=73" defer></script>
@@ -490,7 +490,7 @@
       <h2 class="admin-heading">Good to know</h2>
       <ul>
        <li><strong>To-Do:</strong> Leave a task undated, set a deadline, or turn on a phone reminder. Marking a repeating reminder done advances it to the next occurrence. On Android 3.39+, a reminder alert shows the item’s title and any extra details; if there are no details, it shows only the title.</li>
-       <li><strong>Notes:</strong> Use New note or tap Edit on an existing note or To-Do. Dictate at the cursor, add a plain bullet or a checklist item, and tap Save. Use Make bullets checkable to turn your existing bullets into checkboxes. Closing keeps your draft on this device. A checklist item with a due date also appears under that date in the app’s To-Do list. Tick it off there or inside the note. Cancel on a dictated quick-entry review clears the entry box.</li>
+       <li><strong>Notes:</strong> Use New note or tap Edit on an existing note or To-Do. Tap Dictate inside the editor and say “checklist item door levers, next item hinges” to add checkboxes, or “bullet confirm sizes” to add a plain bullet. Otherwise, dictation inserts text at the cursor. Tap Save when you’re done. Use Make bullets checkable to turn your existing bullets into checkboxes. Closing keeps your draft on this device. A checklist item with a due date also appears under that date in the app’s To-Do list. Tick it off there or inside the note. Cancel on a dictated quick-entry review clears the entry box.</li>
        <li><strong>Shopping:</strong> When typing or pasting a list, put one item per line. Store tags let you filter one list rather than maintain separate copies. The shopping review shows your selected store names before you save. Drag the grip on an unpurchased item to reorder it, or tap the grip for Move up and Move down.</li>
        <li><strong>Money:</strong> Add a due date and optional alert on the review screen. Outstanding dated entries also show in To-Do when both sections are on. Mark them settled in Money when paid.</li>
        <li><strong>Calendar in To-Do (Android):</strong> On the To-Do tab, tap the calendar icon beside Settings to show or hide your phone’s calendar events in the list. The crossed-out icon means they’re hidden. Allow calendar access when asked. On Android 3.40+, the icon changes visibility for this app session. To set whether events show when the app opens, or to choose calendars, go to <strong>Settings → Reminders &amp; calendar</strong>. Hiding events here, or checking off an individual calendar row, leaves the original events on your calendar.</li>
@@ -920,10 +920,15 @@ function editorDictationStatus(element,message,bad=false){
  element.classList.toggle('error',bad);
  if(bad&&message)window.MyDayErrors.show('dictation',message);else window.MyDayErrors.clear('dictation');
 }
-function appendEditorDictation(field,statusElement,transcript,selection=null){
+function appendEditorDictation(field,statusElement,transcript,selection=null,handleWords=null){
  if(!field?.isConnected)return false;
  const words=String(transcript||'').trim();
  if(!words)return false;
+ const handled=handleWords?.(words);
+ if(handled){
+  editorDictationStatus(statusElement,handled.error||handled.message,!!handled.error);
+  return !handled.error;
+ }
  const previous=field.value.replace(/\s+$/,'');
  const leading=selection?field.value.slice(0,selection.start):'';
  const trailing=selection?field.value.slice(selection.end):'';
@@ -958,7 +963,7 @@ function dictateInto(field,statusElement,options={}){
  field.blur();
  editorDictationStatus(statusElement,'Opening dictation…');
  if(typeof window.RunningTabAndroid?.dictate==='function'){
-  pendingEditorDictation={field,status:statusElement,selection};
+  pendingEditorDictation={field,status:statusElement,selection,handleWords:options.handleWords};
   try{window.RunningTabAndroid.dictate();return true;}
   catch(e){pendingEditorDictation=null;editorDictationStatus(statusElement,'Could not open phone dictation.',true);return false;}
  }
@@ -985,7 +990,7 @@ function dictateInto(field,statusElement,options={}){
    if(editorWebRecognition!==rec)return;
    editorWebRecognition=null;
    if(!failed){
-    if(spoken)appendEditorDictation(field,statusElement,spoken,selection);
+    if(spoken)appendEditorDictation(field,statusElement,spoken,selection,options.handleWords);
     else editorDictationStatus(statusElement,'No speech detected. Tap Dictate to try again.');
    }
   };
@@ -1002,7 +1007,7 @@ function acceptDictation(transcript){
  if(pendingEditorDictation){
   const editor=pendingEditorDictation;
   pendingEditorDictation=null;
-  return appendEditorDictation(editor.field,editor.status,words,editor.selection);
+  return appendEditorDictation(editor.field,editor.status,words,editor.selection,editor.handleWords);
  }
  if(!words)return false;
  $('words').value=(parseNavigation(words)||window.MyDayNoteEditor?.command(words))?words:[$('words').value.trim(),words].filter(Boolean).join(' ');
@@ -1960,7 +1965,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(typeof dialog?.showModal!=='function'){replay.hidden=true;return;}
  const steps=[
   ['Quick entry','Type or tap Dictate to say what you want to add. A reminder time without a day means today. Check the review before you save. Cancel clears a dictated entry.','Try saying','Remind me to call the supplier at 10:00'],
-   ['Notes and checklists','Tap New note in To-Do, or open any note or To-Do and tap Edit. Say “Edit a note” to pick a saved note or start a new one. Dated checklist items appear in To-Do.','Try saying','Edit a note'],
+   ['Notes and checklists','Tap New note in To-Do, or open any note or To-Do and tap Edit. Say “Edit a note” to pick a saved note or start a new one. Inside the editor, say “checklist item” followed by what to add. Dated checklist items appear in To-Do.','Try saying','Checklist item door levers, next item hinges'],
   ['To-Do & notes','Keep tasks and notes together. Dated items are grouped into Today & overdue, Tomorrow, Upcoming and Later. To-Do cards match the colour of their section heading. You can add a phone alert or repeat tasks you do regularly. Android alerts can show the details you save on the task.'+(window.MyDayDeviceCalendar?' Tap the calendar icon beside Settings to show or hide phone calendar events. In 3.40+, set their starting visibility under Reminders & calendar.':''),'Example task','Call the supplier · Tomorrow, 8 AM'],
   ['Shopping','Add several items at once. Tag items by store and see the chosen stores before saving. Drag their grips to put them in shopping order, then check them off as you shop.','Example shopping list','Bread · Milk · Eggs'],
   ['Money','Track who owes what. Add a due date or reminder if you need one, and mark the entry settled when it’s paid. MyDay doesn’t make payments.','Example entry','I owe Alex $45 for groceries'],
