@@ -689,22 +689,6 @@ html[data-theme="dark"] .appearance-row .theme-toggle{background:#293f53;color:#
 .reminder-check input[type="checkbox"]{width:20px;height:20px;min-height:auto;flex:none;accent-color:var(--teal)}
 .task-reminder-actions{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 0}
 .task-reminder-actions .small{min-height:36px;padding:7px 10px;font-size:12px}
-#todoPanel .task-quick-actions{flex-wrap:nowrap}
-#todoPanel .task-quick-actions.has-calendar{
- display:grid;
- grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);
- gap:6px;
-}
-#todoPanel .task-quick-actions.has-calendar .small{
- width:100%;
- min-width:0;
- min-height:38px;
- padding:7px 4px;
- font-size:11px;
- line-height:1.2;
- white-space:normal;
- text-align:center;
-}
 .task-reminder-form{margin:11px 0 0;padding:12px;border:1px solid var(--line);background:var(--soft);border-radius:12px}
 .task-reminder-form>label{display:block;font-size:13px;font-weight:700;margin:7px 0}
 .task-reminder-form input[type="date"],.task-reminder-form input[type="time"]{display:block;width:100%;margin-top:4px;padding:8px;min-height:40px}
@@ -1058,6 +1042,7 @@ html[data-theme="dark"] #todoPanel .todo-subtask input[type="checkbox"]{accent-c
 /* Keep reminder controls accessible in expanded cards, not every list row. */
 #todoPanel .todo-details:not([open]) ~ .task-quick-actions,
 #todoPanel .todo-details:not([open]) ~ .task-repeat-actions,
+#todoPanel .todo-details:not([open]) ~ .todo-hide-options,
 #todoPanel .todo-details:not([open]) ~ .task-reminder-form{display:none!important}
 #todoPanel .task.todo-item .task-meta:empty,#entryType:empty{display:none!important}
 .money-person > .money-person-summary .money-person-chevron{flex:none;color:#7890a1;font-size:18px;line-height:1}
@@ -1130,6 +1115,14 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 }
 #todoPanel .task-quick-actions,#todoPanel .task-repeat-actions{margin-top:4px;gap:5px}
 #todoPanel .task-quick-actions .small{margin-top:0;min-height:34px;padding-block:4px}
+#todoPanel .task-quick-actions [data-remove]{margin-inline-start:auto}
+@media(max-width:350px){
+ #todoPanel .task-quick-actions{gap:4px}
+ #todoPanel .task-quick-actions .small{padding-inline:6px}
+ #todoPanel .task-date-icon{display:none}
+}
+#todoPanel .task-calendar-action{margin-top:8px}
+#todoPanel .task-calendar-action p{margin:5px 0 0;font-size:.75rem}
 
 /* Dated Money items are links to the debt, not independent checkboxes. */
 .money-record-edit.money-note-only .money-bill-alert{display:none!important}

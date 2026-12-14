@@ -299,27 +299,26 @@ function rows(items,completed=false,expandedNoteId=null,sortOrder=null,group=com
    +'<summary class="task-name">'+title+'</summary>'
    +bodyMarkup(t,body)
    +window.MyDayNoteEditor.checks(t).map(c=>checkMarkup(t,c)).join('')
-   +'<div class="todo-item-edit-actions"><button type="button" class="secondary small note-edit-trigger" data-edit-note="'+esc(t.id)+'">Edit</button>'
-   +(!t.done?'<button type="button" class="secondary small" data-hide-menu aria-expanded="false" aria-controls="todo-hide-'+esc(t.id)+'">Hide</button>':'')
-   +'<button type="button" class="danger small" data-remove="'+esc(t.id)+'">Delete</button></div>'
-   +(!t.done?'<div class="todo-hide-options" id="todo-hide-'+esc(t.id)+'" hidden>'+
-     '<button type="button" class="secondary small" data-hide-days="1">1 day</button>'+
-     '<button type="button" class="secondary small" data-hide-days="7">1 week</button></div>':'')
    +'</details>'+meta
-   +(!t.done?'<div class="task-reminder-actions task-quick-actions'+(t.dueType==='day'?' has-calendar':'')+'">'
-     +'<button type="button" class="secondary small" data-reminder-edit="'+esc(t.id)+'">🔔 Date & alert</button>'
-     +(t.dueType==='day'?'<button type="button" class="secondary small" data-calendar="'+esc(t.id)+'">📅 Add to calendar</button>':'')
-     +'</div>'
-     +(t.repeat?'<div class="task-repeat-actions"><button type="button" class="secondary small" data-repeat-pause="'+esc(t.id)+'">'+(t.repeatPaused?'▶ Resume repeating':'⏸ Pause reminders')+'</button>'
+   +(!t.done?(t.repeat?'<div class="task-repeat-actions"><button type="button" class="secondary small" data-repeat-pause="'+esc(t.id)+'">'+(t.repeatPaused?'▶ Resume repeating':'⏸ Pause reminders')+'</button>'
        +'<button type="button" class="secondary small" data-repeat-stop="'+esc(t.id)+'">⏹ Stop repeating</button></div>':'')
-     +'<form class="task-reminder-form" data-reminder-form="'+esc(t.id)+'" hidden>'
+     +'<form class="task-reminder-form" id="todo-date-'+esc(t.id)+'" data-reminder-form="'+esc(t.id)+'" hidden>'
      +'<label>Due date<input type="date" data-reminder-date required value="'+(t.dueType==='day'?esc(repeat().currentOrNext(t)):'' )+'"></label>'
      +'<label>Time<input type="time" data-reminder-time required value="'+esc(t.remindTime||'08:00')+'"></label>'
      +'<label class="reminder-check"><input type="checkbox" data-reminder-notify '+(t.notify?'checked':'')+'> Phone notification</label>'
      +repeatEditor(t)
+     +(t.dueType==='day'?'<div class="task-calendar-action"><button type="button" class="secondary small" data-calendar="'+esc(t.id)+'">📅 Add to calendar</button><p data-calendar-feedback role="status" hidden></p></div>':'')
      +'<div class="task-reminder-actions"><button type="submit" class="primary small">Save date & alert</button>'
-     +'<button type="button" class="secondary small" data-reminder-cancel="'+esc(t.id)+'">Cancel</button></div></form>':'');
-  
+     +'<button type="button" class="secondary small" data-reminder-cancel="'+esc(t.id)+'">Cancel</button></div></form>'
+     +'<div class="todo-hide-options" id="todo-hide-'+esc(t.id)+'" hidden>'+
+       '<button type="button" class="secondary small" data-hide-days="1">1 day</button>'+
+       '<button type="button" class="secondary small" data-hide-days="7">1 week</button></div>':'')
+   +'<div class="todo-item-edit-actions task-quick-actions">'
+   +(!t.done?'<button type="button" class="secondary small" data-reminder-edit="'+esc(t.id)+'" aria-expanded="false" aria-controls="todo-date-'+esc(t.id)+'"><span class="task-date-icon" aria-hidden="true">🔔 </span>Date & alert</button>':'')
+   +'<button type="button" class="secondary small note-edit-trigger" data-edit-note="'+esc(t.id)+'">Edit</button>'
+   +(!t.done?'<button type="button" class="secondary small" data-hide-menu aria-expanded="false" aria-controls="todo-hide-'+esc(t.id)+'">Hide</button>':'')
+   +'<button type="button" class="danger small" data-remove="'+esc(t.id)+'">Delete</button></div>';
+
   return '<div data-entry-id="'+esc(t.id)+'" class="task todo-item todo-item--'+appearance.tone+(t.done?' done':'')+' note-task'+(isNote?' saved-note':'')+'"'+groupAttr+(sortOrder?' data-todo-order="'+esc(sortOrder(t))+'"':'')+'>'
    +(isNote&&!t.done?'':'<input type="checkbox" data-toggle="'+esc(t.id)+'" '+(t.done?'checked':'')+' aria-label="Mark '+title+(t.done?' not done':' complete')+'">')
    +'<div class="task-main">'+content+'</div></div>';
@@ -436,10 +435,11 @@ $('pending').addEventListener('click',e=>{
  const bill=e.target.closest('[data-open-bill]');
  if(bill)window.RunningTabView?.openItem('todo',bill.dataset.openBill);
 });
+const expandedTodoId=()=>document.querySelector('#pending .note-details[open]')?.closest('[data-entry-id]')?.dataset.entryId||null;
 const refreshBills=()=>{
  if(!(editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])'))){
-  const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
-  render(expanded?.dataset.editNote||null);
+  const expanded=expandedTodoId();
+  render(expanded);
  }
 };
 window.addEventListener('runningtab:sections-changed',refreshBills);
@@ -458,32 +458,32 @@ function refreshFromStorage(force=false,expandedId=null){
    // Refresh the data model, but never replace a live editor during a sync.
    // Its original values are retained separately for conflict detection.
    if(!force&&(editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])')))return;
-   const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
+   const expanded=expandedTodoId();
    pruneCompleted();
-   render(expandedId||expanded?.dataset.editNote||null);
+   render(expandedId||expanded);
   }
  } catch(e){status('Could not refresh reminders from local storage.',true);}
 }
 window.addEventListener('runningtab:todo-changed',()=>refreshFromStorage());
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden || (editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])')))return;
- const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
+ const expanded=expandedTodoId();
  pruneCompleted();
- render(expanded?.dataset.editNote||null);
+ render(expanded);
 });
 window.addEventListener('focus',()=>{
  if((editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])')))return;
  const removed=pruneCompleted();
  if(removed||hideRefreshPending||Date.now()>=nextHiddenExpiry||lastRenderedDay!==localDay()){
-  const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
-  render(expanded?.dataset.editNote||null);
+  const expanded=expandedTodoId();
+  render(expanded);
  }
 });
 setInterval(()=>{
  if(document.hidden||(editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])')))return;
  if(hideRefreshPending||Date.now()>=nextHiddenExpiry||lastRenderedDay!==localDay()){
-  const expanded=document.querySelector('#pending .note-details[open] [data-edit-note]');
-  render(expanded?.dataset.editNote||null);
+  const expanded=expandedTodoId();
+  render(expanded);
  }
 },60*1000);
 setInterval(()=>{if(!document.hidden&&!(editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])'))&&pruneCompleted())render();},60*60*1000);

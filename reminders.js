@@ -82,7 +82,17 @@ document.addEventListener('click',event=>{
  const add=target.closest('[data-calendar]');
  if(add){
   const item=tasks().find(t=>t.id===add.dataset.calendar);
-  if(item)calendar(item);
+  if(!item)return;
+  const form=add.closest('[data-reminder-form]');
+  const savedTime=validTime(item.remindTime||'')?item.remindTime:'08:00';
+  if(form&&(form.querySelector('[data-reminder-date]').value!==repeat().currentOrNext(item)||
+     form.querySelector('[data-reminder-time]').value!==savedTime)){
+   const feedback=form.querySelector('[data-calendar-feedback]');
+   if(feedback){feedback.textContent='Save the new date or time before adding it to your calendar.';feedback.hidden=false;}
+   return;
+  }
+  if(form){const feedback=form.querySelector('[data-calendar-feedback]');if(feedback)feedback.hidden=true;}
+  calendar(item);
   return;
  }
  const edit=target.closest('[data-reminder-edit]');
@@ -90,7 +100,8 @@ document.addEventListener('click',event=>{
   const panel=edit.closest('.todo-item');
   const form=panel?.querySelector('[data-reminder-form]');
   if(!form)return;
-  form.hidden=false;edit.hidden=true;
+  if(!form.hidden){form.querySelector('[data-reminder-cancel]').click();return;}
+  form.hidden=false;edit.setAttribute('aria-expanded','true');
   const checkbox=form.querySelector('[data-reminder-notify]');
   if(!hasAlerts()){checkbox.checked=false;checkbox.disabled=true;}
   form.querySelector('[data-reminder-date]').focus();
@@ -101,7 +112,7 @@ document.addEventListener('click',event=>{
   const panel=cancel.closest('.todo-item');
   const form=panel?.querySelector('[data-reminder-form]');
   if(form){
-   form.hidden=true;panel.querySelector('[data-reminder-edit]').hidden=false;
+   form.hidden=true;panel.querySelector('[data-reminder-edit]')?.setAttribute('aria-expanded','false');
    // A cloud refresh may have been deferred while this form was open.
    window.dispatchEvent(new Event('runningtab:todo-changed'));
   }
@@ -188,7 +199,7 @@ document.addEventListener('submit',event=>{
   // not suppress the refresh after a successful local save.
   form.hidden=true;
   const edit=form.closest('.todo-item')?.querySelector('[data-reminder-edit]');
-  if(edit)edit.hidden=false;
+  edit?.setAttribute('aria-expanded','false');
  }))return;
  message(notify?'Date and phone alert saved.':'Date saved. Phone alert is off.');
  if(notify)requestPermission();
