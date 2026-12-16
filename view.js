@@ -12,6 +12,7 @@ const labels={todo:'To-Do',shopping:'Shopping',money:'Money'};
 const app=document.getElementById('runningTabApp');
 const entry=document.getElementById('entry');
 const dock=document.getElementById('sectionDock');
+const notesDock=document.getElementById('myDayNotesDock');
 const empty=document.getElementById('sectionsOff');
 const switches=[...document.querySelectorAll('[data-app-section]')];
 function readPreferences(){
@@ -69,6 +70,24 @@ function show(name,opts={}){
  adjust();
  window.dispatchEvent(new CustomEvent('runningtab:view-changed',{detail:{view:name}}));
 }
+// Scroll a docked note inside Notes, without jumping the To-Do page behind it.
+function revealNoteRow(row){
+ const list=row?.closest('#myDayNotesRows');
+ if(!list)return false;
+ const bounds=list.getBoundingClientRect(), rect=row.getBoundingClientRect();
+ if(rect.top<bounds.top||rect.height>bounds.height)list.scrollTop+=rect.top-bounds.top;
+ else if(rect.bottom>bounds.bottom)list.scrollTop+=rect.bottom-bounds.bottom;
+ return true;
+}
+function measureNotes(){
+ if(!notesDock)return;
+ const height=notesDock.getBoundingClientRect().height;
+ document.documentElement.style.setProperty('--myday-notes-height',Math.ceil(height)+'px');
+}
+if(notesDock&&'ResizeObserver' in window)new ResizeObserver(measureNotes).observe(notesDock);
+else window.addEventListener('resize',measureNotes);
+window.addEventListener('runningtab:view-changed',measureNotes);
+window.addEventListener('load',measureNotes);
 // Android widget rows carry the saved item's identity, not just its tab.
 // Reveal its entry after switching tabs; retry briefly if a list is still rendering.
 function openItem(name,itemKey){
@@ -97,6 +116,7 @@ function openItem(name,itemKey){
    }
   }else if(name==='todo'){
    item=[...document.querySelectorAll('#todoPanel [data-entry-id]')]
+    .find(el=>el.dataset.entryId===key)||[...document.querySelectorAll('#myDayNotesRows [data-entry-id]')]
     .find(el=>el.dataset.entryId===key);
    if(item){
     const details=item?.querySelector('details.note-details');
@@ -126,6 +146,7 @@ function openItem(name,itemKey){
   setTimeout(()=>{
    if(thisNavigation!==navigationSequence||!item.isConnected)return;
    viewport.scrollLeft=0;
+   if(revealNoteRow(item))return;
    const rect=item.getBoundingClientRect();
    const visibleHeight=Math.min(rect.height,window.innerHeight);
    const top=window.scrollY+rect.top-(window.innerHeight-visibleHeight)/2;
@@ -211,7 +232,7 @@ window.addEventListener('storage',event=>{
  show(active);
  announceSections();
 });
-window.RunningTabView={show,openItem,adjust,isEnabled,requireSection,current:()=>active};
+window.RunningTabView={show,openItem,adjust,revealNoteRow,isEnabled,requireSection,current:()=>active};
 const fromHash=location.hash.slice(1);
 refreshSwitches();
 show(order.includes(fromHash)?fromHash:'todo',{updateUrl:false});

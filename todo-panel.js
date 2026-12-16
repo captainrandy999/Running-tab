@@ -114,11 +114,11 @@ function groupedRows(items,expandedNoteId,reference,keepLaterOpen=false){
  const tie=t=>cal.taskOrder(sortKey(t,reference),t.dueType==='day'&&t.notify&&!t.repeatPaused?(t.remindTime||'08:00'):null);
  const content=(group,key)=>cal?rows([...group].sort((a,b)=>tie(a).localeCompare(tie(b))),false,expandedNoteId,tie,key):
   rows(group,false,expandedNoteId,null,key);
- const main=[['urgent','Today & overdue','Urgent'],['tomorrow','Tomorrow','Tomorrow'],['upcoming','Upcoming','Upcoming'],['undated','Undated',null],['notes','Notes',null]].map(([key,heading,id])=>{
+ const main=[['urgent','Today & overdue','Urgent'],['tomorrow','Tomorrow','Tomorrow'],['upcoming','Upcoming','Upcoming'],['undated','Undated',null],['notes','Notes',null]].filter(([key])=>key!=='notes').map(([key,heading,id])=>{
   const hasTasks=!!groups[key].length;
   if(cal&&id)return '<h3 class="todo-date-heading todo-date-heading--'+key+'" id="todo'+id+'Heading"'+
    (hasTasks?'':' hidden')+'>'+heading+'</h3><div id="todo'+id+'Rows">'+content(groups[key],key)+'</div>';
-  return hasTasks?'<h3 class="todo-date-heading todo-date-heading--'+key+'"'+(key==='notes'?' id="myDayNotesHeading" tabindex="-1"':'')+'>'+heading+'</h3>'+content(groups[key],key):'';
+  return hasTasks?'<h3 class="todo-date-heading todo-date-heading--'+key+'">'+heading+'</h3>'+content(groups[key],key):'';
  }).join('');
  const later=groups.later;
  if(!cal&&!later.length)return main;
@@ -221,7 +221,7 @@ function reveal(id){
  }
  if(row){
   const outer=row.closest('#todoCompletedDetails');if(outer)outer.open=true;
-  row.scrollIntoView({block:'nearest'});
+  if(!window.RunningTabView?.revealNoteRow(row))row.scrollIntoView({block:'nearest'});
  }
 }
 function openEntry(id,options={}){
@@ -336,8 +336,16 @@ function render(expandedNoteId=null){
  $('todoHiddenDetails').hidden=!hiddenTasks.length;
  $('todoHiddenSummary').textContent='Hidden ('+hiddenTasks.length+')';
  $('todoHiddenRows').innerHTML=hiddenRows(hiddenTasks,hidden);
- const open=[...visibleTasks,...bills,...window.MyDayNoteEditor.projections(visibleTasks)].sort((a,b)=>sortKey(a,reference).localeCompare(sortKey(b,reference))||String(a.created).localeCompare(String(b.created)));
- $('myDayNotesJump').hidden=!open.some(t=>t.kind==='note');
+ const open=[...visibleTasks.filter(t=>t.kind!=='note'),...bills,...window.MyDayNoteEditor.projections(visibleTasks)].sort((a,b)=>sortKey(a,reference).localeCompare(sortKey(b,reference))||String(a.created).localeCompare(String(b.created)));
+ const notes=visibleTasks.filter(t=>t.kind==='note').sort((a,b)=>String(a.created).localeCompare(String(b.created)));
+ const notesList=$('myDayNotesRows'), notesScroll=notesList.scrollTop;
+ const openNotes=new Set([...notesList.querySelectorAll('details.note-details[open]')].map(el=>el.closest('[data-entry-id]')?.dataset.entryId));
+ notesList.innerHTML=notes.length?rows(notes,false,expandedNoteId,null,'notes'):'';
+ for(const el of notesList.querySelectorAll('details.note-details')){
+  if(openNotes.has(el.closest('[data-entry-id]')?.dataset.entryId))el.open=true;
+ }
+ notesList.scrollTop=notesScroll;
+ notesList.hidden=!notes.length;
  const done=tasks.filter(t=>t.done).sort((a,b)=>String(b.completedAt||'').localeCompare(String(a.completedAt||'')));
  $('count').textContent=open.length+' remaining';
  $('doneCount').textContent='Completed ('+done.length+')';
@@ -357,7 +365,7 @@ function render(expandedNoteId=null){
   cal.render(links);
  }
  $('completed').innerHTML=done.length?rows(done,true,expandedNoteId):'<p class="info">No completed items.</p>';
- for(const root of ['pending','completed']){
+ for(const root of ['pending','myDayNotesRows','completed']){
   $(root).querySelectorAll('[data-subtask]').forEach(el=>{
     const id=el.closest('.todo-item')?.querySelector('[data-toggle]')?.dataset.toggle;
     const expected=String(tasks.find(t=>t.id===id)?.body??'');
@@ -488,10 +496,6 @@ setInterval(()=>{
 },60*1000);
 setInterval(()=>{if(!document.hidden&&!(editorIsOpen()||document.querySelector('.task-reminder-form:not([hidden])'))&&pruneCompleted())render();},60*60*1000);
 $('myDayNewNote').onclick=()=>openEntry(null);
-$('myDayNotesJump').onclick=()=>{
- const section=$('myDayNotesHeading');
- section?.focus({preventScroll:true});section?.scrollIntoView({block:'center'});
-};
 window.MyDayEntries={open:openEntry,save:saveEntry,reveal,runCommand(raw){
  const command=window.MyDayNoteEditor.command(raw);
  if(!command)return false;

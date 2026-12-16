@@ -392,7 +392,7 @@ html[data-theme="dark"] .money-record-actions button.danger{background:transpare
  --rt-blue-edge:#6b9dc9;
  --rt-blue-text:#2d6489;
 }
-#todoPanel .task.todo-item,
+:is(#todoPanel,#myDayNotesDock) .task.todo-item,
 #shoppingPanel .task.shop-item{
  border:1px solid #dde7ed!important;
  border-left:4px solid #cbd7dd!important;
@@ -403,23 +403,23 @@ html[data-theme="dark"] .money-record-actions button.danger{background:transpare
  transition:border-color .15s ease,background-color .15s ease;
 }
 /* Open reminders carry gentle amber tones, Notes violet, completed items green. */
-#todoPanel .task.todo-item--open,
-#todoPanel .task.todo-item--today{
+:is(#todoPanel,#myDayNotesDock) .task.todo-item--open,
+:is(#todoPanel,#myDayNotesDock) .task.todo-item--today{
  background:var(--rt-amber-bg)!important;
  border-color:#eee0c4!important;
  border-left-color:var(--rt-amber-edge)!important;
 }
-#todoPanel .task.todo-item--overdue{
+:is(#todoPanel,#myDayNotesDock) .task.todo-item--overdue{
  background:var(--rt-rose-bg)!important;
  border-color:#efd6d3!important;
  border-left-color:var(--rt-rose-edge)!important;
 }
-#todoPanel .task.todo-item--note{
+:is(#todoPanel,#myDayNotesDock) .task.todo-item--note{
  background:var(--rt-violet-bg)!important;
  border-color:#e7def2!important;
  border-left-color:var(--rt-violet-edge)!important;
 }
-#todoPanel .task.todo-item--complete,
+:is(#todoPanel,#myDayNotesDock) .task.todo-item--complete,
 #shoppingPanel .task.shop-item--purchased{
  background:var(--rt-green-bg)!important;
  border-color:#cfe6d9!important;
@@ -430,19 +430,19 @@ html[data-theme="dark"] .money-record-actions button.danger{background:transpare
  border-color:#d7e6f3!important;
  border-left-color:var(--rt-blue-edge)!important;
 }
-#todoPanel .task.todo-item .task-name,
+:is(#todoPanel,#myDayNotesDock) .task.todo-item .task-name,
 #shoppingPanel .task.shop-item .task-name{
  color:#263e4f;
  line-height:1.45;
 }
-#todoPanel .task.todo-item.done .task-name,
+:is(#todoPanel,#myDayNotesDock) .task.todo-item.done .task-name,
 #shoppingPanel .task.shop-item.done .task-name{
  color:#57776b;
  text-decoration:line-through;
  text-decoration-color:#92b1a4;
  text-decoration-thickness:1px;
 }
-#todoPanel .task.todo-item .task-meta,
+:is(#todoPanel,#myDayNotesDock) .task.todo-item .task-meta,
 #shoppingPanel .task.shop-item .task-meta{
  display:flex;
  flex-wrap:wrap;
@@ -470,24 +470,25 @@ html[data-theme="dark"] .money-record-actions button.danger{background:transpare
 .task-status-pill--complete{background:#dcefe4;color:var(--rt-green-text)}
 .task-status-pill--needed{background:#dcebf8;color:var(--rt-blue-text)}
 .task-date-label{font-size:12px;color:#627888}
-#todoPanel .todo-item--note .task-date-label{color:#75678a}
-#todoPanel .todo-item--overdue .task-date-label{color:#98605b}
-#todoPanel .todo-item--open input[type="checkbox"],
-#todoPanel .todo-item--today input[type="checkbox"]{accent-color:#ad7a30}
-#todoPanel .todo-item--overdue input[type="checkbox"]{accent-color:#ad5d58}
-#todoPanel .todo-item--note input[type="checkbox"]{accent-color:#886bb1}
-#todoPanel .todo-item--complete input[type="checkbox"],
+:is(#todoPanel,#myDayNotesDock) .todo-item--note .task-date-label{color:#75678a}
+:is(#todoPanel,#myDayNotesDock) .todo-item--overdue .task-date-label{color:#98605b}
+:is(#todoPanel,#myDayNotesDock) .todo-item--open input[type="checkbox"],
+:is(#todoPanel,#myDayNotesDock) .todo-item--today input[type="checkbox"]{accent-color:#ad7a30}
+:is(#todoPanel,#myDayNotesDock) .todo-item--overdue input[type="checkbox"]{accent-color:#ad5d58}
+:is(#todoPanel,#myDayNotesDock) .todo-item--note input[type="checkbox"]{accent-color:#886bb1}
+:is(#todoPanel,#myDayNotesDock) .todo-item--complete input[type="checkbox"],
 #shoppingPanel .shop-item--purchased input[type="checkbox"]{accent-color:#35866a}
 #shoppingPanel .shop-item--needed input[type="checkbox"]{accent-color:#437da8}
-#todoPanel .todo-details[open],
+:is(#todoPanel,#myDayNotesDock) .todo-details[open],
 #shoppingPanel .shop-item:focus-within{outline-offset:2px}
-#todoPanel .todo-details[open] .note-body,
-#todoPanel .todo-details[open] .note-empty{border-top-color:#e1e7ea}
+:is(#todoPanel,#myDayNotesDock) .todo-details[open] .note-body,
+:is(#todoPanel,#myDayNotesDock) .todo-details[open] .note-empty{border-top-color:#e1e7ea}
 /* Edit note is a normal secondary action, in both themes. */
-#todoPanel .todo-item--note .note-edit-trigger{
+:is(#todoPanel,#myDayNotesDock) .todo-item--note .note-edit-trigger{
  background:#eaf1f5!important;
  color:#163b59!important;
 }
+html[data-theme="dark"] #myDayNotesDock .todo-item--note .note-edit-trigger,
 html[data-theme="dark"] #todoPanel .todo-item--note .note-edit-trigger{
  background:#2c4253!important;
  color:#e5f1f8!important;
@@ -508,7 +509,7 @@ html[data-theme="dark"] #todoPanel .todo-item--note .note-edit-trigger{
 .tabs #tabShopping.active{background:#2b6788!important;color:white!important}
 .tabs #tabMoney.active{background:var(--navy)!important;color:white!important}
 @media(max-width:430px){
- #todoPanel .task.todo-item,#shoppingPanel .task.shop-item{padding:11px 9px;gap:9px}
+ :is(#todoPanel,#myDayNotesDock) .task.todo-item,#shoppingPanel .task.shop-item{padding:11px 9px;gap:9px}
  .task-status-pill{padding:4px 8px}
 }
 
@@ -588,16 +589,16 @@ html[data-theme="dark"] .pos{color:#8bdfb3}
 html[data-theme="dark"] .money-record--payable .money-record-amount,
 html[data-theme="dark"] .money-record--payable .money-record-direction,
 html[data-theme="dark"] .neg{color:#ffabb0}
-html[data-theme="dark"] #todoPanel .task.todo-item,html[data-theme="dark"] #shoppingPanel .task.shop-item{border-color:#476171!important}
-html[data-theme="dark"] #todoPanel .task.todo-item--open,
-html[data-theme="dark"] #todoPanel .task.todo-item--today{background:var(--rt-amber-bg)!important;border-left-color:var(--rt-amber-edge)!important}
-html[data-theme="dark"] #todoPanel .task.todo-item--overdue{background:var(--rt-rose-bg)!important;border-left-color:var(--rt-rose-edge)!important}
-html[data-theme="dark"] #todoPanel .task.todo-item--note{background:var(--rt-violet-bg)!important;border-left-color:var(--rt-violet-edge)!important}
-html[data-theme="dark"] #todoPanel .task.todo-item--complete,html[data-theme="dark"] #shoppingPanel .task.shop-item--purchased{background:var(--rt-green-bg)!important;border-left-color:var(--rt-green-edge)!important}
+html[data-theme="dark"] :is(#todoPanel,#myDayNotesDock) .task.todo-item,html[data-theme="dark"] #shoppingPanel .task.shop-item{border-color:#476171!important}
+html[data-theme="dark"] :is(#todoPanel,#myDayNotesDock) .task.todo-item--open,
+html[data-theme="dark"] :is(#todoPanel,#myDayNotesDock) .task.todo-item--today{background:var(--rt-amber-bg)!important;border-left-color:var(--rt-amber-edge)!important}
+html[data-theme="dark"] :is(#todoPanel,#myDayNotesDock) .task.todo-item--overdue{background:var(--rt-rose-bg)!important;border-left-color:var(--rt-rose-edge)!important}
+html[data-theme="dark"] :is(#todoPanel,#myDayNotesDock) .task.todo-item--note{background:var(--rt-violet-bg)!important;border-left-color:var(--rt-violet-edge)!important}
+html[data-theme="dark"] :is(#todoPanel,#myDayNotesDock) .task.todo-item--complete,html[data-theme="dark"] #shoppingPanel .task.shop-item--purchased{background:var(--rt-green-bg)!important;border-left-color:var(--rt-green-edge)!important}
 html[data-theme="dark"] #shoppingPanel .task.shop-item--needed{background:var(--rt-blue-bg)!important;border-left-color:var(--rt-blue-edge)!important}
-html[data-theme="dark"] #todoPanel .task.todo-item .task-name,
+html[data-theme="dark"] :is(#todoPanel,#myDayNotesDock) .task.todo-item .task-name,
 html[data-theme="dark"] #shoppingPanel .task.shop-item .task-name{color:#edf5fa!important}
-html[data-theme="dark"] #todoPanel .task.todo-item.done .task-name,
+html[data-theme="dark"] :is(#todoPanel,#myDayNotesDock) .task.todo-item.done .task-name,
 html[data-theme="dark"] #shoppingPanel .task.shop-item.done .task-name{color:#b5cfbf!important}
 html[data-theme="dark"] .task-status-pill--open,html[data-theme="dark"] .task-status-pill--today{background:#5b4429;color:#ffe0a4}
 html[data-theme="dark"] .task-status-pill--overdue{background:#60363b;color:#ffc6cb}
@@ -623,8 +624,8 @@ html[data-theme="dark"] .notice.bad{background:#492a32;color:#ffd0d1}
 /* Keep the three app sections in thumb reach with room to scroll beneath the dock. */
 :root{--app-controls-border:2px solid #758d9e;--app-dock-bottom:calc(10px + env(safe-area-inset-bottom, 0px));--app-dock-clearance:calc(82px + env(safe-area-inset-bottom, 0px))}
 html[data-theme="dark"]{--app-controls-border:2px solid #7895a8}
-html{scroll-padding-bottom:var(--app-dock-clearance)}
-main#runningTabApp{padding-top:10px!important;padding-bottom:var(--app-dock-clearance)!important}
+html{scroll-padding-bottom:calc(var(--app-dock-clearance) + var(--myday-notes-height,0px))}
+main#runningTabApp{padding-top:10px!important;padding-bottom:calc(var(--app-dock-clearance) + var(--myday-notes-height,0px))!important}
 #runningTabApp > #entry.card{border:var(--app-controls-border)!important}
 .bottom-nav{
  display:flex;align-items:stretch;gap:5px;padding:6px;background:#fffefa;
@@ -857,22 +858,22 @@ html[data-theme="dark"] #shoppingPanel .shop-tag-summary{color:#aac3d1}
 html[data-theme="dark"] #shoppingPanel .shop-tag-management-row{border-color:#456879}
 
 /* Compact To-Do bulk actions and retention preferences. */
-#todoPanel .todo-list-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:10px}
-#todoPanel .todo-list-actions button{font-size:12px;min-height:36px;padding:7px 10px}
-#todoPanel .todo-list-actions button[hidden]{display:none!important}
+:is(#todoPanel,#myDayNotesDock) .todo-list-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:10px}
+:is(#todoPanel,#myDayNotesDock) .todo-list-actions button{font-size:12px;min-height:36px;padding:7px 10px}
+:is(#todoPanel,#myDayNotesDock) .todo-list-actions button[hidden]{display:none!important}
 #todoHousekeepingSection select{max-width:260px;font-size:14px}
 
 /* Keep uncommon item controls tucked into the item's expanded details. */
 #shoppingPanel .shop-item-editor-actions,
-#todoPanel .todo-item-edit-actions{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-top:9px}
+:is(#todoPanel,#myDayNotesDock) .todo-item-edit-actions{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-top:9px}
 #shoppingPanel .shop-item-editor-actions button,
-#todoPanel .todo-item-edit-actions button{font-size:12px;min-height:34px;padding:6px 10px}
+:is(#todoPanel,#myDayNotesDock) .todo-item-edit-actions button{font-size:12px;min-height:34px;padding:6px 10px}
 #shoppingPanel #shopClearChecked{margin:9px 0 4px;font-size:12px;min-height:35px}
 #shoppingPanel #shopClearChecked[hidden]{display:none!important}
 
 /* Hide empty completed groups and blank note placeholders. */
 #todoPanel #todoCompletedDetails[hidden]{display:none!important}
-#todoPanel .todo-details .note-empty:empty{display:none!important}
+:is(#todoPanel,#myDayNotesDock) .todo-details .note-empty:empty{display:none!important}
 
 
 /* Compact, thumb-friendly shared store tag selector. */
@@ -1031,20 +1032,20 @@ html[data-theme="dark"] .long-note-mic-state[data-state="recording"]{color:#ff92
 html[data-theme="dark"] .long-note-mic-state[data-state="opening"],html[data-theme="dark"] .long-note-mic-state[data-state="processing"]{color:#f0d19a}
 
 /* Saved To-Do thoughts act as a compact, nested checklist. */
-#todoPanel .todo-subtasks{white-space:normal}
-#todoPanel .todo-subtask{display:flex;align-items:flex-start;gap:8px;min-height:32px;padding:6px 0;cursor:pointer;font-size:13px;line-height:1.4}
-#todoPanel .todo-subtask input[type="checkbox"]{width:18px;height:18px;min-height:18px;margin:1px 0 0;flex:none;accent-color:#35866a}
-#todoPanel .todo-subtask span,#todoPanel .todo-subtask-prose{white-space:pre-wrap;overflow-wrap:anywhere}
-#todoPanel .todo-subtask-prose{margin:3px 0 6px}
-#todoPanel .todo-subtask-undo{display:block;min-height:30px;font-size:11px;margin:5px 0 0}
-html[data-theme="dark"] #todoPanel .todo-subtask input[type="checkbox"]{accent-color:#56b9a4}
+:is(#todoPanel,#myDayNotesDock) .todo-subtasks{white-space:normal}
+:is(#todoPanel,#myDayNotesDock) .todo-subtask{display:flex;align-items:flex-start;gap:8px;min-height:32px;padding:6px 0;cursor:pointer;font-size:13px;line-height:1.4}
+:is(#todoPanel,#myDayNotesDock) .todo-subtask input[type="checkbox"]{width:18px;height:18px;min-height:18px;margin:1px 0 0;flex:none;accent-color:#35866a}
+:is(#todoPanel,#myDayNotesDock) .todo-subtask span,:is(#todoPanel,#myDayNotesDock) .todo-subtask-prose{white-space:pre-wrap;overflow-wrap:anywhere}
+:is(#todoPanel,#myDayNotesDock) .todo-subtask-prose{margin:3px 0 6px}
+:is(#todoPanel,#myDayNotesDock) .todo-subtask-undo{display:block;min-height:30px;font-size:11px;margin:5px 0 0}
+html[data-theme="dark"] :is(#todoPanel,#myDayNotesDock) .todo-subtask input[type="checkbox"]{accent-color:#56b9a4}
 
 /* Keep reminder controls accessible in expanded cards, not every list row. */
-#todoPanel .todo-details:not([open]) ~ .task-quick-actions,
-#todoPanel .todo-details:not([open]) ~ .task-repeat-actions,
-#todoPanel .todo-details:not([open]) ~ .todo-hide-options,
-#todoPanel .todo-details:not([open]) ~ .task-reminder-form{display:none!important}
-#todoPanel .task.todo-item .task-meta:empty,#entryType:empty{display:none!important}
+:is(#todoPanel,#myDayNotesDock) .todo-details:not([open]) ~ .task-quick-actions,
+:is(#todoPanel,#myDayNotesDock) .todo-details:not([open]) ~ .task-repeat-actions,
+:is(#todoPanel,#myDayNotesDock) .todo-details:not([open]) ~ .todo-hide-options,
+:is(#todoPanel,#myDayNotesDock) .todo-details:not([open]) ~ .task-reminder-form{display:none!important}
+:is(#todoPanel,#myDayNotesDock) .task.todo-item .task-meta:empty,#entryType:empty{display:none!important}
 .money-person > .money-person-summary .money-person-chevron{flex:none;color:#7890a1;font-size:18px;line-height:1}
 .money-person[open] > .money-person-summary .money-person-chevron{transform:rotate(180deg)}
 html[data-theme="dark"] .money-person > .money-person-summary .money-person-chevron{color:#b1c8d6}
@@ -1057,7 +1058,7 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 .note-edit-form [data-note-title]{display:block;width:100%;box-sizing:border-box;margin-top:5px;min-height:40px;font-size:15px}
 
 /* Calendar rows match adjacent To-Dos; a small outline marks calendar-only items. */
-#todoPanel .myday-calendar-icon{width:.85em;height:.85em;display:inline-block;vertical-align:-.1em;margin-left:.42em;color:var(--rt-blue-text);opacity:.78;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+:is(#todoPanel,#myDayNotesDock) .myday-calendar-icon{width:.85em;height:.85em;display:inline-block;vertical-align:-.1em;margin-left:.42em;color:var(--rt-blue-text);opacity:.78;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
 #todoCalendarChoices{border:0;padding:0;margin:.55rem 0 0}
 #todoCalendarChoices label{margin-top:.25rem}
 #todoCalendarNotice:not([hidden]){position:fixed;z-index:30;inset-inline:12px;bottom:var(--app-dock-clearance);max-width:38rem;margin:auto;background:#163b59;color:#fff;border-radius:.65rem;padding:.55rem .7rem;display:flex;justify-content:space-between;align-items:center;gap:.65rem;box-shadow:0 3px 12px #0004}
@@ -1067,31 +1068,31 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 
 /* Compact To-Do list: fit more rows without scaling the app or shrinking editors. */
 #todoPanel > .card{padding:9px!important}
-#todoPanel .task.todo-item{
+:is(#todoPanel,#myDayNotesDock) .task.todo-item{
  padding:7px 8px;
  gap:8px;
  margin-bottom:6px;
  border-radius:9px!important;
  border-left-width:3px!important;
 }
-#todoPanel .task.todo-item > input[type="checkbox"]{
+:is(#todoPanel,#myDayNotesDock) .task.todo-item > input[type="checkbox"]{
  width:21px;
  height:21px;
  min-height:21px;
  margin:0;
 }
-#todoPanel .task.todo-item .task-name{
+:is(#todoPanel,#myDayNotesDock) .task.todo-item .task-name{
  font-size:.875rem;
  line-height:1.3;
 }
-#todoPanel .note-task .note-details summary::after{font-size:14px}
-#todoPanel .task.todo-item .task-meta{
+:is(#todoPanel,#myDayNotesDock) .note-task .note-details summary::after{font-size:14px}
+:is(#todoPanel,#myDayNotesDock) .task.todo-item .task-meta{
  font-size:.6875rem;
  line-height:1.25;
  gap:3px 5px;
  margin-top:3px;
 }
-#todoPanel .task-status-pill{
+:is(#todoPanel,#myDayNotesDock) .task-status-pill{
  font-size:inherit;
  padding:2px 6px;
 }
@@ -1100,29 +1101,29 @@ html[data-theme="dark"] .money-person > .money-person-summary .money-person-chev
 #todoPanel #pending #todoLater>summary,#todoPanel #doneCount{
  padding:5px 2px 5px 7px;font-size:.75rem;border-inline-start:3px solid currentColor;
 }
-#todoPanel .note-task .note-body{
+:is(#todoPanel,#myDayNotesDock) .note-task .note-body{
  margin-top:5px;
  padding:6px 0 2px;
  font-size:.8125rem;
  line-height:1.4;
 }
-#todoPanel .todo-item-edit-actions{gap:5px;margin-top:4px;justify-content:flex-start}
-#todoPanel .todo-item-edit-actions button{
+:is(#todoPanel,#myDayNotesDock) .todo-item-edit-actions{gap:5px;margin-top:4px;justify-content:flex-start}
+:is(#todoPanel,#myDayNotesDock) .todo-item-edit-actions button{
  margin-top:0;
  min-height:32px;
  padding:4px 8px;
  font-size:.6875rem;
 }
-#todoPanel .task-quick-actions,#todoPanel .task-repeat-actions{margin-top:4px;gap:5px}
-#todoPanel .task-quick-actions .small{margin-top:0;min-height:34px;padding-block:4px}
-#todoPanel .task-quick-actions [data-remove]{margin-inline-start:auto}
+:is(#todoPanel,#myDayNotesDock) .task-quick-actions,:is(#todoPanel,#myDayNotesDock) .task-repeat-actions{margin-top:4px;gap:5px}
+:is(#todoPanel,#myDayNotesDock) .task-quick-actions .small{margin-top:0;min-height:34px;padding-block:4px}
+:is(#todoPanel,#myDayNotesDock) .task-quick-actions [data-remove]{margin-inline-start:auto}
 @media(max-width:350px){
- #todoPanel .task-quick-actions{gap:4px}
- #todoPanel .task-quick-actions .small{padding-inline:6px}
- #todoPanel .task-date-icon{display:none}
+ :is(#todoPanel,#myDayNotesDock) .task-quick-actions{gap:4px}
+ :is(#todoPanel,#myDayNotesDock) .task-quick-actions .small{padding-inline:6px}
+ :is(#todoPanel,#myDayNotesDock) .task-date-icon{display:none}
 }
-#todoPanel .task-calendar-action{margin-top:8px}
-#todoPanel .task-calendar-action p{margin:5px 0 0;font-size:.75rem}
+:is(#todoPanel,#myDayNotesDock) .task-calendar-action{margin-top:8px}
+:is(#todoPanel,#myDayNotesDock) .task-calendar-action p{margin:5px 0 0;font-size:.75rem}
 
 /* Dated Money items are links to the debt, not independent checkboxes. */
 .money-record-edit.money-note-only .money-bill-alert{display:none!important}
@@ -1348,11 +1349,11 @@ html[data-theme="dark"] .myday-calendar-slash-gap{stroke:var(--look-page,#101d29
 #todoPanel [data-todo-group="completed"]{--todo-card-ink:var(--todo-heading-completed)}
 #todoPanel{--todo-card-surface:var(--look-panel,#ffffff)}
 html[data-theme="dark"] #todoPanel{--todo-card-surface:var(--look-panel,#1b2c39)}
-html[data-theme] #todoPanel .task.todo-item[data-todo-group]{
+html[data-theme] :is(#todoPanel,#myDayNotesDock) .task.todo-item[data-todo-group]{
  background:color-mix(in srgb,var(--todo-card-ink) 10%,var(--todo-card-surface))!important;
  border-inline-start-color:var(--todo-card-ink)!important;
 }
-html[data-theme] #todoPanel .task.todo-item[data-todo-group] > input[type="checkbox"]{
+html[data-theme] :is(#todoPanel,#myDayNotesDock) .task.todo-item[data-todo-group] > input[type="checkbox"]{
  accent-color:var(--todo-card-ink);
 }
 
@@ -1384,8 +1385,7 @@ html[data-theme] #todoPanel .task.todo-item[data-todo-group] > input[type="check
 #shoppingPanel .shop-order-actions button:disabled{opacity:.5}
 
 /* Entry editor: one short form, checklists and deadlines only when requested. */
-.entry-note-shortcuts,.entry-note-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.entry-note-shortcuts{margin-bottom:10px}
+.entry-note-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .entry-note-dialog{width:min(530px,calc(100% - 20px));max-height:calc(100dvh - 24px);overflow:auto;padding:16px;border:1px solid var(--border,#b9ccd9);border-radius:16px;background:var(--surface,#fff);color:inherit}
 .entry-note-dialog::backdrop{background:#0d182788}
 :root[data-theme=dark] .entry-note-dialog{background:var(--surface,#182733);color:var(--text,#eff4f9)}
@@ -1443,14 +1443,42 @@ html:has(
 .entry-dictation-controls button{min-width:0;min-height:44px;margin:0;padding:5px;white-space:normal;line-height:1.2}
 
 /* Temporary task visibility controls. */
-#todoPanel .todo-hide-options{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
-#todoPanel .todo-hide-options[hidden]{display:none!important}
-#todoPanel .todo-hide-options button{font-size:12px;min-height:34px;padding:6px 10px}
+:is(#todoPanel,#myDayNotesDock) .todo-hide-options{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+:is(#todoPanel,#myDayNotesDock) .todo-hide-options[hidden]{display:none!important}
+:is(#todoPanel,#myDayNotesDock) .todo-hide-options button{font-size:12px;min-height:34px;padding:6px 10px}
 #todoPanel #todoHiddenDetails{margin:6px 0 4px}
 #todoPanel #todoHiddenDetails[hidden]{display:none!important}
 #todoPanel #todoHiddenSummary{cursor:pointer;padding:8px 2px;font-size:12px;font-weight:700;color:var(--todo-heading-later)}
-#todoPanel .todo-hidden-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-top:1px solid var(--line)}
-#todoPanel .todo-hidden-row>*{min-width:0}
-#todoPanel .todo-hidden-row strong{overflow-wrap:anywhere}
-#todoPanel .todo-hidden-row small{display:block;margin-top:3px;color:var(--look-muted,var(--muted))}
-#todoPanel .todo-hidden-row button{flex-shrink:0}
+:is(#todoPanel,#myDayNotesDock) .todo-hidden-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-top:1px solid var(--line)}
+:is(#todoPanel,#myDayNotesDock) .todo-hidden-row>*{min-width:0}
+:is(#todoPanel,#myDayNotesDock) .todo-hidden-row strong{overflow-wrap:anywhere}
+:is(#todoPanel,#myDayNotesDock) .todo-hidden-row small{display:block;margin-top:3px;color:var(--look-muted,var(--muted))}
+:is(#todoPanel,#myDayNotesDock) .todo-hidden-row button{flex-shrink:0}
+
+/* App Notes stay visible above the section switcher, not inside the swipe track. */
+#myDayNotesDock{
+ position:fixed;inset-inline:0;bottom:calc(var(--app-dock-clearance) - 7px);
+ width:min(686px,calc(100% - 22px));margin-inline:auto;z-index:59;
+ display:flex;flex-direction:column;box-sizing:border-box;
+ max-height:30vh;max-height:30dvh;overflow:hidden;
+ background:var(--settings-menu-surface);color:var(--settings-menu-text);
+ border:var(--app-controls-border);border-radius:15px;box-shadow:0 4px 18px #0a294423
+}
+#runningTabApp:not(:has(#todoPanel[aria-hidden="false"])) #myDayNotesDock{display:none}
+html:has(
+ #adminSection[open],
+ #entry :is(#todoReviewForm,#shoppingReviewForm,#reviewForm):not(.hide),
+ .entry-note-dialog[open],
+ .long-note-overlay:not([hidden]),
+ #mydayTagSheet:not([hidden]),
+ #todoPanel:not([inert]) .todo-details[open] ~ .task-reminder-form:not([hidden])
+) #myDayNotesDock{display:none}
+.myday-notes-dock-head{
+ display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;
+ padding:4px 8px;min-width:0
+}
+.myday-notes-dock-head h2{font-size:14px;margin:0;color:var(--todo-heading-notes)}
+#myDayNotesDock #myDayNewNote{min-height:36px;padding:4px 9px;font-size:12px}
+#myDayNotesRows{min-height:0;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;padding:0 7px 3px}
+#myDayNotesRows[hidden]{display:none}
+#myDayNotesRows:focus-visible{outline:2px solid var(--look-edge,#527ba8);outline-offset:-2px}
