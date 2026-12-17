@@ -362,7 +362,10 @@ function render(expandedNoteId=null){
    const day=repeat().currentOrNext(task,reference)||task.due;
    if(day)links.add(task.id+'@'+day);
   }
-  cal.render(links);
+  cal.render(links,visibleTasks.filter(t=>t.kind!=='note'&&t.dueType==='day').map(t=>({
+   id:t.id,title:t.title,day:repeat().currentOrNext(t,reference)||t.due,
+   repeat:!!t.repeat,time:t.notify?(t.remindTime||'08:00'):null
+  })));
  }
  $('completed').innerHTML=done.length?rows(done,true,expandedNoteId):'<p class="info">No completed items.</p>';
  for(const root of ['pending','myDayNotesRows','completed']){
