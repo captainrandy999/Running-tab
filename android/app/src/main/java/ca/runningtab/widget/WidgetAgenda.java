@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** A native, read-only view of widget tasks and visible device calendars. */
 final class WidgetAgenda {
@@ -27,6 +28,8 @@ final class WidgetAgenda {
     private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault());
     private static final DateTimeFormatter MONTH_NAME = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault());
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault());
+    private static final DateTimeFormatter MATCH_TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
+    private static final Pattern WHITESPACE = Pattern.compile("(?U)\\s+");
     final LocalDate start, end, today;
     final boolean month;
     final Map<LocalDate, List<Entry>> days = new HashMap<>();
@@ -42,6 +45,11 @@ final class WidgetAgenda {
             this.title = title; this.detail = detail; this.date = date;
             this.category = category; this.time = time;
         }
+    }
+
+    private static String matchKey(String title, LocalDate date) {
+        String clean = WHITESPACE.matcher(title).replaceAll(" ").trim().toLowerCase(Locale.ROOT);
+        return clean.isEmpty() ? "" : date + "\n" + clean;
     }
 
     static boolean isMode(String mode) {
@@ -131,6 +139,10 @@ final class WidgetAgenda {
 
     void populate(JSONArray tasks, JSONArray events, ZoneId zone) {
         Set<String> linked = new HashSet<>(), seen = new HashSet<>();
+        Map<String, List<JSONObject>> eventMatches = new HashMap<>();
+        Map<String, Integer> taskCounts = new HashMap<>();
+        List<Entry> pending = new ArrayList<>();
+        Map<Entry, String> matchable = new HashMap<>();
         for (int i = 0; events != null && i < events.length(); i++) {
             JSONObject e = events.optJSONObject(i);
             if (e == null) continue;
@@ -140,6 +152,9 @@ final class WidgetAgenda {
             ZoneId eventZone = allDay ? ZoneOffset.UTC : zone;
             LocalDate eStart = Instant.ofEpochMilli(first).atZone(eventZone).toLocalDate();
             LocalDate eEnd = Instant.ofEpochMilli(last).atZone(eventZone).toLocalDate();
+            String key = matchKey(e.optString("title"), eStart);
+            if (!key.isEmpty() && !eStart.isBefore(start) && eStart.isBefore(end))
+                eventMatches.computeIfAbsent(key, unused -> new ArrayList<>()).add(e);
             if (eStart.isBefore(end) && !eEnd.isBefore(start)) linked.add(e.optString("link", ""));
             for (LocalDate date = eStart.isBefore(start) ? start : eStart;
                  date.isBefore(end) && !date.isAfter(eEnd); date = date.plusDays(1)) {
@@ -166,20 +181,42 @@ final class WidgetAgenda {
                     && !t.optBoolean("repeatPaused") && !t.optBoolean("repeatStopped");
             if (recurs && day.isBefore(today)) day = after(t, today.minusDays(1), zone, day);
             for (int n = 0; day != null && (n == 0 || day.isBefore(end)) && n < 34; n++) {
+                String title = t.optString("title", "").trim();
+                String key = matchKey(title, day);
+                if (!key.isEmpty()) taskCounts.merge(key, 1, Integer::sum);
                 if (!linked.contains(t.optString("id") + "@" + day)) {
-                    String title = t.optString("title", "").trim();
                     Entry entry = new Entry(title.isEmpty() ? "Untitled task" : title,
                             monthOnly ? "Task · due this month" : "Task", day, 2, 0L);
-                    if (day.isBefore(today)) overdue.add(entry);
-                    // Month shows an overdue task on its original date, never as a second roll-up.
-                    if ((!day.isBefore(today) || month)
-                            && !day.isBefore(start) && day.isBefore(end)) add(entry);
+                    pending.add(entry);
+                    if (!monthOnly && repeat == null && !key.isEmpty()) {
+                        String time = t.optString("remindTime");
+                        matchable.put(entry, !t.optBoolean("notify") ? "" : time.isEmpty() ? "08:00" : time);
+                    }
                 }
                 if (!recurs) break;
                 LocalDate next = after(t, day, zone, null);
                 if (next == null || !next.isAfter(day)) break;
                 day = next;
             }
+        }
+        for (Entry entry : pending) {
+            LocalDate day = entry.date;
+            String reminderTime = matchable.get(entry);
+            if ("ok".equals(status) && reminderTime != null) {
+                String key = matchKey(entry.title, day);
+                List<JSONObject> matches = eventMatches.get(key);
+                if (matches != null && matches.size() == 1 && taskCounts.getOrDefault(key, 0) == 1) {
+                    JSONObject event = matches.get(0);
+                    // Keep the timed calendar row; this only changes the display.
+                    if (!event.optBoolean("allDay") && event.optString("link").isEmpty()
+                            && (reminderTime.isEmpty() || reminderTime.equals(
+                                    Instant.ofEpochMilli(event.optLong("start")).atZone(zone).format(MATCH_TIME))))
+                        continue;
+                }
+            }
+            if (day.isBefore(today)) overdue.add(entry);
+            // Month shows an overdue task on its original date, never as a second roll-up.
+            if ((!day.isBefore(today) || month) && !day.isBefore(start) && day.isBefore(end)) add(entry);
         }
         overdue.sort(Comparator.comparing(e -> e.date));
         for (List<Entry> entries : days.values())

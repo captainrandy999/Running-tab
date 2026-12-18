@@ -47,6 +47,59 @@ public final class WidgetAgendaTest {
         assertEquals("overdue", agenda.overdue.get(0).title);
     }
 
+    @Test public void unlinkedAppointmentShownOnceInMonthDayPreviewAndOtherViews() throws Exception {
+        JSONObject appointment = event("device", "2026-12-09T16:10:00Z", "2026-12-09T17:10:00Z", false)
+                .put("title", "  Checkup  appointment ");
+        JSONObject todo = task("todo", now.toString()).put("title", "checkup appointment");
+        JSONArray tasks = new JSONArray().put(todo).put(task("same name tomorrow", now.plusDays(1).toString())
+                .put("title", "checkup appointment"));
+        JSONArray events = new JSONArray().put(appointment).put(appointment);
+        String savedTasks = tasks.toString(), savedEvents = events.toString();
+        for (String mode : WidgetAgenda.MODES) {
+            WidgetAgenda agenda = new WidgetAgenda(mode, now, now);
+            agenda.populate(tasks, events, zone);
+            assertEquals(1, agenda.entries(now).size());
+            assertEquals(1, agenda.entries(now).get(0).category);
+            assertEquals(Instant.parse("2026-12-09T16:10:00Z").toEpochMilli(), agenda.entries(now).get(0).time);
+            if (!WidgetAgenda.TODAY.equals(mode)) assertEquals(1, agenda.entries(now.plusDays(1)).size());
+        }
+        assertEquals(savedTasks, tasks.toString());
+        assertEquals(savedEvents, events.toString());
+    }
+
+    @Test public void distinctAndAmbiguousAppointmentsStaySeparate() throws Exception {
+        JSONObject appointment = event("one", "2026-12-09T16:10:00Z", "2026-12-09T17:10:00Z", false)
+                .put("title", "Checkup");
+        JSONObject todo = task("todo", now.toString()).put("title", "Checkup");
+        JSONObject differentTime = task("todo", now.toString()).put("title", "Checkup")
+                .put("notify", true).put("remindTime", "15:00");
+        String eventTime = Instant.ofEpochMilli(appointment.optLong("start")).atZone(zone)
+                .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ROOT));
+        JSONObject sameTime = new JSONObject(differentTime.toString()).put("remindTime", eventTime);
+        JSONObject repeat = task("todo", now.toString()).put("title", "Checkup")
+                .put("repeat", new JSONObject().put("type", "minutes"));
+        JSONObject other = event("two", "2026-12-09T20:00:00Z", "2026-12-09T21:00:00Z", false)
+                .put("title", "Checkup");
+        JSONObject allDay = event("three", "2026-12-09T00:00:00Z", "2026-12-10T00:00:00Z", true)
+                .put("title", "Checkup");
+        JSONObject linkedToOther = new JSONObject(appointment.toString()).put("link", "other@2026-12-09");
+        assertAgendaCount(2, new JSONArray().put(differentTime), new JSONArray().put(appointment), "ok");
+        assertAgendaCount(1, new JSONArray().put(sameTime), new JSONArray().put(appointment), "ok");
+        assertAgendaCount(2, new JSONArray().put(repeat), new JSONArray().put(appointment), "ok");
+        assertAgendaCount(3, new JSONArray().put(todo), new JSONArray().put(appointment).put(other), "ok");
+        assertAgendaCount(3, new JSONArray().put(todo).put(todo), new JSONArray().put(appointment), "ok");
+        assertAgendaCount(2, new JSONArray().put(todo), new JSONArray().put(allDay), "ok");
+        assertAgendaCount(2, new JSONArray().put(todo), new JSONArray().put(linkedToOther), "ok");
+        assertAgendaCount(2, new JSONArray().put(todo), new JSONArray().put(appointment), "limited");
+    }
+
+    private void assertAgendaCount(int expected, JSONArray tasks, JSONArray events, String status) {
+        WidgetAgenda agenda = new WidgetAgenda(WidgetAgenda.MONTH, now, now);
+        agenda.status = status;
+        agenda.populate(tasks, events, zone);
+        assertEquals(expected, agenda.entries(now).size());
+    }
+
     @Test public void monthUsesLocalDatesButAllDayEventsUseUtcDates() throws Exception {
         WidgetAgenda agenda = new WidgetAgenda(WidgetAgenda.MONTH, now, now);
         agenda.populate(new JSONArray().put(task("end of month", "2026-12").put("dueType", "month")),
