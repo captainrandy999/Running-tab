@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /** A native, read-only view of widget tasks and visible device calendars. */
 final class WidgetAgenda {
@@ -29,7 +28,6 @@ final class WidgetAgenda {
     private static final DateTimeFormatter MONTH_NAME = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault());
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault());
     private static final DateTimeFormatter MATCH_TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
-    private static final Pattern WHITESPACE = Pattern.compile("(?U)\\s+");
     final LocalDate start, end, today;
     final boolean month;
     final Map<LocalDate, List<Entry>> days = new HashMap<>();
@@ -48,7 +46,20 @@ final class WidgetAgenda {
     }
 
     private static String matchKey(String title, LocalDate date) {
-        String clean = WHITESPACE.matcher(title).replaceAll(" ").trim().toLowerCase(Locale.ROOT);
+        // Avoid Pattern's (?U): Android's regex engine does not support that Java flag.
+        StringBuilder normalized = new StringBuilder(title.length());
+        boolean space = false;
+        for (int i = 0; i < title.length(); i++) {
+            char c = title.charAt(i);
+            if (Character.isWhitespace(c) || Character.isSpaceChar(c) || c == '\u0085' || c == '\uFEFF') {
+                space = normalized.length() > 0;
+            } else {
+                if (space) normalized.append(' ');
+                normalized.append(c);
+                space = false;
+            }
+        }
+        String clean = normalized.toString().toLowerCase(Locale.ROOT);
         return clean.isEmpty() ? "" : date + "\n" + clean;
     }
 

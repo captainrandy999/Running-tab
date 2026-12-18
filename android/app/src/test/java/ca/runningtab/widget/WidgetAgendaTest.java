@@ -49,7 +49,7 @@ public final class WidgetAgendaTest {
 
     @Test public void unlinkedAppointmentShownOnceInMonthDayPreviewAndOtherViews() throws Exception {
         JSONObject appointment = event("device", "2026-12-09T16:10:00Z", "2026-12-09T17:10:00Z", false)
-                .put("title", "  Checkup  appointment ");
+                .put("title", "  Checkup\u00A0\u202Fappointment ");
         JSONObject todo = task("todo", now.toString()).put("title", "checkup appointment");
         JSONArray tasks = new JSONArray().put(todo).put(task("same name tomorrow", now.plusDays(1).toString())
                 .put("title", "checkup appointment"));
