@@ -13,6 +13,11 @@ const app=document.getElementById('runningTabApp');
 const entry=document.getElementById('entry');
 const dock=document.getElementById('sectionDock');
 const notesDock=document.getElementById('myDayNotesDock');
+const notesToggle=document.getElementById('myDayNotesToggle');
+function setNotesExpanded(expanded){
+ notesToggle?.setAttribute('aria-expanded',String(expanded));
+}
+notesToggle?.addEventListener('click',()=>setNotesExpanded(notesToggle.getAttribute('aria-expanded')!=='true'));
 const empty=document.getElementById('sectionsOff');
 const switches=[...document.querySelectorAll('[data-app-section]')];
 function readPreferences(){
@@ -74,6 +79,7 @@ function show(name,opts={}){
 function revealNoteRow(row){
  const list=row?.closest('#myDayNotesRows');
  if(!list)return false;
+ setNotesExpanded(true);
  const bounds=list.getBoundingClientRect(), rect=row.getBoundingClientRect();
  if(rect.top<bounds.top||rect.height>bounds.height)list.scrollTop+=rect.top-bounds.top;
  else if(rect.bottom>bounds.bottom)list.scrollTop+=rect.bottom-bounds.bottom;

@@ -634,10 +634,6 @@ main#runningTabApp{padding-top:10px!important;padding-bottom:calc(var(--app-dock
  width:min(440px,calc(100% - 22px));margin-inline:auto;
 }
 html[data-app-nav-height="top"]{--app-dock-clearance:calc(28px + env(safe-area-inset-bottom, 0px))}
-html[data-app-nav-height="almost-bottom"]{
- --app-dock-bottom:calc(70px + env(safe-area-inset-bottom, 0px));
- --app-dock-clearance:calc(142px + env(safe-area-inset-bottom, 0px))
-}
 html[data-app-nav-height="top"] .bottom-nav{position:static;width:auto;margin:0 auto 14px}
 html[data-app-nav-width]:not([data-app-nav-width="full"]) .bottom-nav{
  width:min(293.3px,calc((100vw - 22px) * .6667),100%);padding:4px
@@ -1460,7 +1456,7 @@ html:has(
  position:fixed;inset-inline:0;bottom:calc(var(--app-dock-clearance) - 7px);
  width:min(686px,calc(100% - 22px));margin-inline:auto;z-index:59;
  display:flex;flex-direction:column;box-sizing:border-box;
- max-height:30vh;max-height:30dvh;overflow:hidden;
+ max-height:max(44px,30vh);max-height:max(44px,30dvh);overflow:hidden;
  background:var(--settings-menu-surface);color:var(--settings-menu-text);
  border:var(--app-controls-border);border-radius:15px;box-shadow:0 4px 18px #0a294423
 }
@@ -1475,10 +1471,21 @@ html:has(
 ) #myDayNotesDock{display:none}
 .myday-notes-dock-head{
  display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;
- padding:4px 8px;min-width:0
+ padding:0 5px 0 6px;min-width:0
 }
-.myday-notes-dock-head h2{font-size:14px;margin:0;color:var(--todo-heading-notes)}
-#myDayNotesDock #myDayNewNote{min-height:36px;padding:4px 9px;font-size:12px}
+.myday-notes-dock-head h2{flex:1;min-width:0;font-size:14px;margin:0;color:var(--todo-heading-notes)}
+#myDayNotesToggle{
+ width:100%;display:flex;align-items:center;gap:7px;justify-content:flex-start;
+ min-height:40px;margin:0;padding:4px 6px;border:0;border-radius:8px;
+ background:transparent;color:var(--todo-heading-notes);box-shadow:none;font-size:14px;
+}
+#myDayNotesToggle:disabled{opacity:1;cursor:default}
+.myday-notes-chevron{font-size:16px;line-height:1;margin-left:auto;transition:transform .16s}
+#myDayNotesToggle[aria-expanded="true"] .myday-notes-chevron{transform:rotate(180deg)}
+#myDayNotesToggle:disabled .myday-notes-chevron{visibility:hidden}
+#myDayNotesDock #myDayNewNote{min-height:36px;margin:0;padding:4px 9px;font-size:12px}
+#myDayNotesDock:has(#myDayNotesToggle[aria-expanded="false"]) #myDayNotesRows{display:none}
+@media(prefers-reduced-motion:reduce){.myday-notes-chevron{transition:none}}
 #myDayNotesRows{min-height:0;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;padding:0 7px 3px}
 #myDayNotesRows[hidden]{display:none}
 #myDayNotesRows:focus-visible{outline:2px solid var(--look-edge,#527ba8);outline-offset:-2px}

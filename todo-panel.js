@@ -346,6 +346,10 @@ function render(expandedNoteId=null){
  }
  notesList.scrollTop=notesScroll;
  notesList.hidden=!notes.length;
+ $('myDayNotesCount').textContent='Notes ('+notes.length+')';
+ const notesToggle=$('myDayNotesToggle');
+ notesToggle.disabled=!notes.length;
+ if(!notes.length)notesToggle.setAttribute('aria-expanded','false');
  const done=tasks.filter(t=>t.done).sort((a,b)=>String(b.completedAt||'').localeCompare(String(a.completedAt||'')));
  $('count').textContent=open.length+' remaining';
  $('doneCount').textContent='Completed ('+done.length+')';
